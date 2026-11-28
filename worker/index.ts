@@ -315,10 +315,12 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const self = cmp ? pr(at) : undefined;
   // a comparison that names no paper we can find: ask which one, offering the same-area papers, never "the site has none"
   if (cmp && self && !others.length) {
+    // R76: say what this paper found first, then ask which one to compare with
+    const own1 = self.text.split(/\n(?:Finding|發現)\n/)[1]?.split('\n')[0]?.trim();
     const opts = sibs.slice(0, 3).map(pr).filter((p): p is NonNullable<typeof p> => !!p).map((p) => `「${p.title.split(/\s*[｜|]\s*/)[0]}」`);
     const answer = lang === 'en'
-      ? `Which paper would you like to compare it with?${opts.length ? ` Papers in the same area: ${opts.join(', ').replace(/[「」]/g, '"')}.` : ''} You can also give me a title or a keyword.`
-      : `你想和哪一篇比？${opts.length ? `同一個研究方向的有 ${opts.join('、')}。` : ''}也可以直接給我標題或關鍵字。`;
+      ? `${own1 ? `This paper found: ${own1} ` : ''}Which paper would you like to compare it with?${opts.length ? ` Papers in the same area: ${opts.join(', ').replace(/[「」]/g, '"')}.` : ''} You can also give me a title or a keyword.`
+      : `${own1 ? `這篇的發現是：${own1.replace(/[。.]$/, '')}。` : ''}你想和哪一篇比？${opts.length ? `同一個研究方向的有 ${opts.join('、')}。` : ''}也可以直接給我標題或關鍵字。`;
     return json({ answer, mode: 'page', sources: [] });
   }
   const versus = self ? [self, ...others].slice(0, 4) : [];
