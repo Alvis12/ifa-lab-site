@@ -36,7 +36,9 @@ function dropHidden(html) {
   return html;
 }
 // buttons are controls (換成黏土公仔, 複製引用), not content
-const text = (html) => decode(dropHidden(html
+// the co-author list is buttons (they light the map) whose text is content: "Mi-Hsiu Chiang ×5"
+const keepWho = (html) => html.replace(/<button\b([^>]*\bdata-who="[^"]*"[^>]*)>([\s\S]*?)<\/button>/gi, '<span$1>$2</span>');
+const text = (html) => decode(dropHidden(keepWho(html)
   .replace(/<(script|style|noscript|svg|template|button)\b[\s\S]*?<\/\1>/gi, ' '))
   .replace(/<br\s*\/?>|<\/(p|li|h[1-6]|dd|dt|tr|section|div)>/gi, '\n')
   .replace(/<[^>]+>/g, ' '))
@@ -72,11 +74,17 @@ for (const f of files) {
     const head = text(part.match(/<h[12]\b[^>]*>([\s\S]*?)<\/h[12]>/i)?.[1] ?? '');
     const id = part.match(/<h[12]\b[^>]*\bid="([^"]+)"/i)?.[1] ?? part.match(/<section\b[^>]*\bid="([^"]+)"/i)?.[1];
     const body = text(part);
-    if (body.length < 20) continue;
+    if (body.length < 8) continue;
     let buf = '';
-    const flush = () => { if (buf.trim().length >= 20) out.push({ id: out.length, lang, url: id ? `${url}#${id}` : url, title, section: head, text: buf.trim() }); buf = ''; };
+    const flush = () => { if (buf.trim().length >= 8) out.push({ id: out.length, lang, url: id ? `${url}#${id}` : url, title, section: head, text: buf.trim() }); buf = ''; };
     for (const line of body.split('\n')) { if (buf.length + line.length > 700) flush(); buf += line + '\n'; }
     flush();
+  }
+  // the footer (address, phone, office) is on every page but outside <main>: one passage per language, on the home page
+  if (url === '/zh-tw/' || url === '/en/') {
+    const foot = text(html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? '');
+    const contact = foot.slice(Math.max(0, foot.search(/聯絡|Contact/))).replace(/©[\s\S]*$/, '').trim();
+    if (contact) out.push({ id: out.length, lang, url: `${url}#contact`, title, section: lang === 'en' ? 'Contact: address, phone, email' : '聯絡方式：地址、電話、信箱', text: contact });
   }
   if (/\/members\/[^/]+\/$/.test(url) && h1) {
     const who = out.slice(first).find((p) => p.section === h1);

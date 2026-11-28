@@ -204,12 +204,12 @@ function cite(answer: string, n: number): string {
     .replace(/(?:The website|The site) does not (?:say|mention|state|provide)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // "The website does not say whether…. I couldn't find…" says the same thing twice: keep the first-person one
     // a third-person "the site does not say…" in English: first person, as the prompt asks
-    .replace(/(?:The website|The site) does not (?:say|mention|state) whether ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
-    .replace(/(?:The website|The site) does not (?:say|mention|state) that ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site saying that ${w}.`)
-    .replace(/(?:The website|The site) does not (?:say|mention|state)\b[^.]*\./g, "I couldn't find that on the site.")
+    .replace(/(?:The website|The site) does not (?:say|mention|state|specify) whether ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
+    .replace(/(?:The website|The site) does not (?:say|mention|state|specify) that ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site saying that ${w}.`)
+    .replace(/(?:The website|The site) does not (?:say|mention|state|specify)\b[^.]*\./g, "I couldn't find that on the site.")
     // and say it once: a second "I couldn't find…" sentence repeats the first
     .replace(/(I couldn['’]t find[^.]*\.)((?:\s+[^.]*\.)*?)\s+I couldn['’]t find[^.]*\./, '$1$2')
-    .replace(/(?:The website|The site) does not (?:say|mention|state)[^.]*\.\s*(?=I couldn['’]t find)/, '')
+    .replace(/(?:The website|The site) does not (?:say|mention|state|specify)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
     .replace(/,? and (?:hold(?:ing)?|keep(?:ing)?) (?:onto |on to )?(?:their )?los(?:ing|ers)(?: ones| positions)?(?: too long)?/gi, '')
     .replace(/\b(P|p)assage(s?)\b/g, (_, c: string, pl: string) => `${c === 'P' ? 'P' : 'p'}age${pl}`)
@@ -345,8 +345,21 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const qxz = new Set<string>(); for (const run of qx.match(/[\u4e00-\u9fff]{2,}/g) ?? []) for (let k = 0; k < run.length - 1; k++) qxz.add(run.slice(k, k + 2));
   const onPage = (p: { text: string; section: string }) => { const t = `${p.section} ${p.text}`.toLowerCase(); let n = 0; for (const w of qxw) if (t.includes(w)) n += 2; for (const g of qxz) if (t.includes(g)) n++; return n; };
   const pageFirst = at && !/^\/(zh-tw|en)\/papers\//.test(at) ? ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section)).map((p) => ({ p, n: onPage(p) })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.p) : [];
+  // a page short enough to read whole (advisor, join, collaboration, home, members: 0.6–5.4k characters) goes in whole,
+  // in 1,400-character pieces the Spark service accepts; picking two passages by shared words missed whatever the reader
+  // phrased differently (R73: 11 of 20 questions about the page being read came back "couldn't find")
+  const pageAll: typeof own = [];
+  if (at && !/^\/(zh-tw|en)\/(papers|members)\/[a-z0-9-]+\//.test(at)) {
+    const ps = ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section));
+    if (ps.length && ps.reduce((n, p) => n + p.text.length, 0) <= 6000) {
+      let buf = '';
+      const flush = () => { if (buf) pageAll.push({ ...ps[0], url: at, section: lang === 'en' ? 'This page' : '本頁', text: buf.trim() }); buf = ''; };
+      for (const p of ps) { const piece = `${p.text}\n\n`; if (buf.length + piece.length > 1400) flush(); buf += piece.slice(0, 1400); }
+      flush();
+    }
+  }
   const withPage = (list: typeof own) => [...pageFirst, ...list.filter((h) => !pageFirst.includes(h))].slice(0, 6);
-  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5));
+  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 4 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
