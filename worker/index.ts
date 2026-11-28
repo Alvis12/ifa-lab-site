@@ -185,6 +185,8 @@ async function cloudAnswer(env: Env, q: string, lang: 'zh-tw' | 'en', hits: Pass
 function cite(answer: string, n: number): string {
   return answer
     // the reader never saw any "passages": they saw pages
+    // "The website does not say whether…. I couldn't find…" says the same thing twice: keep the first-person one
+    .replace(/(?:The website|The site) does not (?:say|mention|state)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
     .replace(/,? and (?:hold(?:ing)?|keep(?:ing)?) (?:onto |on to )?(?:their )?los(?:ing|ers)(?: ones| positions)?(?: too long)?/gi, '')
     .replace(/\b(P|p)assage(s?)\b/g, (_, c: string, pl: string) => `${c === 'P' ? 'P' : 'p'}age${pl}`)
