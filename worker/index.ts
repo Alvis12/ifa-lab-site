@@ -29,6 +29,9 @@ const TERMS: [RegExp, string][] = [
   [/選擇權/, 'option'], [/放空|賣空/, 'short seller'], [/流動性/, 'liquidity'], [/違約/, 'default'], [/情緒/, 'sentiment'],
   [/共同基金|基金/, 'fund'], [/期貨/, 'futures'], [/定價/, 'pricing'], [/死亡率|長壽/, 'mortality'], [/碳|排放權/, 'emission'],
   [/資安|網路安全/, 'cybersecurity'], [/財報/, 'financial report'], [/借貸|P2P/i, 'p2p lending'],
+  // a topic named more broadly than the page words it: 保險 is the 壽險／年金 longevity-risk paper, insurance its "insurers"
+  [/保險|壽險|年金|保單/, '壽險 年金 長壽風險 mortality longevity insurers annuity'], [/\binsur\w*|\bannuit\w*|\blongevity\b/i, 'insurers annuity longevity mortality 壽險'],
+  [/加密貨幣|比特幣|區塊鏈/, 'crypto bitcoin blockchain'], [/氣候|環境/, 'emission carbon esg'], [/銀行/, 'bank 兆豐'],
 ];
 
 /** Latin words plus CJK characters and character bigrams. */
@@ -192,6 +195,8 @@ function cite(answer: string, n: number): string {
     .replace(/網站上?(?:沒有|並沒有|未)(?:提到|寫|說明|提供)[^。]*。\s*(?=我在網站上找不到)/, '')
     .replace(/(?:The website|The site) does not (?:say|mention|state|provide)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // "The website does not say whether…. I couldn't find…" says the same thing twice: keep the first-person one
+    // the same claim with nothing after it, in the third person: say it in the first person, as the prompt asks
+    .replace(/^(?:The website|The site) does not (?:say|mention|state) whether ([^.]*)\./, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
     .replace(/(?:The website|The site) does not (?:say|mention|state)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
     .replace(/,? and (?:hold(?:ing)?|keep(?:ing)?) (?:onto |on to )?(?:their )?los(?:ing|ers)(?: ones| positions)?(?: too long)?/gi, '')
