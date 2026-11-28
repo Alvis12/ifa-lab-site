@@ -351,7 +351,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const pageAll: typeof own = [];
   if (at && !/^\/(zh-tw|en)\/(papers|members)\/[a-z0-9-]+\//.test(at)) {
     const ps = ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section));
-    if (ps.length && ps.reduce((n, p) => n + p.text.length, 0) <= 6000) {
+    if (ps.length && ps.reduce((n, p) => n + p.text.length, 0) <= 7000) {
       let buf = '';
       const flush = () => { if (buf) pageAll.push({ ...ps[0], url: at, section: lang === 'en' ? 'This page' : '本頁', text: buf.trim() }); buf = ''; };
       for (const p of ps) { const piece = `${p.text}\n\n`; if (buf.length + piece.length > 1400) flush(); buf += piece.slice(0, 1400); }
@@ -359,7 +359,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
     }
   }
   const withPage = (list: typeof own) => [...pageFirst, ...list.filter((h) => !pageFirst.includes(h))].slice(0, 6);
-  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 4 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
+  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 5 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
