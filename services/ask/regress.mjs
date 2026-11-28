@@ -44,6 +44,8 @@ const cases = [
   { lang: 'zh-tw', q: '老師得過教學獎嗎？', page: '/zh-tw/advisor/', want: ['教學優良'], deny: ["couldn't find", '找不到'] },
   { lang: 'en', q: 'Who has Prof. Chiu co-written the most papers with?', page: '/en/collaboration/', want: ['Chiang', 'Ting-Fu Chen'], deny: ["couldn't find", '找不到'] },
   { lang: 'en', q: 'What phone number can I call?', page: '/en/collaboration/', want: ['4227151'], deny: ["couldn't find", '找不到'] },
+  { lang: 'zh-tw', q: '老師什麼時候升上副教授？', page: '/zh-tw/advisor/', want: ['2020'], deny: ['2023 年 2 月起擔任'] },
+  { lang: 'en', q: 'Do I need programming experience?', page: '/en/join/', want: ['No', 'not', 'Python'], deny: ['supports students in building'] },
   { lang: 'zh-tw', q: '實驗室有博士班嗎？', want: ['沒寫', '沒有提', '未提', 'hychiu'], deny: ['沒有博士班。'] },
   { lang: 'zh-tw', q: '碩士班一年收幾位？', want: ['3'], deny: ['每年收', '每年都收'] },
   { lang: 'zh-tw', q: '老師開哪些課？哪些是英語授課？', want: ['Python'], deny: [] },
