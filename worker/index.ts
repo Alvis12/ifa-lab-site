@@ -5,6 +5,7 @@
 // the matching passages and links, so a visitor always gets something useful.
 
 import { SYS } from './prompt';
+import pubs from '../src/data/publications.json';
 
 interface Passage { id: number; lang: 'zh-tw' | 'en'; url: string; title: string; section: string; text: string }
 interface Env {
@@ -264,6 +265,23 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const ix = await cached;
   // "this paper" / "這篇" / "他的" asked on a paper or member page means that page
   const deictic = /這篇|本篇|這份|這位|這個人|(?<!其)他|(?<!其)她|\b(he|she|him|his|her|they|their|this (paper|study|article|person|member))\b/i.test(q);
+  // "which paper came out first / most recently?": straight from the publication list, sorted by year. Read from the
+  // research page's passages, the model picked a 2016 paper as the earliest; the 2014 one sat in another passage (R77)
+  const oldest = /最早|最舊|最久|第一篇|\b(earliest|oldest|first (?:journal )?(?:paper|article|publication))\b/i.test(q);
+  const newest = /最新|最近(?:一篇|的一篇|發表|刊出)|\b(latest|newest|most recent)\b/i.test(q);
+  if (!deictic && (oldest || newest) && /論文|發表|期刊|刊出|\b(paper|papers|publish\w*|journal|article|publication)\b/i.test(q)) {
+    const js = (pubs as { id: string; kind: string; year: number; status?: string; title: string; venue?: string }[]).filter((p) => p.kind === 'journal').sort((a, b) => a.year - b.year);
+    const out = js.filter((p) => p.status !== 'forthcoming');
+    const soon = js.filter((p) => p.status === 'forthcoming');
+    const pick = oldest ? out.filter((p) => p.year === out[0].year) : out.filter((p) => p.year === out[out.length - 1].year);
+    const list = [...pick, ...(newest ? soon : [])];
+    const sources = list.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year} · ${p.venue ?? ''}` }));
+    const t = (p: (typeof js)[number], i: number) => lang === 'en' ? `"${p.title}" (${p.venue}, ${p.year}) [${i + 1}]` : `${p.year} 年刊在 ${p.venue} 的〈${p.title}〉[${i + 1}]`;
+    const answer = lang === 'en'
+      ? `${oldest ? 'The earliest' : 'The most recent published'} journal paper is ${pick.map(t).join(' and ')}.${newest && soon.length ? ` Two more are forthcoming in ${soon[0].year}: ${soon.map((p, i) => t(p, pick.length + i)).join('; ')}.` : ''}`
+      : `${oldest ? '最早' : '最新刊出'}的期刊論文是${pick.map(t).join('和')}。${newest && soon.length ? `另有 ${soon.length} 篇 ${soon[0].year} 年即將刊出：${soon.map((p, i) => t(p, pick.length + i)).join('、')}。` : ''}`;
+    return json({ answer, mode: 'page', sources });
+  }
   // asked from a paper's or member's own page about that page (the suggested questions name it): that page's passages
   // lead, so "the main finding?" is answered from the paper itself, not from the research overview's one-line entry
   const own = /^\/(zh-tw|en)\/(papers|members)\/[a-z0-9-]+\/$/.test(at)
@@ -372,7 +390,8 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const onIndex = /^\/(zh-tw|en)\/members\/$/.test(at) && pageAll.length <= 2;
   // R75: "who are the founding members?" there named four of the five: go through every cohort
   if (/^\/(zh-tw|en)\/members\/$/.test(at) && /誰|哪些|哪幾|哪位|\b(who|which)\b/i.test(q)) q += lang === 'en' ? ' (Go through every cohort below and list every member who fits, with none left out.)' : '（逐屆看完下面每一位成員，符合的全部列出，不要漏）';
-  const hits = memberPs.length ? (onIndex ? [...pageAll, ...memberPs].slice(0, 6) : memberPs) : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (pageAll.length && pageAll.length <= 4 && !noThesis ? pageAll : noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 5 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
+  const cohortQ = /^\/(zh-tw|en)\/members\/$/.test(at) && /屆|cohort|graduat|畢業/i.test(q) && pageAll.length > 0 && pageAll.length <= 2;
+  const hits = memberPs.length ? (onIndex ? [...pageAll, ...memberPs].slice(0, 6) : memberPs) : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (pageAll.length && pageAll.length <= 4 && !noThesis ? pageAll : noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (cohortQ ? pageAll : pageAll.length && pageAll.length <= 5 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {

@@ -84,6 +84,10 @@ for (const f of files) {
   if (url === '/zh-tw/' || url === '/en/') {
     const foot = text(html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? '');
     const contact = foot.slice(Math.max(0, foot.search(/聯絡|Contact/))).replace(/©[\s\S]*$/, '').trim();
+    // the lab's name in both languages: the Chinese home page never shows the English one, and the model made one up (R77)
+    const lab = readFileSync(new URL('../src/data/lab.ts', import.meta.url), 'utf8');
+    const nm = lab.match(/name: \{ zh: '([^']+)', en: '([^']+)' \}/), dp = lab.match(/dept: \{ zh: '([^']+)', en: '([^']+)' \}/);
+    if (nm && dp) out.push({ id: out.length, lang, url, title, section: lang === 'en' ? 'Lab name' : '實驗室名稱', text: lang === 'en' ? `${nm[2]} (IFA Lab), Chinese name ${nm[1]}, ${dp[2]}.` : `${nm[1]}（IFA Lab），英文全名 ${nm[2]}，${dp[1]}。` });
     if (contact) out.push({ id: out.length, lang, url: `${url}#contact`, title, section: lang === 'en' ? 'Contact: address, phone, email' : '聯絡方式：地址、電話、信箱', text: contact });
   }
   if (/\/members\/[^/]+\/$/.test(url) && h1) {
