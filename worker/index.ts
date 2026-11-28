@@ -6,6 +6,7 @@
 
 import { SYS } from './prompt';
 import pubs from '../src/data/publications.json';
+import theses from '../src/data/theses.json';
 
 interface Passage { id: number; lang: 'zh-tw' | 'en'; url: string; title: string; section: string; text: string }
 interface Env {
@@ -208,7 +209,7 @@ function cite(answer: string, n: number): string {
     // a third-person "the site does not say…" in English: first person, as the prompt asks
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify) whether ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify) that ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site saying that ${w}.`)
-    .replace(/(?:The website|The site) does not (?:say|mention|state|specify)\b[^.]*\./g, "I couldn't find that on the site.")
+    .replace(/(?:The website|The site) does not (?:say|mention|state|specify)\b(?:Prof\.|Dr\.|[^.])*\./g, "I couldn't find that on the site.")
     // R74: an unsourced reassurance tacked on ("The lab supports students in building these skills…", 「實驗室會協助你…」)
     .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.,]*(?:skills|abilities)[^.,]*,\s*and you /gi, ' You ')
     .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.]*(?:skills|abilities)[^.]*\./gi, '')
@@ -216,6 +217,7 @@ function cite(answer: string, n: number): string {
     // R77: a count padded with sentences that only say the list is the list ("Each entry… no additional papers…", "Therefore, there are six…")
     .replace(/\s+(?:Each (?:entry|paper|item|one)[^.]*|There (?:are|is) no (?:additional|other|indication)[^.]*|Therefore, there (?:are|is)[^.]*)\./g, '')
     .replace(/(?<=。)\s*因此[^。]*共有[^。]*。/g, '')
+    .replace(/\s+This (?:information|number|list) is (?:listed|shown|found|available|given|stated)[^.]*\./g, '')
     // and say it once: a second "I couldn't find…" sentence repeats the first
     .replace(/(I couldn['’]t find[^.]*\.)((?:\s+[^.]*\.)*?)\s+I couldn['’]t find[^.]*\./, '$1$2')
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify)[^.]*\.\s*(?=I couldn['’]t find)/, '')
@@ -263,6 +265,8 @@ async function ask(req: Request, env: Env): Promise<Response> {
     at = String(b.page ?? '').slice(0, 200);
   } catch { return json({ error: 'bad request' }, 400); }
   if (q.length < 2) return json({ error: 'empty question' }, 400);
+  // R78: 「江彌修老師跟實驗室合寫過幾篇？」 found nothing: the co-author list names him only in English
+  for (const [zh, en] of [['江彌修', 'Mi-Hsiu Chiang'], ['許育進', 'Yu-Chin Hsu']]) if (q.includes(zh) && !q.includes(en)) q += `（${zh} = ${en}）`;
 
   cached ??= loadIndex(env, origin).catch((e) => { cached = null; throw e; });
   const ix = await cached;
@@ -283,6 +287,30 @@ async function ask(req: Request, env: Env): Promise<Response> {
     const answer = lang === 'en'
       ? `${oldest ? 'The earliest' : 'The most recent published'} journal paper is ${pick.map(t).join(' and ')}.${newest && soon.length ? ` Two more are forthcoming in ${soon[0].year}: ${soon.map((p, i) => t(p, pick.length + i)).join('; ')}.` : ''}`
       : `${oldest ? '最早' : '最新刊出'}的期刊論文是 ${pick.map(t).join('和')}。${newest && soon.length ? `另有 ${soon.length} 篇 ${soon[0].year} 年即將刊出：${soon.map((p, i) => t(p, pick.length + i)).join('、')}。` : ''}`;
+    return json({ answer, mode: 'page', sources });
+  }
+  // "how many / which master's theses?": the thesis list itself. From the Chinese home page, which shows only the count,
+  // the model listed five titles, two of them invented (R78)
+  const onMember = /^\/(zh-tw|en)\/members\/[a-z0-9-]+\/$/.test(at);
+  if (!deictic && !onMember && /碩士論文|碩論|\b(theses|master'?s thesis)\b/i.test(q) && /幾|多少|哪些|哪幾|列出|有什麼|有哪|\b(how many|which|list|what are|who wrote|by whom)\b/i.test(q)) {
+    const ts = (theses as { member: string; academicYear: number; title: { zh: string; en: string } }[]).slice().sort((a, b) => a.academicYear - b.academicYear);
+    const who = (id: string) => ix.ps.find((p) => p.lang === lang && p.url === `/${lang}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0] ?? id;
+    const sources = ts.map((x) => ({ title: x.title[lang === 'en' ? 'en' : 'zh'], url: `/${lang}/members/${x.member}/`, text: `${who(x.member)} · ${x.academicYear}` }));
+    const answer = lang === 'en'
+      ? `The site lists ${ts.length} master's theses: ${ts.map((x, i) => `${who(x.member)}, "${x.title.en}" (academic year ${x.academicYear}) [${i + 1}]`).join('; ')}.`
+      : `網站列出 ${ts.length} 篇碩士論文：${ts.map((x, i) => `${who(x.member)}〈${x.title.zh}〉（${x.academicYear} 學年度）[${i + 1}]`).join('；')}。`;
+    return json({ answer, mode: 'page', sources });
+  }
+  // "which papers are in <journal>?": the publication list, matched on the journal's name
+  const ql = q.toLowerCase();
+  const venue = !deictic ? [...new Set((pubs as { venue?: string }[]).map((p) => p.venue).filter((v): v is string => !!v))].sort((a, b) => b.length - a.length).find((v) => ql.includes(v.toLowerCase())) : undefined;
+  if (venue) {
+    const vs = (pubs as { id: string; year: number; status?: string; title: string; venue?: string }[]).filter((p) => p.venue === venue).sort((a, b) => b.year - a.year);
+    const sources = vs.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year} · ${venue}` }));
+    const soon = (p: (typeof vs)[number]) => p.status === 'forthcoming' ? (lang === 'en' ? ', forthcoming' : '，即將刊出') : '';
+    const answer = lang === 'en'
+      ? `${vs.length} of the lab's papers ${vs.length === 1 ? 'is' : 'are'} in ${venue}: ${vs.map((p, i) => `"${p.title}" (${p.year}${soon(p)}) [${i + 1}]`).join('; ')}.`
+      : `刊在 ${venue} 的有 ${vs.length} 篇：${vs.map((p, i) => `〈${p.title}〉（${p.year}${soon(p)}）[${i + 1}]`).join('；')}。`;
     return json({ answer, mode: 'page', sources });
   }
   // asked from a paper's or member's own page about that page (the suggested questions name it): that page's passages

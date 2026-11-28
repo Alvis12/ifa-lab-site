@@ -59,6 +59,9 @@ for (const f of files) {
   main = main.replace(/<p class="authors"[^>]*>[\s\S]*?<\/p>/gi, (m) => m
     .replace(/^<p[^>]*>/, (o) => o + (lang === 'en' ? 'Authors: ' : '作者（網站只有英文名，照原文寫）：'))
     .replace(/\*/g, lang === 'en' ? ' (corresponding author)' : '（通訊作者）'));
+  // history entries: the person before the entry ("江昀澄：完成碩士論文〈…〉"). Listed after it, the model joined each name
+  // to the next entry's title and swapped two theses (R78)
+  main = main.replace(/(<p class="txt"[^>]*>)([\s\S]*?)<\/p>\s*<p class="who"[^>]*>([\s\S]*?)<\/p>/gi, (_, o, txt, who) => `${o}${who}${lang === 'en' ? ': ' : '：'}${txt}</p>`);
   // one passage per h2 section (h1 + intro is the first); long sections are cut at ~700 characters on a line break
   const parts = main.split(/(?=<h[12]\b)/i);
   const first = out.length;
