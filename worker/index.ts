@@ -213,6 +213,9 @@ function cite(answer: string, n: number): string {
     .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.,]*(?:skills|abilities)[^.,]*,\s*and you /gi, ' You ')
     .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.]*(?:skills|abilities)[^.]*\./gi, '')
     .replace(/實驗室(?:會|也會|可以)(?:協助|幫助|幫)你[^。]*(?:能力|技能|經驗)[^。]*。/g, '')
+    // R77: a count padded with sentences that only say the list is the list ("Each entry… no additional papers…", "Therefore, there are six…")
+    .replace(/\s+(?:Each (?:entry|paper|item|one)[^.]*|There (?:are|is) no (?:additional|other|indication)[^.]*|Therefore, there (?:are|is)[^.]*)\./g, '')
+    .replace(/(?<=。)\s*因此[^。]*共有[^。]*。/g, '')
     // and say it once: a second "I couldn't find…" sentence repeats the first
     .replace(/(I couldn['’]t find[^.]*\.)((?:\s+[^.]*\.)*?)\s+I couldn['’]t find[^.]*\./, '$1$2')
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify)[^.]*\.\s*(?=I couldn['’]t find)/, '')
@@ -279,7 +282,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
     const t = (p: (typeof js)[number], i: number) => lang === 'en' ? `"${p.title}" (${p.venue}, ${p.year}) [${i + 1}]` : `${p.year} 年刊在 ${p.venue} 的〈${p.title}〉[${i + 1}]`;
     const answer = lang === 'en'
       ? `${oldest ? 'The earliest' : 'The most recent published'} journal paper is ${pick.map(t).join(' and ')}.${newest && soon.length ? ` Two more are forthcoming in ${soon[0].year}: ${soon.map((p, i) => t(p, pick.length + i)).join('; ')}.` : ''}`
-      : `${oldest ? '最早' : '最新刊出'}的期刊論文是${pick.map(t).join('和')}。${newest && soon.length ? `另有 ${soon.length} 篇 ${soon[0].year} 年即將刊出：${soon.map((p, i) => t(p, pick.length + i)).join('、')}。` : ''}`;
+      : `${oldest ? '最早' : '最新刊出'}的期刊論文是 ${pick.map(t).join('和')}。${newest && soon.length ? `另有 ${soon.length} 篇 ${soon[0].year} 年即將刊出：${soon.map((p, i) => t(p, pick.length + i)).join('、')}。` : ''}`;
     return json({ answer, mode: 'page', sources });
   }
   // asked from a paper's or member's own page about that page (the suggested questions name it): that page's passages
