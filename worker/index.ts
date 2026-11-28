@@ -80,6 +80,9 @@ function searchOne(ix: Index, q: string, lang: string, k = 5): Passage[] {
   let qn = q.replace(/碩論/g, '碩士論文').toLowerCase();
   // how people ask to join: the site answers under 加入 / 寄信 and "join" / "email"
   if (/申請|報名|考進|進實驗室|進 ?lab/.test(qn)) qn += ' 加入 寄信';
+  // what happened in a given year: the history page has a section per year (2025: 2 awards 1 grant 2 theses)
+  const yr = qn.match(/\b(20[12]\d)\b|(20[12]\d)\s*年/);
+  if (yr && /publish|paper|did|do |happen|做了|做過|發表|成果|有什麼|哪些/.test(qn)) qn += ` ${yr[1] ?? yr[2]} history 沿革`;
   // what other members / alumni work on: the join page lists every thesis under 學長姐做過的題目
   if (/其他成員|學長姐|學長|學姐|大家|成員們|其他人/.test(qn) && /研究|題目|做什麼|做哪|碩士論文|論文/.test(qn)) qn += ' 學長姐做過的題目 學長姐 題目';
   // 財務 and 金融 are used for the same thing (the FAQ says 對金融有興趣很好，沒有也沒關係)
@@ -185,6 +188,9 @@ async function cloudAnswer(env: Env, q: string, lang: 'zh-tw' | 'en', hits: Pass
 function cite(answer: string, n: number): string {
   return answer
     // the reader never saw any "passages": they saw pages
+    // 「網站上沒有提到 X，因此無法比較。我在網站上找不到…」 says it twice: keep the first-person sentence
+    .replace(/網站上?(?:沒有|並沒有|未)(?:提到|寫|說明|提供)[^。]*。\s*(?=我在網站上找不到)/, '')
+    .replace(/(?:The website|The site) does not (?:say|mention|state|provide)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // "The website does not say whether…. I couldn't find…" says the same thing twice: keep the first-person one
     .replace(/(?:The website|The site) does not (?:say|mention|state)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
@@ -270,7 +276,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // "how does this compare with the other paper?" on a paper page: this paper's Finding row and those of the papers in the
   // same research area (the sidebar's 行為財務・3 篇 list), ranked by the words they share with the question. Search alone
   // picked the option-pricing paper for "the options-market paper", or found nothing and said the site had no such paper
-  const cmp = /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /比較|相比|另一篇|別篇|那篇|和.{1,20}比|跟.{1,20}比|\b(compare[sd]?|comparison|versus|vs|another|differ\w*|other papers?|the others|stacks? up|relative to|better than|worse than)\b/i.test(q);
+  const cmp = /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /比較|相比|另一篇|別篇|那篇|和.{1,20}比|跟.{1,20}比|[和跟與].{1,20}(?:的)?(?:關係|關聯)|\b(compare[sd]?|comparison|contrast\w*|relates? to|relationship (?:with|between|to)|versus|vs|another|differ\w*|other papers?|the others|stacks? up|relative to|better than|worse than)\b/i.test(q);
   const area = cmp ? ix.ps.find((p) => p.lang === lang && p.url === `${at}#rel-h`)?.section : undefined;
   const sibs = area ? [...new Set(ix.ps.filter((p) => p.lang === lang && p.section === area && /#rel-h$/.test(p.url)).map((p) => p.url.split('#')[0]))].filter((u) => u !== at) : [];
   // a paper's Finding row; a forthcoming or working paper has none, so its one-sentence summary, or its title block
@@ -283,7 +289,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const qz = q.replace(/這篇|那篇|另一篇|別篇|論文|比較|起來|有什麼|什麼|不同|差異|相比|和|跟|與|比|呢|的|嗎|？|\?/g, ' ');
   const zg = new Set<string>(); for (const run of qz.match(/[\u4e00-\u9fff]{2,}/g) ?? []) for (let k = 0; k < run.length - 1; k++) zg.add(run.slice(k, k + 2));
   const named = (p: { title: string; text: string }) => { const hay = `${p.title} ${p.text.slice(0, 500)}`.toLowerCase(); let n = 0; for (const w of qw) if (hay.includes(w)) n += 2; for (const g of zg) if (hay.includes(g)) n++; return n; };
-  const others = cmp ? paperPages.filter((u) => u !== at).map(pr).filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ p, n: named(p) + (sibs.includes(p.url.split('#')[0]) ? 0.5 : 0) })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).map((x) => x.p) : [];
+  const others = cmp ? paperPages.filter((u) => u !== at).map(pr).filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ p, n: named(p) + (sibs.includes(p.url.split('#')[0]) ? 0.5 : 0) })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).filter((x, _, all) => x.n >= all[0].n * 0.75).slice(0, 2).map((x) => x.p) : [];
   const self = cmp ? pr(at) : undefined;
   // a comparison that names no paper we can find: ask which one, offering the same-area papers, never "the site has none"
   if (cmp && self && !others.length) {
