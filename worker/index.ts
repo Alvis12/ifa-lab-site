@@ -185,6 +185,8 @@ async function cloudAnswer(env: Env, q: string, lang: 'zh-tw' | 'en', hits: Pass
 function cite(answer: string, n: number): string {
   return answer
     // the reader never saw any "passages": they saw pages
+    // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
+    .replace(/,? and (?:hold(?:ing)?|keep(?:ing)?) (?:onto |on to )?(?:their )?los(?:ing|ers)(?: ones| positions)?/gi, '')
     .replace(/\b(P|p)assage(s?)\b/g, (_, c: string, pl: string) => `${c === 'P' ? 'P' : 'p'}age${pl}`)
     .replace(/\[(\d+(?:\s*[,，、]\s*\d+)+)\]/g, (_, list: string) => list.split(/\s*[,，、]\s*/).map((k) => `[${k}]`).join(''))
     .replace(/\s*\[(\d+)\]/g, (m, k: string) => (+k >= 1 && +k <= n ? m : ''))
@@ -269,7 +271,9 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const cmp = /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /比較|相比|另一篇|別篇|那篇|和.{1,20}比|跟.{1,20}比|\b(compare[sd]?|comparison|versus|vs|another|differ\w*|other paper)\b/i.test(q);
   const area = cmp ? ix.ps.find((p) => p.lang === lang && p.url === `${at}#rel-h`)?.section : undefined;
   const sibs = area ? [...new Set(ix.ps.filter((p) => p.lang === lang && p.section === area && /#rel-h$/.test(p.url)).map((p) => p.url.split('#')[0]))].filter((u) => u !== at) : [];
-  const pr = (u: string) => ix.ps.find((p) => p.lang === lang && p.url === `${u}#pts-h`);
+  // a paper's Finding row; a forthcoming or working paper has none, so its one-sentence summary, or its title block
+  const pr = (u: string) => ix.ps.find((p) => p.lang === lang && p.url === `${u}#pts-h`) ?? ix.ps.find((p) => p.lang === lang && p.url === `${u}#plain-h`) ?? ix.ps.find((p) => p.lang === lang && p.url === u && !!p.section);
+  const paperPages = cmp ? [...new Set(ix.ps.filter((p) => p.lang === lang && /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/#?/.test(p.url)).map((p) => p.url.split('#')[0]))] : [];
   // which other paper the question names: Latin words (P2P, options, beta) and Chinese word pairs it shares with a
   // paper's title or its Finding row, across every paper on the site; same-area papers break ties
   const STOP = new Set('how does did this that with the and are was were what which paper papers study compare compared comparison results result findings finding than about differ different difference from between versus another other one lab its their your'.split(' '));
@@ -277,7 +281,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const qz = q.replace(/這篇|那篇|另一篇|別篇|論文|比較|起來|有什麼|什麼|不同|差異|相比|和|跟|與|比|呢|的|嗎|？|\?/g, ' ');
   const zg = new Set<string>(); for (const run of qz.match(/[\u4e00-\u9fff]{2,}/g) ?? []) for (let k = 0; k < run.length - 1; k++) zg.add(run.slice(k, k + 2));
   const named = (p: { title: string; text: string }) => { const hay = `${p.title} ${p.text.slice(0, 500)}`.toLowerCase(); let n = 0; for (const w of qw) if (hay.includes(w)) n += 2; for (const g of zg) if (hay.includes(g)) n++; return n; };
-  const others = cmp ? ix.ps.filter((p) => p.lang === lang && /\/papers\/[a-z0-9-]+\/#pts-h$/.test(p.url) && p.url !== `${at}#pts-h`).map((p) => ({ p, n: named(p) + (sibs.includes(p.url.split('#')[0]) ? 0.5 : 0) })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).map((x) => x.p) : [];
+  const others = cmp ? paperPages.filter((u) => u !== at).map(pr).filter((p): p is NonNullable<typeof p> => !!p).map((p) => ({ p, n: named(p) + (sibs.includes(p.url.split('#')[0]) ? 0.5 : 0) })).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).map((x) => x.p) : [];
   const self = cmp ? pr(at) : undefined;
   // a comparison that names no paper we can find: ask which one, offering the same-area papers, never "the site has none"
   if (cmp && self && !others.length) {
@@ -288,7 +292,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
     return json({ answer, mode: 'page', sources: [] });
   }
   const versus = self ? [self, ...others].slice(0, 4) : [];
-  if (versus.length > 1) q = `${q}（${lang === 'en' ? 'this page is: ' : '本頁是：'}${versus[0].title.split(/\s*[｜|]\s*/)[0]}）`;
+  if (versus.length > 1) q = `${q}（${lang === 'en' ? 'this page is: ' : '本頁是：'}${versus[0].title.split(/\s*[｜|]\s*/)[0]}${lang === 'en' ? '. Use only the findings as written; no textbook definitions' : '。只用資料裡寫的發現，不要補上名詞的一般定義'}）`;
   const hits = versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
