@@ -37,6 +37,9 @@ const TERMS: [RegExp, string][] = [
   [/銀行|金控|\bbanks?\b|\bbanking\b/i, 'bank mega 兆豐 銀行'],
   [/台股|台灣股市|臺灣股市|\btaiwan(?:ese)? (?:stock|equit)/i, 'taiwan 台股 台灣股市'],
   [/風險管理|\brisk management\b/i, 'risk 風險'],
+  [/綠色|永續|\b(green|sustainab\w*)\b/i, 'emission carbon eua allowance esg 碳 排放權'],
+  [/薪水|薪資|津貼|助學金|領錢|有錢|\b(paid|pay|salary|stipend|money|funding|funded|scholarship)\b/i, 'funding ta nstc project 助學金 助教 國科會'],
+  [/\b(bank\w*|worked at|career|background|industry experience)\b/i, 'yuanta hontai experience 元大 宏泰 經歷'],
 ];
 
 /** Latin words plus CJK characters and character bigrams. */
@@ -335,7 +338,15 @@ async function ask(req: Request, env: Env): Promise<Response> {
     }
     if (memberPs.length) q += lang === 'en' ? ' (Name only the members whose own entry below mentions this, each with its citation; leave out everyone else.)' : '（只列出下面資料裡自己那一段有寫到這件事的成員，每人附出處；資料沒寫到的成員不要列）';
   }
-  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
+  // the page the reader is on comes first: its two passages sharing the most words with the question (synonyms included).
+  // R72: "banking background" on the advisor page, whose career list names Yuanta Bank, came back "couldn't find"
+  let qx = q.toLowerCase(); for (const [re, en] of TERMS) if (re.test(qx)) qx += ` ${en}`;
+  const qxw = [...new Set(qx.match(/[a-z0-9]{3,}/g) ?? [])].filter((w) => !STOP.has(w));
+  const qxz = new Set<string>(); for (const run of qx.match(/[\u4e00-\u9fff]{2,}/g) ?? []) for (let k = 0; k < run.length - 1; k++) qxz.add(run.slice(k, k + 2));
+  const onPage = (p: { text: string; section: string }) => { const t = `${p.section} ${p.text}`.toLowerCase(); let n = 0; for (const w of qxw) if (t.includes(w)) n += 2; for (const g of qxz) if (t.includes(g)) n++; return n; };
+  const pageFirst = at && !/^\/(zh-tw|en)\/papers\//.test(at) ? ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section)).map((p) => ({ p, n: onPage(p) })).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.p) : [];
+  const withPage = (list: typeof own) => [...pageFirst, ...list.filter((h) => !pageFirst.includes(h))].slice(0, 6);
+  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5));
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
