@@ -40,6 +40,7 @@ const TERMS: [RegExp, string][] = [
   [/綠色|永續|\b(green|sustainab\w*)\b/i, 'emission carbon eua allowance esg 碳 排放權'],
   [/薪水|薪資|津貼|助學金|領錢|有錢|\b(paid|pay|salary|stipend|money|funding|funded|scholarship)\b/i, 'funding ta nstc project 助學金 助教 國科會'],
   [/\b(bank\w*|worked at|career|background|industry experience)\b/i, 'yuanta hontai experience 元大 宏泰 經歷'],
+  [/創始|創立|創辦|\b(found(?:ing|er|ers|ed)|first members?)\b/i, 'founding 創始成員 成立'],
 ];
 
 /** Latin words plus CJK characters and character bigrams. */
@@ -353,8 +354,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // in 1,400-character pieces the Spark service accepts; picking two passages by shared words missed whatever the reader
   // phrased differently (R73: 11 of 20 questions about the page being read came back "couldn't find")
   const pageAll: typeof own = [];
-  if (at && !/^\/(zh-tw|en)\/(papers|members)\/[a-z0-9-]+\//.test(at)) {
-    const ps = ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section));
+  // R75: paper and member pages too (36 pages, 4.1k characters at most): a paper page asked 'which country?' was
+  // answered from the home page, a member page's award list came back 'not on the site'. Their related-papers list stays
+  // out, so the model cannot borrow a neighbouring paper's lines
+  if (at) {
+    const ps = ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section) && !/#rel-h$/.test(p.url));
     if (ps.length && ps.reduce((n, p) => n + p.text.length, 0) <= 7000) {
       let buf = '';
       const flush = () => { if (buf) pageAll.push({ ...ps[0], url: at, section: lang === 'en' ? 'This page' : '本頁', text: buf.trim() }); buf = ''; };
@@ -363,7 +367,10 @@ async function ask(req: Request, env: Env): Promise<Response> {
     }
   }
   const withPage = (list: typeof own) => [...pageFirst, ...list.filter((h) => !pageFirst.includes(h))].slice(0, 6);
-  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 5 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
+  const onIndex = /^\/(zh-tw|en)\/members\/$/.test(at) && pageAll.length <= 2;
+  // R75: "who are the founding members?" there named four of the five: go through every cohort
+  if (/^\/(zh-tw|en)\/members\/$/.test(at) && /誰|哪些|哪幾|哪位|\b(who|which)\b/i.test(q)) q += lang === 'en' ? ' (Go through every cohort below and list every member who fits, with none left out.)' : '（逐屆看完下面每一位成員，符合的全部列出，不要漏）';
+  const hits = memberPs.length ? (onIndex ? [...pageAll, ...memberPs].slice(0, 6) : memberPs) : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (pageAll.length && pageAll.length <= 4 && !noThesis ? pageAll : noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : (pageAll.length && pageAll.length <= 5 ? [...pageAll, ...search(ix, q, lang).filter((h) => h.url.split('#')[0] !== at).slice(0, 6 - pageAll.length)] : withPage([...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5)));
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
