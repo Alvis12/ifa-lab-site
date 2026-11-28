@@ -207,6 +207,10 @@ function cite(answer: string, n: number): string {
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify) whether ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify) that ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site saying that ${w}.`)
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify)\b[^.]*\./g, "I couldn't find that on the site.")
+    // R74: an unsourced reassurance tacked on ("The lab supports students in building these skills…", 「實驗室會協助你…」)
+    .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.,]*(?:skills|abilities)[^.,]*,\s*and you /gi, ' You ')
+    .replace(/\s*The lab (?:supports|helps|will help|will support) (?:students|you)\b[^.]*(?:skills|abilities)[^.]*\./gi, '')
+    .replace(/實驗室(?:會|也會|可以)(?:協助|幫助|幫)你[^。]*(?:能力|技能|經驗)[^。]*。/g, '')
     // and say it once: a second "I couldn't find…" sentence repeats the first
     .replace(/(I couldn['’]t find[^.]*\.)((?:\s+[^.]*\.)*?)\s+I couldn['’]t find[^.]*\./, '$1$2')
     .replace(/(?:The website|The site) does not (?:say|mention|state|specify)[^.]*\.\s*(?=I couldn['’]t find)/, '')
