@@ -25,6 +25,8 @@ const cases = [
   { lang: 'zh-tw', q: '和兩階段混合模型那篇差在哪裡？', page: '/zh-tw/papers/p2p-failure-ml/', want: ['兩階段', 'two-stage'], deny: ['CDO'] },
   { lang: 'en', q: 'What did the lab publish in 2025?', page: '/en/history/', want: ['thesis', 'theses'], deny: ['does not say'] },
   { lang: 'zh-tw', q: '還有相關的論文嗎？', page: '/zh-tw/papers/volatility-jumps/', want: ['資產定價'], deny: ['只有這一篇', '找不到'] },
+  { lang: 'zh-tw', q: '老師做過保險相關的研究嗎？', page: '/zh-tw/advisor/', want: ['長壽', '壽險'], deny: ['找不到'] },
+  { lang: 'en', q: 'Has Prof. Chiu done any insurance-related research?', page: '/en/advisor/', want: ['mortality', 'longevity'], deny: ['does not say'] },
   { lang: 'zh-tw', q: '實驗室有博士班嗎？', want: ['沒寫', '沒有提', '未提', 'hychiu'], deny: ['沒有博士班。'] },
   { lang: 'zh-tw', q: '碩士班一年收幾位？', want: ['3'], deny: ['每年收', '每年都收'] },
   { lang: 'zh-tw', q: '老師開哪些課？哪些是英語授課？', want: ['Python'], deny: [] },
