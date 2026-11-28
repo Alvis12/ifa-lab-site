@@ -298,7 +298,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // "how does this compare with the other paper?" on a paper page: this paper's Finding row and those of the papers in the
   // same research area (the sidebar's 行為財務・3 篇 list), ranked by the words they share with the question. Search alone
   // picked the option-pricing paper for "the options-market paper", or found nothing and said the site had no such paper
-  const cmp = /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /比較|相比|另一篇|別篇|那篇|和.{1,20}比|跟.{1,20}比|[和跟與].{1,20}(?:的)?(?:關係|關聯)|\b(compare[sd]?|comparison|contrast\w*|relates? to|relationship (?:with|between|to)|versus|vs|another|differ\w*|other papers?|the others|stacks? up|relative to|better than|worse than)\b/i.test(q);
+  const cmp = /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /比較|相比|另一篇|別篇|那篇|和.{1,20}比|跟.{1,20}比|[和跟與].{1,20}(?:的)?(?:關係|關聯)|其他.{0,4}論文.{0,8}(?:不同|差異|差別)|\b(compare[sd]?|comparison|contrast\w*|relates? to|relationship (?:with|between|to)|versus|vs|another|differ\w*|other papers?|the others|stacks? up|relative to|better than|worse than)\b/i.test(q);
   const area = cmp ? ix.ps.find((p) => p.lang === lang && p.url === `${at}#rel-h`)?.section : undefined;
   const sibs = area ? [...new Set(ix.ps.filter((p) => p.lang === lang && p.section === area && /#rel-h$/.test(p.url)).map((p) => p.url.split('#')[0]))].filter((u) => u !== at) : [];
   // a paper's Finding row; a forthcoming or working paper has none, so its one-sentence summary, or its title block
