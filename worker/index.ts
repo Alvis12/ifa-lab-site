@@ -31,7 +31,12 @@ const TERMS: [RegExp, string][] = [
   [/資安|網路安全/, 'cybersecurity'], [/財報/, 'financial report'], [/借貸|P2P/i, 'p2p lending'],
   // a topic named more broadly than the page words it: 保險 is the 壽險／年金 longevity-risk paper, insurance its "insurers"
   [/保險|壽險|年金|保單/, '壽險 年金 長壽風險 mortality longevity insurers annuity'], [/\binsur\w*|\bannuit\w*|\blongevity\b/i, 'insurers annuity longevity mortality 壽險'],
-  [/加密貨幣|比特幣|區塊鏈/, 'crypto bitcoin blockchain'], [/氣候|環境/, 'emission carbon esg'], [/銀行/, 'bank 兆豐'],
+  // every topic in both languages: a word on either side brings the page words of both (R71: "climate" in English found nothing)
+  [/加密貨幣|比特幣|區塊鏈|\b(crypto\w*|bitcoin|blockchain)\b/i, 'crypto bitcoin blockchain 加密貨幣'],
+  [/氣候|環境|排放|碳|綠色|\b(climate|environment\w*|emissions?|carbon|green|eua)\b/i, 'emission carbon eua allowance esg 碳 排放權'],
+  [/銀行|金控|\bbanks?\b|\bbanking\b/i, 'bank mega 兆豐 銀行'],
+  [/台股|台灣股市|臺灣股市|\btaiwan(?:ese)? (?:stock|equit)/i, 'taiwan 台股 台灣股市'],
+  [/風險管理|\brisk management\b/i, 'risk 風險'],
 ];
 
 /** Latin words plus CJK characters and character bigrams. */
@@ -195,8 +200,12 @@ function cite(answer: string, n: number): string {
     .replace(/網站上?(?:沒有|並沒有|未)(?:提到|寫|說明|提供)[^。]*。\s*(?=我在網站上找不到)/, '')
     .replace(/(?:The website|The site) does not (?:say|mention|state|provide)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // "The website does not say whether…. I couldn't find…" says the same thing twice: keep the first-person one
-    // the same claim with nothing after it, in the third person: say it in the first person, as the prompt asks
-    .replace(/^(?:The website|The site) does not (?:say|mention|state) whether ([^.]*)\./, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
+    // a third-person "the site does not say…" in English: first person, as the prompt asks
+    .replace(/(?:The website|The site) does not (?:say|mention|state) whether ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site about whether ${w}.`)
+    .replace(/(?:The website|The site) does not (?:say|mention|state) that ([^.]*)\./g, (_, w: string) => `I couldn't find anything on the site saying that ${w}.`)
+    .replace(/(?:The website|The site) does not (?:say|mention|state)\b[^.]*\./g, "I couldn't find that on the site.")
+    // and say it once: a second "I couldn't find…" sentence repeats the first
+    .replace(/(I couldn['’]t find[^.]*\.)((?:\s+[^.]*\.)*?)\s+I couldn['’]t find[^.]*\./, '$1$2')
     .replace(/(?:The website|The site) does not (?:say|mention|state)[^.]*\.\s*(?=I couldn['’]t find)/, '')
     // the textbook half of the disposition effect ("…and holding losing ones"), which no Finding row on this site states
     .replace(/,? and (?:hold(?:ing)?|keep(?:ing)?) (?:onto |on to )?(?:their )?los(?:ing|ers)(?: ones| positions)?(?: too long)?/gi, '')
@@ -313,7 +322,20 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // "any related papers?" on a paper page: the sidebar list of the same research area
   const relPs = !cmp && /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /相關|類似|同類|同領域|同方向|其他.{0,6}論文|\b(related|similar|more like|other papers?|same area)\b/i.test(q) ? ix.ps.filter((p) => p.lang === lang && p.url === `${at}#rel-h`).slice(0, 3) : [];
   if (relPs.length) q += lang === 'en' ? ' (The list below is the other papers in the same research area as this page: name two to four of them by title and say they share this area; do not judge them unrelated.)' : '（下面是和本頁同屬一個研究方向的論文清單：照標題列出其中二到四篇，說它們和本篇同屬這個方向，不要判斷成不相關）';
-  const hits = yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
+  // "which members work on X?": only members whose own page mentions it, one passage each, so the answer can cite each
+  // person (R71: all 12 members were given the same invented line, citing only the research page)
+  const memberQ = /哪些成員|哪位成員|有成員|有沒有成員|誰.{0,8}(研究|做|寫)|成員.{0,8}(誰|哪些|有沒有)|\b(which|any) (lab )?members?\b|\bwho in the lab\b|\bwhich students?\b/i.test(q);
+  const memberPs: typeof own = [];
+  if (memberQ) {
+    const seen = new Set<string>();
+    for (const p of search(ix, q, lang, 30)) {
+      const m = p.url.match(/^\/(?:zh-tw|en)\/members\/([a-z0-9-]+)\//);
+      if (m && !seen.has(m[1])) { seen.add(m[1]); memberPs.push(p); }
+      if (memberPs.length >= 5) break;
+    }
+    if (memberPs.length) q += lang === 'en' ? ' (Name only the members whose own entry below mentions this, each with its citation; leave out everyone else.)' : '（只列出下面資料裡自己那一段有寫到這件事的成員，每人附出處；資料沒寫到的成員不要列）';
+  }
+  const hits = memberPs.length ? memberPs : yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
