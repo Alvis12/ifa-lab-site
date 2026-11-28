@@ -133,7 +133,7 @@ function searchOne(ix: Index, q: string, lang: string, k = 5): Passage[] {
     // the question names this section's heading (碩士論文, 經歷, thesis…): that section answers it, however long it is
     // (length normalisation had put a 505-character 碩士論文 below a short 論文 list that marks the same work 工作論文)
     const sec = ix.ps[i].section.toLowerCase();
-    if (s > 0 && sec.length >= 2 && (qn.includes(sec) || sec.split(/[\s'’?？]+/).some((w) => w.length >= 5 && qn.includes(w)))) s *= 1.6;
+    if (s > 0 && sec.length >= 2 && (qn.includes(sec) || sec.split(/[\s'’?？]+/).some((w) => w.length >= 5 && !/^(finance|financial|research|papers?|studies|study|analytics|intelligent)$/.test(w) && qn.includes(w)))) s *= 1.6;
     // the question names a person: their own page comes before other members' sections on the same topic
     const who = ix.ps[i].title.split(/\s*[｜|]\s*/)[0].toLowerCase();
     if (s > 0 && who.length >= 2 && !who.startsWith('ifa lab') && qn.includes(who)) s *= 1.5;
