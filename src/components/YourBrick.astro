@@ -113,6 +113,9 @@ const T = {
   .row.top { margin-bottom: var(--space-2); }
   .brick.you { min-width: 132px; height: 52px; font-size: 16px; background: transparent; border: 2px dashed color-mix(in oklab, var(--ink) 40%, transparent); box-shadow: none; color: var(--ink-2); transition: background var(--dur-base) var(--ease-out), translate var(--dur-base) var(--ease-out); }
   .brick.you.named { background: var(--c); border-color: transparent; color: #1d2633; translate: 0 -2px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.35), inset 0 -6px 0 rgb(0 0 0 / 0.14), 4px 8px 14px var(--lo); }
+  /* wide screens: the stack sits level with the copy, not in the bottom corner with empty space above it */
+  @media (min-width: 900px) { .stack { align-self: center; } }
+  @media (min-width: 1200px) { .brick { min-width: 96px; height: 50px; font-size: 15px; } .brick.you { min-width: 150px; height: 58px; font-size: 17px; } }
   @media (max-width: 899px) {
     .yours { grid-template-columns: 1fr; grid-template-areas: 'h' 'stack' 'copy'; row-gap: var(--space-5); }
     .cohort { position: static; translate: none; align-self: center; margin-left: var(--space-2); }

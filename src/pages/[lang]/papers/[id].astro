@@ -82,7 +82,7 @@ const jsonld = [{
 
     {/* question, data and method, finding: the shape readers skim for and answer engines quote */}
     {d.points && (
-      <section class="points" aria-labelledby="pts-h">
+      <section class="points" aria-labelledby="pts-h" style={`--c: var(--clay-${area.clay})`}>
         <h2 id="pts-h">{zh ? '這篇在做什麼' : 'What this paper does'}</h2>
         <dl>
           <div><dt>{zh ? '研究問題' : 'Question'}</dt><dd>{t(d.points.question, lang)}</dd></div>
@@ -204,9 +204,18 @@ const jsonld = [{
   .plain h2 { font-size: 15px; color: var(--ink-2); }
   .points { display: grid; gap: var(--space-3); }
   .points h2 { font-size: 20px; }
-  .points dl { margin: 0; display: grid; gap: var(--space-4); }
-  .points dl div { display: grid; grid-template-columns: 7em 1fr; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); }
-  .points dt { font-weight: 600; color: var(--ink-2); }
+  /* question, method, finding as three clay bricks stepping up, in the paper's area colour: the finding is the top step */
+  .points dl { margin: 0; display: grid; gap: var(--space-3); }
+  .points dl div {
+    display: grid; grid-template-columns: 7em 1fr; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--r-md);
+    background: color-mix(in oklab, var(--c) var(--mix, 14%), var(--surface));
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.3), inset 0 -4px 0 rgb(0 0 0 / 0.08), 3px 5px 10px var(--lo);
+  }
+  .points dl div:nth-child(2) { --mix: 22%; }
+  .points dl div:nth-child(3) { --mix: 32%; }
+  @media (min-width: 900px) { .points dl div:nth-child(2) { margin-left: var(--space-5); } .points dl div:nth-child(3) { margin-left: var(--space-7); } }
+  .points dt { font-weight: 600; color: var(--ink); display: flex; align-items: baseline; gap: var(--space-2); }
+  .points dt::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18); translate: 0 -1px; }
   .points dd { margin: 0; text-wrap: pretty; }
   @media (max-width: 599px) { .points dl div { grid-template-columns: 1fr; gap: var(--space-1); } }
   .abs { display: grid; gap: var(--space-3); }
