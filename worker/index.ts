@@ -301,7 +301,14 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   const versus = self ? [self, ...others].slice(0, 4) : [];
   if (versus.length > 1) q = `${q}（${lang === 'en' ? 'this page is: ' : '本頁是：'}${versus[0].title.split(/\s*[｜|]\s*/)[0]}${lang === 'en' ? '. Use only the findings as written; no textbook definitions' : '。只用資料裡寫的發現，不要補上名詞的一般定義'}）`;
-  const hits = versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
+  // "what did the lab do in 2025?": that year's sections of the history page, which list every paper, thesis, grant and award
+  const yq = q.match(/(20[12]\d)/);
+  const yearPs = yq && /publish|paper|did|do |happen|work|做了|做過|發表|成果|有什麼|哪些|論文/i.test(q) ? ix.ps.filter((p) => p.lang === lang && /\/history\/$/.test(p.url) && p.section === yq[1]).slice(0, 4) : [];
+  if (yearPs.length) q += lang === 'en' ? ` (These are the history page's entries for ${yq![1]}: list what they show, papers, theses, grants and awards; if there is no journal paper that year, say so and list the rest.)` : `（以下是沿革頁 ${yq![1]} 年的紀錄：照它列出那年的論文、碩論、計畫和獲獎；那年沒有期刊論文就直說，再列其他成果）`;
+  // "any related papers?" on a paper page: the sidebar list of the same research area
+  const relPs = !cmp && /^\/(zh-tw|en)\/papers\/[a-z0-9-]+\/$/.test(at) && /相關|類似|同類|同領域|同方向|其他.{0,6}論文|\b(related|similar|more like|other papers?|same area)\b/i.test(q) ? ix.ps.filter((p) => p.lang === lang && p.url === `${at}#rel-h`).slice(0, 3) : [];
+  if (relPs.length) q += lang === 'en' ? ' (The list below is the papers in the same research area as this page.)' : '（下面是和本頁同一研究方向的論文清單）';
+  const hits = yearPs.length ? yearPs : relPs.length ? relPs : versus.length > 1 ? versus : mine.length ? (noThesis ? mine.filter((p) => !/^(論文|papers)$/i.test(p.section)) : mine) : [...own.slice(0, 2), ...search(ix, q, lang).filter((h) => !own.includes(h))].slice(0, 5);
   // a paper page found by search brings its Finding row along: given only the abstract or a related-papers line, the
   // model said an options paper "does not state its conclusions"
   for (let k = 0; k < hits.length && hits.length < 7; k++) {
