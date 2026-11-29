@@ -113,7 +113,7 @@ const jsonld = journals.map((p) => ({
     <section aria-labelledby="j-h" class="group" data-pubs>
       <h2 id="j-h">{t(ui.pubs.journal, lang)} <span class="n">{journals.length}</span></h2>
       <p class="muted note">{zh ? '粗體作者是實驗室成員，* 為通訊作者。' : 'Lab members are in bold; * marks the corresponding author.'}</p>
-      <ol class="pubs">
+      <ol class="pubs wide">
         {journals.map((p) => {
           const c = apa(p.data, lang);
           return (
@@ -425,6 +425,8 @@ const jsonld = journals.map((p) => ({
   .pub:target, .pub.lit { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
   /* working papers and theses are short entries: two columns on wide screens */
   @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
+  /* wide screens: the twelve journal papers in two columns too; one 760-px column left half the page empty */
+  @media (min-width: 1200px) { .pubs.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
   /* bricks are handles: lift on hover */
   @media (hover: hover) and (pointer: fine) { .pile a:hover { translate: 0 -3px; filter: brightness(1.08); } }
   .find { display: block; margin-top: var(--space-3); max-width: 28em; }
