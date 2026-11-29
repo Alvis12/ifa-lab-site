@@ -96,6 +96,7 @@ const jsonld = journals.map((p) => ({
         <li><button type="button" class="chip" data-area="" aria-pressed="true">{zh ? '全部' : 'All'}</button></li>
         {areas.map((a) => <li id={a.key}><button type="button" class="chip" data-area={a.key} aria-pressed="false" style={`--c: var(--clay-${a.clay})`}><i aria-hidden="true"></i>{t(a.short ?? a.name, lang)}</button></li>)}
       </ul>
+      <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
       <p class="muted status" aria-live="polite" data-status></p>
       {areas.map((a) => (peopleByArea.get(a.key)?.length ?? 0) > 0 && (
         <p class="people" data-people={a.key} hidden>{zh ? '做這個領域的人：' : 'Who works on this: '}{peopleByArea.get(a.key)!.map((id, i) => <>{i > 0 && (zh ? '、' : ', ')}<a href={href(lang, `members/${id}`)}>{t(nameOf(id), lang)}</a></>)}</p>
@@ -218,9 +219,15 @@ const jsonld = journals.map((p) => ({
   const items = [...document.querySelectorAll<HTMLElement>('.pub[data-area]')];
   const status = document.querySelector<HTMLElement>('[data-status]')!;
   const zh = document.documentElement.lang.startsWith('zh');
+  const find = document.querySelector<HTMLInputElement>('[data-find]');
+  // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
+  const hay = new Map(items.map((li) => [li, (li.textContent ?? '').toLowerCase().replace(/\s+/g, ' ')]));
+  let current = '';
   function apply(area: string, scroll = false) {
+    current = area;
+    const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
-    for (const li of items) li.hidden = !!area && li.dataset.area !== area;
+    for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !q.split(/\s+/).every((w) => hay.get(li)!.includes(w)));
     const parts: string[] = [];
     for (const g of document.querySelectorAll<HTMLElement>('.group[data-pubs]')) {
       const shown = g.querySelectorAll('.pub:not([hidden])').length;
@@ -244,11 +251,12 @@ const jsonld = journals.map((p) => ({
     for (const p of document.querySelectorAll<HTMLElement>('[data-people]')) p.hidden = p.dataset.people !== area;
     // grants and student projects carry no research area: while an area is picked they step aside instead of
     // showing in full under a label that says they were filtered
-    for (const g of document.querySelectorAll<HTMLElement>('[data-unsorted]')) g.hidden = !!area;
-    for (const a of document.querySelectorAll<HTMLElement>('.jump a[href="#g-h"], .jump a[href="#s-h"]')) a.hidden = !!area;
+    for (const g of document.querySelectorAll<HTMLElement>('[data-unsorted]')) g.hidden = !!area || !!q;
+    for (const a of document.querySelectorAll<HTMLElement>('.jump a[href="#g-h"], .jump a[href="#s-h"]')) a.hidden = !!area || !!q;
     const label = buttons.find((b) => b.dataset.area === area)?.textContent?.trim();
     // what the count is made of, by kind (期刊論文 6・工作論文 2), instead of one total with a blanket qualifier
-    status.textContent = area ? `${label}${zh ? '：' : ': '}${parts.join(zh ? '・' : ' · ')}` : '';
+    const what = [area && label, q && `「${find!.value.trim()}」`].filter(Boolean).join(zh ? '＋' : ' + ');
+    status.textContent = what ? `${what}${zh ? '：' : ': '}${parts.length ? parts.join(zh ? '・' : ' · ') : (zh ? '沒有符合的' : 'nothing matches')}` : '';
     if (scroll) document.querySelector('.filter')?.scrollIntoView({ block: 'start' });
   }
   for (const b of buttons) b.addEventListener('click', () => {
@@ -256,6 +264,7 @@ const jsonld = journals.map((p) => ({
     apply(area);
     history.replaceState(null, '', area ? `#${area}` : location.pathname);
   });
+  find?.addEventListener('input', () => apply(current));
   const fromHash = location.hash.slice(1);
   if (buttons.some((b) => b.dataset.area === fromHash && fromHash)) apply(fromHash, true);
 
@@ -418,4 +427,10 @@ const jsonld = journals.map((p) => ({
   @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
   /* bricks are handles: lift on hover */
   @media (hover: hover) and (pointer: fine) { .pile a:hover { translate: 0 -3px; filter: brightness(1.08); } }
+  .find { display: block; margin-top: var(--space-3); max-width: 28em; }
+  .find input { width: 100%; font: inherit; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); border: 1.5px solid color-mix(in oklab, var(--ink) 30%, transparent); background: var(--surface); color: var(--ink); }
+  .find input::placeholder { color: var(--ink-2); }
+  .find input:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :global(html:not(.js)) .find { display: none; }
 </style>

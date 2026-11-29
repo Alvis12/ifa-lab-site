@@ -49,6 +49,13 @@ if (d.photo && (d.photo.width < 400 || Math.abs(d.photo.width / d.photo.height -
 }
 const Custom = customs[`/src/custom/${m.id}/Section.astro`]?.default;
 // a block the member's own section already shows is not repeated below it (members.customCovers)
+// K喵's opening questions about this person: research, then the thesis and the awards when the page has them (the
+// questions about the page being read are the ones it answers best)
+const asks = d.placeholder ? [] : [
+  lang === 'en' ? { label: `What does ${name} work on?`, q: `What does ${name} work on?` } : { label: `${name}做什麼研究？`, q: `${name}做什麼研究？` },
+  ...(thesis ? [lang === 'en' ? { label: 'What is the thesis about?', q: `What is ${name}'s master's thesis about?` } : { label: '碩論在做什麼？', q: `${name}的碩士論文在做什麼？` }] : []),
+  ...(d.awards.length ? [lang === 'en' ? { label: 'Which awards?', q: `Which awards has ${name} won?` } : { label: '得過哪些獎？', q: `${name}得過哪些獎？` }] : []),
+];
 const covered = (k: 'projects' | 'awards') => !!Custom && !d.placeholder && d.customCovers.includes(k);
 const share = d.photo ? await getImage({ src: d.photo, width: 640, format: 'jpg' }) : undefined;
 const person = {
@@ -71,7 +78,7 @@ const links = [
   d.links.linkedin && { label: 'LinkedIn', url: d.links.linkedin },
 ].filter(Boolean) as { label: string; url: string }[];
 ---
-<Base lang={lang} title={name} description={description} noindex={d.placeholder} ask={d.placeholder ? [] : lang === 'en' ? [{ label: `What does ${name} work on?`, q: `What does ${name} work on?` }] : [{ label: `${name}做什麼研究？`, q: `${name}做什麼研究？` }]} jsonld={[person]} ogType="profile" image={share?.src} crumbs={[{ name: t(ui.nav.members, lang), path: href(lang, 'members') }, { name, path: href(lang, `members/${m.id}`) }]}>
+<Base lang={lang} title={name} description={description} noindex={d.placeholder} ask={asks} jsonld={[person]} ogType="profile" image={share?.src} crumbs={[{ name: t(ui.nav.members, lang), path: href(lang, 'members') }, { name, path: href(lang, `members/${m.id}`) }]}>
   <article class="wrap section">
     <p class="crumbs"><a href={href(lang, 'members')}>{t(ui.nav.members, lang)}</a> / {t(ui.cohort(d.cohort), lang)}</p>
 

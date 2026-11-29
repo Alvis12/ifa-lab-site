@@ -99,8 +99,8 @@ for (const [i, c] of cases.entries()) {
   const a = ` ${d.answer ?? ''} `;
   if (d.mode !== 'llm') { skip++; console.log(`SKIP ${d.mode ?? r.status}  ${c.q}`); continue; }
   const low = a.toLowerCase();
-  const okWant = c.want.some((w) => low.includes(w.toLowerCase()));
-  const bad = c.deny.filter((w) => low.includes(w.toLowerCase()));
+  const okWant = !c.want || c.want.some((w) => low.includes(w.toLowerCase()));
+  const bad = (c.deny ?? []).filter((w) => low.includes(w.toLowerCase()));
   const ok = okWant && !bad.length;
   if (!ok) fail++;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${((Date.now() - t) / 1000).toFixed(1)}s  ${c.q}\n      ${a.trim().replace(/\s+/g, ' ').slice(0, 240)}${bad.length ? `\n      denied: ${bad.join(', ')}` : ''}${okWant ? '' : `\n      missing one of: ${c.want.join(' | ')}`}`);

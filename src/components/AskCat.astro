@@ -33,7 +33,7 @@ const T = {
   </div>
   <div class="log" aria-live="polite" data-log>
     <p class="intro">{T.intro}</p>
-    <ul class="chips">{[...extra.slice(0, 2), ...T.chips.map((c) => ({ label: c, q: c }))].slice(0, 4).map((c) => <li><button type="button" class="chip" data-q={c.q}>{c.label}</button></li>)}</ul>
+    <ul class="chips">{[...extra.slice(0, 3), ...T.chips.map((c) => ({ label: c, q: c }))].slice(0, 4).map((c) => <li><button type="button" class="chip" data-q={c.q}>{c.label}</button></li>)}</ul>
   </div>
   <form class="ask-form" data-form>
     <label class="visually-hidden" for="ask-q">{T.placeholder}</label>
