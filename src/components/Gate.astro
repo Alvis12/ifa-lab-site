@@ -43,6 +43,9 @@ const bars = [
     const arm = () => {
       mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-live', 'data-flat'] });
       setTimeout(open, 2500);
+      // a click or a key lets an impatient visitor in at once
+      addEventListener('pointerdown', open, { once: true });
+      addEventListener('keydown', open, { once: true });
       if (document.readyState !== 'loading') check(); else addEventListener('DOMContentLoaded', check, { once: true });
     };
     // a prerendered page (speculation rules) counts its 2.5 s from the moment the visitor actually arrives

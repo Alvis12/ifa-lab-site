@@ -128,8 +128,8 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
       if (document.documentElement.hasAttribute('data-gate-page') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const n = navigator;
         let gl = false; try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
-        // once per page per visit: coming back to the history page meant another 1.5 s wait behind the same screen
-        let seen = false; try { const k = `gate:${location.pathname}`; seen = !!sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch {}
+        // shown when a visitor arrives from outside (new tab, link, reload); moving between pages of the site skips it
+        let seen = false; try { const nav = performance.getEntriesByType('navigation')[0]?.type; seen = nav !== 'reload' && !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
         if (gl && !seen && !n.connection?.saveData && !(n.deviceMemory < 4)) document.documentElement.setAttribute('data-gate', '');
       }
       if (matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('cat-scroll');
