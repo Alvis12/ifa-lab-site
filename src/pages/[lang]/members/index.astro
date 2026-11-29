@@ -113,6 +113,8 @@ const jsonld = people.map((m) => ({
   .roster div { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-3); align-items: baseline; }
   :global(html:lang(en)) .roster div { grid-template-columns: 9em minmax(0, 1fr); }
   .roster dd { min-width: 0; }
+  /* 320 px: a 9em label column leaves ~150 px, narrower than "Yun-Cheng Chiang" kept on one line; label goes above */
+  @media (max-width: 400px) { :global(html:lang(en)) .roster div { grid-template-columns: 1fr; gap: 0; } }
   .roster dt { font: 600 14px/1.4 var(--f-body); color: var(--ink-2); }
   .roster dt a { color: inherit; text-decoration: none; }
   .roster dt a:hover { color: var(--accent); }

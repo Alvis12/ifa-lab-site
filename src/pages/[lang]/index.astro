@@ -24,6 +24,11 @@ const memberCount = cohorts.reduce((n, [, ms]) => n + ms.length, 0);
 // '現在 12 位成員' counted graduates too, while the members page says 5 of the 12 have graduated
 const gradCount = cohorts.reduce((n, [, ms]) => n + ms.filter((m) => m.data.status === 'graduated').length, 0);
 
+// every brick on the home page is one real work, oldest at the bottom: pointing at a brick names it
+const worksIn = (k: string) => [
+  ...pubs.filter((p) => p.data.area === k).map((p) => ({ year: p.data.year, title: p.data.title })),
+  ...theses.filter((x) => x.data.area === k).map((x) => ({ year: x.data.academicYear + 1912, title: t(x.data.title, lang) ?? '' })),
+].sort((a, b) => a.year - b.year);
 const perArea = (k: string) => pubs.filter((p) => p.data.area === k).length + theses.filter((x) => x.data.area === k).length;
 const stats = [
   // short English labels, two words each: the five figures fit one row and their labels wrap alike
@@ -130,7 +135,8 @@ const description = zh
               <h3>{/* a break point after 與, so narrow cards split 應用與 / 視覺化, never 視覺 / 化 */}{(lang === 'en' && a.short ? a.short.en ?? '' : t(a.name, lang) ?? '').replace('與', '與​')}</h3>
               <p class="muted">{t(a.blurb, lang)}</p>
             </span>
-            <span class="tower" aria-hidden="true">{Array.from({ length: perArea(a.key) }, (_, i) => <i style={`--i: ${i}`}></i>)}</span>
+            <span class="tower" aria-hidden="true">{worksIn(a.key).map((w, i) => <i style={`--i: ${i}`} data-t={`${w.year} · ${w.title}`}></i>)}</span>
+            <span class="say" aria-hidden="true"></span>
             <span class="count"><b>{perArea(a.key)}</b> {zh ? '篇' : perArea(a.key) === 1 ? 'work' : 'works'}</span>
           </a>
         </li>
@@ -201,6 +207,19 @@ const description = zh
       io.disconnect();
     }, { threshold: 0.35 });
     io.observe(wall);
+  }
+  // point at a brick: the count line under it reads that work's year and title
+  if (wall && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    for (const card of wall.querySelectorAll<HTMLElement>('.area')) {
+      const say = card.querySelector<HTMLElement>('.say')!;
+      card.querySelector('.tower')!.addEventListener('pointerover', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-t]');
+        if (!b) return;
+        say.textContent = b.dataset.t!;
+        card.classList.add('saying');
+      });
+      card.querySelector('.tower')!.addEventListener('pointerleave', () => card.classList.remove('saying'));
+    }
   }
 </script>
 
@@ -407,4 +426,12 @@ const description = zh
   .areas .tower i { transition: transform 420ms var(--ease-emphasis), opacity 200ms var(--ease-out); transition-delay: calc(min(var(--i), 10) * 55ms + 120ms); }
   /* once built, hover lifts respond at once again */
   .areas.built .tower i { transition: transform var(--dur-base) var(--ease-out); }
+  /* naming a brick: the hovered one rises, the count line turns into its title */
+  .say { grid-row: 2; grid-column: 1; align-self: end; font: 500 14px/1.45 var(--f-body); color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; visibility: hidden; }
+  .area.saying .say { visibility: visible; }
+  .area.saying .count { visibility: hidden; }
+  .area .count { grid-row: 2; grid-column: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .areas.built .area:hover .tower i:hover { transform: translateY(-9px); filter: brightness(1.08); }
+  }
 </style>
