@@ -71,6 +71,13 @@ async function loadIndex(env: Env, origin: string): Promise<Index> {
   return { ps, docs, lens, df, avg: lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length) };
 }
 
+// the site's structured data (built with the pages, the same file the Spark's query tools read): courses and members'
+// Chinese names for the fixed answers below
+type Bi = { zh: string; en: string };
+type Facts = { courses: { level: string; code: string; name: Bi; note: Bi }[]; members: { id: string; name: Bi }[] };
+let factsP: Promise<Facts> | null = null;
+const loadFacts = (env: Env, origin: string) => (factsP ??= env.ASSETS.fetch(new Request(`${origin}/ask-facts.json`)).then((r) => r.json() as Promise<Facts>).catch((e) => { factsP = null; throw e; }));
+
 /** A question that asks two things (研究什麼？怎麼申請？ / what … and how …) is searched part by part and the
  *  results interleaved, so the second part is not crowded out by passages matching the first. */
 function search(ix: Index, q: string, lang: string, k = 5): Passage[] {
@@ -251,6 +258,26 @@ function realNames(answer: string, passages: { text: string }[]): string {
     .replace(new RegExp(String.raw`(${en})\s*[（(]\s*([一-鿿]{2,4})\s*[）)]`, 'g'), (m, name: string, zh: string) => (seen(zh) ? m : name));
 }
 
+// R88: the model also wrote the made-up Chinese name with no English beside it (「邱信瑜老師與陳昭儒、朱雅菁共同發表」 for
+// Chao-Jung Chen and Ya-Ching Chu). For a co-author the answer leaves out, a three-character name starting with a
+// surname that romanises to theirs, standing as a name in a list, and found nowhere on the site, is put back in English.
+const SURNAME: Record<string, string> = {
+  Chen: '陳程', Chu: '朱褚祝', Chiu: '邱', Lin: '林', Huang: '黃', Tsai: '蔡', Chiang: '江蔣', Yeh: '葉', Hsu: '許徐', Wang: '王', Kuo: '郭',
+  Chou: '周鄒', Shen: '沈', Yueh: '岳', Chang: '張', Hsieh: '謝', Xie: '謝', Wu: '吳', Tseng: '曾', Liu: '劉', Hou: '侯', Li: '李', Lee: '李',
+  Cheng: '鄭程', Yang: '楊', Kao: '高', Ho: '何', Hung: '洪', Lu: '呂盧陸', Su: '蘇', Chao: '趙', Sun: '孫', Ma: '馬', Hu: '胡',
+};
+function enNamesBack(answer: string, authors: string[], known: (zh: string) => boolean): string {
+  for (const en of authors) {
+    if (answer.includes(en)) continue;
+    const chars = SURNAME[en.split(/\s+/).pop() ?? ''];
+    if (!chars) continue;
+    const re = new RegExp(String.raw`(^|[、，,和與及跟由是：:「\s])([${chars}][一-鿿]{2})(?=[、，,和與及跟等共老教」。\s（(]|$)`);
+    const m = answer.match(re);
+    if (m && !known(m[2])) answer = answer.replace(re, `$1${en}`);
+  }
+  return answer;
+}
+
 const json = (o: unknown, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
 
 async function ask(req: Request, env: Env): Promise<Response> {
@@ -376,7 +403,12 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   // which paper grew out of which master's thesis (R87: the model told it backwards). Same rule as the paper page:
   // a member author wrote the thesis and the titles open the same way.
-  if (!deictic && /碩士論文|碩論|thes[ie]s/i.test(q) && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')) && /延伸|發展|改寫|來自|源自|有關|關係|變成|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q)) {
+  // R88: asked on a paper's own page with "this paper" / 這篇, the same answer for that one paper (the deictic check had
+  // sent it to the model, which told it backwards with the wrong academic year)
+  const paperAt = at.match(/^\/(?:zh-tw|en)\/papers\/([a-z0-9-]+)\/$/)?.[1];
+  const growsQ = /碩士論文|碩論|thes[ie]s/i.test(q) && /延伸|發展|改寫|來自|源自|有關|關係|變成|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q);
+  const thisPaper = deictic && !!paperAt && growsQ;
+  if (thisPaper || (!deictic && growsQ && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')))) {
     const opening = (x: string) => (x.split(':')[0].length < x.length ? x.split(':')[0] : x.split(/\s+/).slice(0, 4).join(' ')).trim().toLowerCase();
     const pageName = (l: string, id: string) => ix.ps.find((x) => x.lang === l && x.url === `/${l}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0];
     const ths0 = theses as { member: string }[];
@@ -389,7 +421,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
     });
     const ql2 = q.toLowerCase();
     const named = pairs.filter(({ p, t }) => ql2.includes(opening(p.title)) || q.includes(t.title.zh.split('：')[0]) || ql2.includes(p.id));
-    const list = named.length ? named : pairs;
+    const list = thisPaper ? pairs.filter(({ p }) => p.id === paperAt) : named.length ? named : pairs;
+    if (thisPaper && !list.length) {
+      const answer = lang === 'en' ? 'This paper did not grow out of a master’s thesis: the site does not link it to any thesis from the lab.' : '這篇沒有對應的碩士論文：網站上沒有標出它延伸自實驗室的哪篇碩論。';
+      return json({ answer, mode: 'page', sources: [] });
+    }
     if (list.length) {
       const nameOf = (id: string) => pageName(lang, id) ?? id;
       const sources = list.flatMap(({ p, t }) => [{ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}` }, { title: lang === 'en' ? t.title.en ?? t.title.zh : t.title.zh, url: `/${lang}/members/${t.member}/`, text: `${t.academicYear}` }]);
@@ -464,6 +500,101 @@ async function ask(req: Request, env: Env): Promise<Response> {
       ? `${vs.length} of the lab's papers ${vs.length === 1 ? 'is' : 'are'} in ${venue}: ${vs.map((p, i) => `"${p.title}" (${p.year}${soon(p)}) [${i + 1}]`).join('; ')}.`
       : `刊在 ${venue} 的有 ${vs.length} 篇：${vs.map((p, i) => `〈${p.title}〉（${p.year}${soon(p)}）[${i + 1}]`).join('；')}。`;
     return json({ answer, mode: 'page', sources });
+  }
+  // R88: questions the join page answers (FAQ and the two-year plan). Left to the model, "do I need to publish to
+  // graduate?" came back with an invented journal-or-conference rule, and Room 712, the Mid-Autumn barbecue and
+  // conference travel came back "couldn't find". Every part of the question (split at ？) has to be one of these
+  // topics; a question that also asks anything else still goes to the model.
+  const en = lang === 'en';
+  const J = (h: string) => `/${lang}/join/${h}`;
+  const parts = q.split(/[？?；;。]+/).map((s) => s.trim()).filter((s) => s.length >= 2);
+  const needQ = /要|需要|一定|必須|規定|條件|門檻|\b(need|have to|must|required?|requirement|necessary|mandatory|do i|is it|should i)\b/i;
+  const faqTopics: { re: RegExp; not?: RegExp; also?: RegExp; zh: (s: string) => string; en: (s: string) => string; src: string[] }[] = [
+    { // publishing as a condition for graduating
+      re: /(發表|投稿|期刊|\b(publish\w*|publications?|journals?)\b).*(畢業|\bgraduat\w*)|(畢業|\bgraduat\w*).*(發表|投稿|期刊|\b(publish\w*|publications?|journals?)\b)/i,
+      also: needQ, not: /成員|學長|學姐|哪些|哪位|誰|\b(which|who|members?|alumni|graduates)\b/i,
+      zh: () => '網站上沒有把發表論文列為畢業條件：實驗室「畢業也沒有硬性規定的標準，進度跟老師討論著走」[1]。系上的規定是修滿畢業學分（管理組 33、資訊系統組 30）、碩士班進修英文 70 分以上，再通過碩士論文口試[2]；成果有機會的話，可以整理成工作論文[2]。想確認細節可以寄信問邱信瑜老師（hychiu@ncu.edu.tw）。',
+      en: () => 'The website does not list publishing a paper as a graduation requirement: the lab has "no fixed bar for graduating: you set the pace with Prof. Chiu" [1]. The department asks for the credits (33 on the management track, 30 on the information systems track), a year of graduate English at 70 or above, and the thesis defense [2]; if the results work out, they can become a working paper [2]. To be sure, email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw).',
+      src: ['#faq-h', '#road-h'] },
+    { // coming from another field
+      re: /(不是讀|不是唸|沒學過|沒修過|沒讀過|沒有.{0,6}背景|非本科|非資管|跨領域|轉領域|外系|\b(background|not from|never (?:studied|took)|didn't study|non-(?:it|im|cs|finance))\b)/i,
+      also: /申請|加入|進|可以|能不能|收|\b(apply|join|get in|accept\w*|admit\w*|can i)\b/i, not: /老師|教授|\bprof\w*|\bchiu\b|銀行|\bbank\w*/i,
+      zh: (s) => `${needQ.test(s) && !/可以|能不能/.test(s) ? '不用。' : '可以。'}實驗室適合「想拿真實資料做研究的學生」，不懂金融也沒關係[1]。不是資管背景的話，系上規定的先修課（資料庫管理、系統分析與設計；管理組另要經濟、會計、統計三選二，資訊系統組要程式設計 6 學分和資料結構 3 學分）沒修過的要先排進課表，先修課不列入畢業學分[2]。`,
+      en: (s) => `${needQ.test(s) && !/\bcan i\b/i.test(s) ? 'No.' : 'Yes.'} The lab is for "students who want to do research on real data", and no finance background is needed [1]. Coming from outside information management, plan in the department’s prerequisites you have not taken (database management and systems analysis & design; two of economics, accounting and statistics on the management track, or 6 credits of programming and 3 of data structures on the information systems track); they do not count toward the degree [2].`,
+      src: ['#faq-h', '#road-h'] },
+    { // where the lab is
+      re: /(實驗室|研究室|辦公室|你們|lab).{0,10}(在哪|哪裡|位置|地點|地址|哪一?棟|哪間|怎麼去|幾樓)|\bwhere\b.{0,30}\b(lab|located|you|office|room)\b|\b(located|location|address|which (?:room|building)|find the lab)\b/i,
+      not: /畢業|工作|去向|實習|發表|刊|論文|住|家|資料|教|任職|之前|以前|來自|出身|\b(graduat\w*|went|go|work(?:s|ing|ed)?|intern\w*|publish\w*|journals?|papers?|home|live|data|before|teach\w*|taught|from)\b/i,
+      zh: () => '實驗室在中央大學志希館 712 室，可以直接來找學長姐聊[1]；邱信瑜老師的辦公室在管理二館 I1‑932[1]。學校地址是 32001 桃園市中壢區中大路 300 號。',
+      en: () => 'The lab is in Room 712, Zhixi Building, National Central University; drop by to chat with current students [1]. Prof. Chiu’s office is Room I1‑932, Management Building II [1]. The university’s address is No. 300, Zhongda Rd., Zhongli District, Taoyuan City 32001, Taiwan.',
+      src: ['#faq-h'] },
+    { // life outside research
+      re: /聚餐|聚會|出遊|烤肉|中秋|感情|團康|下班|私底下|一起玩|\b(hang out|socialis\w*|socializ\w*|social life|outside (?:of )?(?:research|work|the lab)|outings?|parties|party|get-?togethers?|barbecue|bbq|team building)\b/i,
+      zh: () => '有，每年中秋節會去邱老師家烤肉[1]。平常是每週 meeting 一次，報告進度、一起討論，壓力不大[1]。其他聚會網站上沒有寫，可以來志希館 712 問問學長姐[2]。',
+      en: () => 'Yes: every Mid-Autumn Festival the lab has a barbecue at Prof. Chiu’s place [1]. Day to day there is one relaxed meeting a week to share progress [1]. The website does not list other get-togethers; drop by Room 712 and ask current students [2].',
+      src: ['#faq-h', '#steps-h'] },
+    { // conference travel
+      re: /(研討會|出國|國外|海外|差旅|\b(conferences?|travel\w*|trips?|abroad|overseas)\b).*(補助|支援|出錢|負擔|資助|報銷|\b(cover\w*|pay\w*|paid|fund\w*|support\w*|reimburs\w*|expens\w*|sponsor\w*)\b)|(補助|支援|出錢|負擔|資助|報銷|\b(cover|pay|fund|support|reimburse|sponsor)\b).*(研討會|出國|國外|\b(conferences?|travel\w*|trips?|abroad)\b)/i,
+      zh: () => '有。網站上寫，出國發表論文和研究要用的設備都有支援[1]；支援多少網站沒寫，可以寄信問邱信瑜老師（hychiu@ncu.edu.tw）。',
+      en: () => 'Yes. The website says trips to present papers abroad are supported, as is equipment for your research [1]; it does not say how much, so email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) for details.',
+      src: ['#faq-h'] },
+  ];
+  const faqHit = parts.map((s) => faqTopics.find((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)));
+  if (!deictic && parts.length && faqHit.every(Boolean)) {
+    const srcs: string[] = [];
+    const answer = faqHit.map((t, k) => (en ? t!.en(parts[k]) : t!.zh(parts[k])).replace(/\[(\d)\]/g, (_, n: string) => {
+      const h = t!.src[+n - 1];
+      if (!srcs.includes(h)) srcs.push(h);
+      return `[${srcs.indexOf(h) + 1}]`;
+    })).filter((a, k, all) => all.indexOf(a) === k).join(en ? ' ' : '');
+    const name: Record<string, Bi> = { '#faq-h': { zh: '加入我們 · 大家常問的', en: 'Join us · What people ask' }, '#road-h': { zh: '加入我們 · 兩年怎麼過', en: 'Join us · Two years, step by step' }, '#steps-h': { zh: '加入我們 · 三步加入', en: 'Join us · How to join' } };
+    return json({ answer, mode: 'page', sources: srcs.map((h) => ({ title: name[h][en ? 'en' : 'zh'], url: J(h), text: '' })) });
+  }
+  // R88: "which of his courses are taught in English?" from the course list's own note (英語授課 / taught in English).
+  // The model added Financial Management in E-Commerce, whose note says no such thing
+  if (/英語|英文|全英|\bin english\b|\benglish[- ]taught\b|\bEMI\b/i.test(q) && /老師|教授|授課|開的課|開哪|開什麼|\bprof\w*|\bchiu\b|\bteach\w*|\btaught\b/i.test(q) && /課|授課|\b(courses?|class(?:es)?|teach\w*|taught)\b/i.test(q)) {
+    let facts: Facts | null = null;
+    try { facts = await loadFacts(env, origin); } catch { /* fall through to the model */ }
+    if (facts?.courses?.length) {
+      const cs = facts.courses, eng = cs.filter((c) => /taught in English/i.test(c.note.en));
+      const all = parts.some((s) => !/英語|英文|全英|english/i.test(s) && /開哪些|教哪些|哪些課|開什麼|教什麼|\b(which|what) courses\b|\bcourses does\b/i.test(s));
+      const L = en ? 'en' : 'zh';
+      const item = (c: (typeof cs)[number]) => `${c.name[L]}（${c.code}，${c.note[L].replace(/，?英語授課|,? taught in English/g, '')}）`.replace(/（/g, en ? ' (' : '（').replace(/，/g, en ? ', ' : '，').replace(/）/g, en ? ')' : '）');
+      const answer = en
+        ? `${all ? `Prof. Chiu teaches ${cs.length} courses: ${cs.map((c) => `${c.name.en} (${c.code})`).join(', ')} [1]. ` : ''}${eng.length} of ${all ? 'them' : 'his courses'} ${eng.length === 1 ? 'is' : 'are'} marked as taught in English: ${eng.map(item).join('; ')} [1]. The course list does not mark the others as taught in English.`
+        : `${all ? `邱老師開的課有 ${cs.length} 門：${cs.map((c) => `${c.name.zh}（${c.code}）`).join('、')}[1]。` : ''}${all ? '其中' : '邱老師的課裡'}標明英語授課的有 ${eng.length} 門：${eng.map(item).join('；')}[1]。其他課在課程清單上沒有標英語授課。`;
+      return json({ answer, mode: 'page', sources: [{ title: en ? 'Advisor · Courses' : '指導老師 · 開的課', url: `/${lang}/advisor/`, text: eng.map((c) => `${c.code} ${c.name[L]}`).join(', ') }] });
+    }
+  }
+  // R88: "has the lab published on <topic>?" for the topics whose papers the site tags: the papers themselves, with
+  // their journals and authors as written. The model dropped the Financial Management paper on the disposition effect,
+  // said "couldn't find" for green finance next to the EUA paper, and gave the ESG paper's co-authors invented Chinese names
+  const topics: { re: RegExp; tag: string; label: Bi }[] = [
+    { re: /處分效[果應]|\bdisposition\b/i, tag: 'disposition effect', label: { zh: '處分效果', en: 'the disposition effect' } },
+    { re: /\bESG\b|永續|\bsustainab\w*/i, tag: 'ESG', label: { zh: 'ESG', en: 'ESG' } },
+    { re: /碳|排放|綠色|氣候|環保|\b(green|climate|environmental|carbon|emissions?|EUA)\b|\bthe environment\b/i, tag: 'carbon', label: { zh: '碳排放（歐盟碳權 EUA）', en: 'carbon emissions (EU carbon allowances, EUA)' } },
+    { re: /資安|網路安全|駭客|被駭|\b(cyber\w*|hack\w*)\b/i, tag: 'cybersecurity', label: { zh: '資安事件', en: 'cybersecurity incidents' } },
+  ];
+  const topic = topics.find((t) => t.re.test(q));
+  if (topic && !deictic && !/^\/(zh-tw|en)\/papers\//.test(at)
+    && /論文|研究|發表|做過|題目|文章|\b(papers?|publish\w*|research\w*|stud(?:y|ies|ied)|work(?:ed)?|articles?|anything)\b/i.test(q)
+    && !/成員|學生|碩士論文|碩論|比較|相比|最早|最新|比例|幾成|%|\b(members?|students?|thes[ie]s|compare\w*|versus|vs|earliest|latest|newest|oldest|most recent|share|percent\w*)\b/i.test(q)) {
+    type TP = P & { tags: string[]; plain?: Bi };
+    const ps = (ap as TP[]).filter((p) => p.tags.some((t) => t.toLowerCase() === topic.tag.toLowerCase())).sort((a, b) => b.year - a.year);
+    if (ps.length) {
+      let zhOf = new Map<string, string>([['Hsin-Yu Chiu', '邱信瑜']]);
+      try { for (const m of (await loadFacts(env, origin)).members) zhOf.set(m.name.en, m.name.zh); } catch { zhOf = new Map(); }
+      const by = (p: TP) => (en ? p.authors.join(', ') : p.authors.map((a) => zhOf.get(a) ?? a).join('、'));
+      const where = (p: TP) => p.kind === 'working'
+        ? (en ? `working paper, ${p.year}` : `工作論文，${p.year}`)
+        : en ? `${p.venue}, ${p.year}${p.status === 'forthcoming' ? ', forthcoming' : ''}` : `${p.venue}，${p.year}${p.status === 'forthcoming' ? ' 年即將刊出' : ''}`;
+      const one = ps.length === 1 && ps[0].plain ? ps[0].plain[en ? 'en' : 'zh'] : '';
+      const answer = en
+        ? `Yes: ${ps.length} ${ps.length === 1 ? 'paper' : 'papers'} on the site ${ps.length === 1 ? 'is' : 'are'} about ${topic.label.en}: ${ps.map((p, i) => `"${p.title}" by ${by(p)} (${where(p)}) [${i + 1}]`).join('; ')}.${one ? ` In short: ${one}` : ''}`
+        : `有，網站上和${topic.label.zh}有關的論文有 ${ps.length} 篇：${ps.map((p, i) => `〈${p.title}〉，作者 ${by(p)}（${where(p)}）[${i + 1}]`).join('；')}。${one ? `簡單說：${one}` : ''}`
+          .replace(/([一-鿿])([A-Za-z0-9])/g, '$1 $2').replace(/([A-Za-z0-9%])([一-鿿])/g, '$1 $2');
+      return json({ answer, mode: 'page', sources: ps.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}${p.venue ? ` · ${p.venue}` : ''}` })) });
+    }
   }
   // asked from a paper's or member's own page about that page (the suggested questions name it): that page's passages
   // lead, so "the main finding?" is answered from the paper itself, not from the research overview's one-line entry
@@ -593,6 +724,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
     url: p.url.replace(/#cite-h$/, ''),
     text: p.text.slice(0, 220),
   }));
+  // a Chinese name the answer gives must be one the site has: a member's, the advisor's, or one in the passages
+  const zhNames = new Set<string>(['邱信瑜', '江彌修', '許育進', '鄭明松']);
+  try { for (const m of (await loadFacts(env, origin)).members) zhNames.add(m.name.zh); } catch { /* names from the passages only */ }
+  const coAuthors = [...new Set(ap.flatMap((p) => p.authors))];
+  const names = (t: string) => enNamesBack(t, coAuthors, (zh) => zhNames.has(zh) || hits.some((p) => p.text.includes(zh)));
   // 1) the lab's Spark, when a model is running there
   let sparkMode = '';
   if (env.ASK) {
@@ -609,13 +745,13 @@ async function ask(req: Request, env: Env): Promise<Response> {
       const all = rows.length ? [...rows, ...sources.slice(0, a.kept ?? sources.length)] : sources;
       // a member's Chinese name the tools returned is real even when no passage carries it: the member pages' titles do
       const known = ix.ps.filter((p) => p.lang === 'zh-tw' && /^\/zh-tw\/members\/[a-z0-9-]+\/$/.test(p.url)).map((p) => ({ text: p.title }));
-      if (a.answer) return json({ answer: cite(realNames(a.answer, [...hits, ...known]), all.length), mode: 'llm', via: 'spark', sources: all });
+      if (a.answer) return json({ answer: cite(names(realNames(a.answer, [...hits, ...known])), all.length), mode: 'llm', via: 'spark', sources: all });
       sparkMode = a.mode ?? '';
     } catch { /* tunnel down: fall through */ }
   }
   // 2) Workers AI, up to the daily cap
   const answer = await cloudAnswer(env, q, lang as 'zh-tw' | 'en', hits);
-  if (answer) return json({ answer: cite(realNames(answer, hits), sources.length), mode: 'llm', via: 'cloud', sources });
+  if (answer) return json({ answer: cite(names(realNames(answer, hits)), sources.length), mode: 'llm', via: 'cloud', sources });
   // 3) the matching passages only
   return json({ answer: '', mode: sparkMode === 'warming' ? 'warming' : 'search', sources });
 }

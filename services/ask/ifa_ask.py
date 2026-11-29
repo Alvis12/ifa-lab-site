@@ -194,7 +194,10 @@ def t_history(f, a, lang):
 def t_courses(f, a, lang):
     rows = f["courses"]
     rows = _kw(rows, a, lambda c: [c.get("name"), c.get("note"), c.get("code")])
-    out = [{"code": c.get("code"), "level": c.get("level"), "name": _bi(c.get("name"), lang), "note": _bi(c.get("note"), lang)} for c in rows]
+    # the language is only what the note says: a course whose note does not say "taught in English" is not marked as one
+    # (R88: the model counted Financial Management in E-Commerce among the English-taught courses)
+    out = [{"code": c.get("code"), "level": c.get("level"), "name": _bi(c.get("name"), lang), "note": _bi(c.get("note"), lang),
+            "taught_in_english": "taught in english" in json.dumps(c.get("note"), ensure_ascii=False).lower()} for c in rows]
     return out, f"/{lang}/advisor/"
 
 
