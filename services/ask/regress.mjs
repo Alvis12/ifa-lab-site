@@ -96,8 +96,11 @@ const cases = [
   { lang: 'en', q: 'Which journals has Prof. Chiu published in more than once?', want: ['NTU Management Review'], deny: ['Finance Research Letters'] },
   { lang: 'zh-tw', q: '期刊論文裡資產定價佔多少比例？', want: ['50%', '6 篇'], deny: [] },
   { lang: 'en', q: 'What share of the journal papers are in asset pricing?', want: ['50%'], deny: [] },
-  { lang: 'zh-tw', q: 'SeqTAG 那篇工作論文和誰的碩士論文有關？', want: ['謝子尉'], deny: [] },
+  { lang: 'zh-tw', q: 'SeqTAG 那篇工作論文和誰的碩士論文有關？', want: ['延伸自謝子尉'], deny: [] },
   { lang: 'en', q: "Which areas have no master's thesis yet?", want: ['('], deny: [' 2 1', ' 1 1'] },
+  { lang: 'zh-tw', q: '所有作品裡 AI 佔幾成？', want: ['21.7%'], deny: [] },
+  { lang: 'zh-tw', q: '工作論文佔幾 %？', want: ['33.3%'], deny: ['50%'] },
+  { lang: 'en', q: 'Which working paper grew out of a master's thesis?', want: ['SeqTAG'], deny: [] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -108,7 +111,8 @@ for (const [i, c] of cases.entries()) {
   const r = await fetch(`${origin}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'User-Agent': 'Mozilla/5.0 (regression) Chrome/140' }, body: JSON.stringify({ q: c.q, lang: c.lang, page: c.page }) });
   const d = await r.json().catch(() => ({}));
   const a = ` ${d.answer ?? ''} `;
-  if (d.mode !== 'llm') { skip++; console.log(`SKIP ${d.mode ?? r.status}  ${c.q}`); continue; }
+  // page-mode answers come from the worker's fixed routes: checked like the model's (R86: they were skipped)
+  if (!d.answer) { skip++; console.log(`SKIP ${d.mode ?? r.status}  ${c.q}`); continue; }
   const low = a.toLowerCase();
   const okWant = !c.want || c.want.some((w) => low.includes(w.toLowerCase()));
   const bad = (c.deny ?? []).filter((w) => low.includes(w.toLowerCase()));

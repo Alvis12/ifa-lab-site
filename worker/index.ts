@@ -372,17 +372,63 @@ async function ask(req: Request, env: Env): Promise<Response> {
       apps: { zh: '應用與視覺化', en: 'Applications and Visualization', re: /應用|視覺化|application|visuali[sz]ation/i },
     };
     const key = Object.keys(areaNames).find((k) => areaNames[k].re.test(q));
+    const journal = /期刊|journal/i.test(q), working = /工作論文|working/i.test(q), thesis = /碩士論文|碩論|thes[ie]s/i.test(q);
+    const works = /作品|成果|產出|\b(works?|outputs?)\b/i.test(q) || (thesis && /所有|全部|\ball\b/i.test(q));
+    type W = { id: string; year: number; title: string; venue?: string; area: string; kind: string; url: string; who?: string };
+    const papersW: W[] = (ap as (P & { area: string })[]).map((p) => ({ id: p.id, year: p.year, title: p.title, venue: p.venue, area: p.area, kind: p.kind, url: `/${lang}/papers/${p.id}/` }));
+    const thesesW: W[] = (theses as { member: string; academicYear: number; area: string; title: { zh: string; en?: string } }[]).map((x) => ({ id: x.member, year: x.academicYear + 1911, title: (lang === 'en' ? x.title.en : x.title.zh) ?? x.title.zh, area: x.area, kind: 'thesis', url: `/${lang}/members/${x.member}/` }));
+    const all = works ? [...papersW, ...thesesW] : papersW;
+    const word = (k: string) => (lang === 'en'
+      ? ({ journal: 'journal papers', working: 'working papers', thesis: "master's theses", papers: 'papers', works: 'works (papers and theses)' } as Record<string, string>)[k]
+      : ({ journal: '期刊論文', working: '工作論文', thesis: '碩士論文', papers: '論文', works: '作品（論文加碩士論文）' } as Record<string, string>)[k]);
+    let base: W[], hit: W[], part: string, whole: string;
     if (key) {
-      const journal = /期刊|journal/i.test(q), working = /工作論文|working/i.test(q);
-      const base = (ap as (P & { area: string })[]).filter((p) => (journal ? p.kind === 'journal' : working ? p.kind === 'working' : true));
-      const hit = base.filter((p) => p.area === key).sort((a, b) => b.year - a.year);
-      const pct = base.length ? Math.round((hit.length / base.length) * 1000) / 10 : 0;
-      const a = areaNames[key];
-      const what = lang === 'en' ? (journal ? 'journal papers' : working ? 'working papers' : 'papers') : (journal ? '期刊論文' : working ? '工作論文' : '論文');
-      const sources = hit.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}${p.venue ? ` · ${p.venue}` : ''}` }));
+      // an area's share inside a kind (期刊 / 工作論文 / 碩論) or inside everything the words name
+      const kind = journal ? 'journal' : working ? 'working' : thesis && !works ? 'thesis' : '';
+      base = kind === 'thesis' ? thesesW : kind ? papersW.filter((w) => w.kind === kind) : all;
+      hit = base.filter((w) => w.area === key);
+      part = lang === 'en' ? areaNames[key].en : areaNames[key].zh;
+      whole = word(kind || (works ? 'works' : 'papers'));
+    } else if (journal || working || thesis) {
+      // a kind's share of the whole
+      const kind = journal ? 'journal' : working ? 'working' : 'thesis';
+      base = kind === 'thesis' ? [...papersW, ...thesesW] : all;
+      hit = base.filter((w) => w.kind === kind);
+      part = word(kind);
+      whole = word(kind === 'thesis' || works ? 'works' : 'papers');
+    } else { base = []; hit = []; part = whole = ''; }
+    if (base.length) {
+      hit.sort((x, y) => y.year - x.year);
+      const pct = Math.round((hit.length / base.length) * 1000) / 10;
+      const sources = hit.map((w) => ({ title: w.title, url: w.url, text: `${w.year}${w.venue ? ` · ${w.venue}` : ''}` }));
       const answer = lang === 'en'
-        ? `${hit.length} of the lab's ${base.length} ${what} are in ${a.en}, ${pct}%: ${hit.map((p, i) => `"${p.title}" (${p.year}) [${i + 1}]`).join('; ')}.`
-        : `實驗室 ${base.length} 篇${what}裡，${a.zh}有 ${hit.length} 篇，佔 ${pct}%：${hit.map((p, i) => `〈${p.title}〉（${p.year}）[${i + 1}]`).join('；')}。`;
+        ? `${part}: ${hit.length} of the lab's ${base.length} ${whole}, ${pct}%${hit.length ? `: ${hit.map((w, i) => `"${w.title}" (${w.year}) [${i + 1}]`).join('; ')}` : ''}.`
+        : `實驗室 ${base.length} 篇${whole}裡，${part}有 ${hit.length} 篇，佔 ${pct}%${hit.length ? `：${hit.map((w, i) => `〈${w.title}〉（${w.year}）[${i + 1}]`).join('；')}` : ''}。`;
+      return json({ answer, mode: 'page', sources });
+    }
+  }
+  // which paper grew out of which master's thesis (R87: the model told it backwards). Same rule as the paper page:
+  // a member author wrote the thesis and the titles open the same way.
+  if (!deictic && /碩士論文|碩論|thes[ie]s/i.test(q) && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')) && /延伸|發展|改寫|來自|源自|有關|關係|變成|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q)) {
+    const opening = (x: string) => (x.split(':')[0].length < x.length ? x.split(':')[0] : x.split(/\s+/).slice(0, 4).join(' ')).trim().toLowerCase();
+    const pageName = (l: string, id: string) => ix.ps.find((x) => x.lang === l && x.url === `/${l}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0];
+    const ths0 = theses as { member: string }[];
+    const enNames = new Map<string, string>(ths0.flatMap((x) => { const n = pageName('en', x.member); return n ? [[n, x.member] as [string, string]] : []; }));
+    const ths = theses as { member: string; academicYear: number; title: { zh: string; en?: string } }[];
+    const pairs = (ap as P[]).flatMap((p) => {
+      const ids = new Set(p.authors.map((a) => enNames.get(a)).filter(Boolean));
+      const t = ths.find((x) => ids.has(x.member) && opening(x.title.en ?? '') === opening(p.title));
+      return t ? [{ p, t }] : [];
+    });
+    const ql2 = q.toLowerCase();
+    const named = pairs.filter(({ p, t }) => ql2.includes(opening(p.title)) || q.includes(t.title.zh.split('：')[0]) || ql2.includes(p.id));
+    const list = named.length ? named : pairs;
+    if (list.length) {
+      const nameOf = (id: string) => pageName(lang, id) ?? id;
+      const sources = list.flatMap(({ p, t }) => [{ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}` }, { title: lang === 'en' ? t.title.en ?? t.title.zh : t.title.zh, url: `/${lang}/members/${t.member}/`, text: `${t.academicYear}` }]);
+      const answer = lang === 'en'
+        ? list.map(({ p, t }, i) => `The ${p.kind === 'working' ? 'working paper' : 'paper'} "${p.title}" grew out of ${nameOf(t.member)}'s master's thesis "${t.title.en}" (academic year ${t.academicYear}) [${2 * i + 1}][${2 * i + 2}].`).join(' ')
+        : list.map(({ p, t }, i) => `${p.kind === 'working' ? '工作論文' : '論文'}〈${p.title}〉延伸自${nameOf(t.member)}的碩士論文〈${t.title.zh}〉（${t.academicYear} 學年度）[${2 * i + 1}][${2 * i + 2}]。`).join('');
       return json({ answer, mode: 'page', sources });
     }
   }
