@@ -307,7 +307,10 @@ const jsonld = journals.map((p) => ({
     if (!row) return;
     const r = row.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, m = 8;
     // below the row, or above it when there is no room: never over the row the pointer is on
-    const ty = r.bottom + 10 + h <= vh - m ? r.bottom + 10 : Math.max(m, r.top - 10 - h);
+    // R92: the next section heading counts as part of the row's surroundings: going below must not cover it
+    const head = [...document.querySelectorAll<HTMLElement>('main h2')].map((x) => x.getBoundingClientRect()).find((q) => q.top >= r.bottom && q.top < r.bottom + 10 + h);
+    const below = r.bottom + 10 + h <= vh - m && !head;
+    const ty = below ? r.bottom + 10 : r.top - 10 - h >= m ? r.top - 10 - h : r.bottom + 10;
     const tx = Math.min(Math.max(px + 18, m), vw - w - m);
     if (snap || !shown) { cx = tx; cy = ty; } else { cx += (tx - cx) * 0.22; cy += (ty - cy) * 0.22; }
     card.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
