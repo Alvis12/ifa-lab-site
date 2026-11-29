@@ -76,7 +76,7 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
     </header>
 
     {d.plain && (
-      <section class="plain clay" aria-labelledby="plain-h">
+      <section class="plain clay" aria-labelledby="plain-h" data-vt-dest="slab">
         <h2 id="plain-h">{zh ? '一句話看懂' : 'In one sentence'}</h2>
         <Bi text={d.plain} lang={lang} />
       </section>

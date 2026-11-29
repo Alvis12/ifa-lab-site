@@ -278,7 +278,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // research page's passages, the model picked a 2016 paper as the earliest; the 2014 one sat in another passage (R77)
   const oldest = /最早|最舊|最久|第一篇|\b(earliest|oldest|first (?:journal )?(?:paper|article|publication))\b/i.test(q);
   const newest = /最新|最近(?:一篇|的一篇|發表|刊出)|\b(latest|newest|most recent)\b/i.test(q);
-  if (!deictic && (oldest || newest) && /論文|發表|期刊|刊出|\b(paper|papers|publish\w*|journal|article|publication)\b/i.test(q)) {
+  if (!deictic && (oldest || newest) && !/碩士論文|碩論|成立|\b(thes[ie]s|founded|founding)\b/i.test(q) && /論文|發表|期刊|刊出|\b(paper|papers|publish\w*|journal|article|publication)\b/i.test(q)) {
     const js = (pubs as { id: string; kind: string; year: number; status?: string; title: string; venue?: string }[]).filter((p) => p.kind === 'journal').sort((a, b) => a.year - b.year);
     const out = js.filter((p) => p.status !== 'forthcoming');
     const soon = js.filter((p) => p.status === 'forthcoming');
@@ -315,7 +315,18 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   const onMember = /^\/(zh-tw|en)\/members\/[a-z0-9-]+\/$/.test(at);
   const thesisQ = /碩士論文|碩論|\b(theses|thesis)\b/i.test(q) || (/畢業生|學長姐|\b(graduates?|alumni)\b/i.test(q) && /論文|\b(thesis|theses|papers?)\b/i.test(q));
-  if (!deictic && !onMember && thesisQ && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
+  if (!deictic && thesisQ && /(沒有|無|缺).{0,8}(碩士論文|碩論)|(領域|area).{0,20}\b(no|without)\b|\b(no|without)\b.{0,20}thes[ie]s/i.test(q) && /領域|\bareas?\b/i.test(q)) {
+    const names: Record<string, { zh: string; en: string }> = { empirical: { zh: '實證財務', en: 'Empirical Finance' }, behavioral: { zh: '行為財務', en: 'Behavioral Finance' }, pricing: { zh: '資產定價', en: 'Asset Pricing' }, ai: { zh: 'AI 與機器學習', en: 'AI and Machine Learning' }, forecast: { zh: '財務預測', en: 'Financial Forecasting' }, apps: { zh: '應用與視覺化', en: 'Applications and Visualization' } };
+    const has = new Set((theses as { area: string }[]).map((x) => x.area));
+    const none = Object.keys(names).filter((k) => !has.has(k)).map((k) => names[k][lang === 'en' ? 'en' : 'zh']);
+    const some = Object.keys(names).filter((k) => has.has(k)).map((k) => `${names[k][lang === 'en' ? 'en' : 'zh']} ${(theses as { area: string }[]).filter((x) => x.area === k).length}`);
+    const answer = lang === 'en'
+      ? `${none.length} research areas have no master's thesis yet: ${none.join(', ')}. The theses so far are in ${some.join(', ')} [1].`
+      : `還沒有碩士論文的領域有 ${none.length} 個：${none.join('、')}。目前的碩士論文分布在${some.map((x) => x.replace(/ (\d+)$/, ' $1 篇')).join('、')} [1]。`;
+    return json({ answer, mode: 'page', sources: [{ title: lang === 'en' ? 'Research' : '研究成果', url: `/${lang}/research/`, text: '' }] });
+  }
+  // "how long from founding to the first thesis?" is a question about dates, left to the model with the history rows
+  if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|how long/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
     type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
     let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
     // R79: "finished in 2026?" listed all five. A thesis of academic year N is finished in the summer of N + 1912;
@@ -351,9 +362,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // count the collaboration page shows as ×5 (R79: "Yu-Chin Hsu" came back "not on the site", Chao-Jung Chen was added)
   type P = { id: string; year: number; status?: string; title: string; venue?: string; kind: string; authors: string[] };
   const ap = pubs as P[];
-  const coName = !deictic ? [...new Set(ap.flatMap((p) => p.authors))].filter((a) => a !== 'Hsin-Yu Chiu').find((a) => q.toLowerCase().includes(a.toLowerCase())) : undefined;
-  if (coName && /合寫|合著|一起寫|共同|幾篇|哪些|哪篇|哪幾|\b(co-?author\w*|with|wrote|written|papers?|how many|which)\b/i.test(q)) {
-    const ps2 = ap.filter((p) => p.authors.includes(coName)).sort((a, b) => b.year - a.year);
+  const coNames = !deictic ? [...new Set(ap.flatMap((p) => p.authors))].filter((a) => a !== 'Hsin-Yu Chiu' && q.toLowerCase().includes(a.toLowerCase())) : [];
+  const coName = coNames.join(lang === 'en' ? ' and ' : ' 和 ');
+  if (coNames.length && /合寫|合著|一起寫|共同|同時|幾篇|哪些|哪篇|哪幾|\b(co-?author\w*|with|wrote|written|papers?|how many|which|both|together)\b/i.test(q)) {
+    const ps2 = ap.filter((p) => coNames.every((n) => p.authors.includes(n))).sort((a, b) => b.year - a.year);
+    if (!ps2.length) return json({ answer: lang === 'en' ? `No paper on the site lists both ${coName}.` : `網站上沒有 ${coName} 同時列名的論文。`, mode: 'page', sources: [] });
     const sources = ps2.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}${p.venue ? ` · ${p.venue}` : ''}` }));
     const answer = lang === 'en'
       ? `${coName} co-wrote ${ps2.length} paper${ps2.length === 1 ? '' : 's'} with Prof. Chiu: ${ps2.map((p, i) => `"${p.title}" (${p.year}${p.venue ? `, ${p.venue}` : ', working paper'}) [${i + 1}]`).join('; ')}.`

@@ -142,13 +142,23 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         const clear = (els) => els.forEach((el) => { el.style.viewTransitionName = ''; });
         addEventListener('pageswap', (e) => {
           const to = e.activation?.entry?.url;
-          // a home-page brick opened by script: the brick itself flies into the paper page's heading stud
+          // a home-page brick opened by script grows into the paper's one-sentence card (the slab); the way back shrinks
+          // the card into the same brick on the wall
           const go = document.querySelector('[data-vt-go]');
           if (e.viewTransition && go && to && new URL(go.dataset.vtGo, location.href).pathname === new URL(to).pathname) {
-            go.style.viewTransitionName = 'vt-brick';
-            try { sessionStorage.setItem('vt', 'brick'); } catch {}
+            go.style.viewTransitionName = 'vt-slab';
+            try { sessionStorage.setItem('vt', 'slab'); sessionStorage.setItem('vt-home', location.pathname + '|' + new URL(to).pathname); } catch {}
             go.removeAttribute('data-vt-go');
             e.viewTransition.finished.finally(() => clear([go]));
+            return;
+          }
+          let back = ''; try { back = sessionStorage.getItem('vt-home') ?? ''; } catch {}
+          const [home, from] = back.split('|');
+          const slab = document.querySelector('[data-vt-dest="slab"]');
+          if (e.viewTransition && slab && to && from === location.pathname && new URL(to).pathname === home) {
+            slab.style.viewTransitionName = 'vt-slab';
+            try { sessionStorage.setItem('vt', 'slab-back:' + from); } catch {}
+            e.viewTransition.finished.finally(() => clear([slab]));
             return;
           }
           if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return;
@@ -164,6 +174,15 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           let keys = '';
           try { keys = sessionStorage.getItem('vt') ?? ''; sessionStorage.removeItem('vt'); } catch {}
           if (!e.viewTransition || !keys) return;
+          if (keys.startsWith('slab-back:')) {
+            const b = document.querySelector(`i[data-u="${CSS.escape(keys.slice(10))}"]`);
+            if (!b) return;
+            b.closest('.waiting')?.classList.remove('waiting');
+            b.style.viewTransitionName = 'vt-slab';
+            e.viewTransition.finished.finally(() => clear([b]));
+            return;
+          }
+          if (keys === 'slab' && !document.querySelector('[data-vt-dest="slab"]')) keys = 'brick';
           const els = keys.split(' ').map((k) => { const el = document.querySelector(`[data-vt-dest="${k}"]`); if (el) el.style.viewTransitionName = 'vt-' + k; return el; }).filter(Boolean);
           e.viewTransition.finished.finally(() => clear(els));
         });

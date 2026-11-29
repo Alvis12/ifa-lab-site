@@ -459,12 +459,13 @@ const description = zh
      at least 44 px tall */
   .tower i { position: relative; }
   .tower i::after { content: ''; position: absolute; inset: -2px -2px -11px; }
-  @media (pointer: coarse) { .tower i::after { inset: -15px -2px; } }
+  /* touch: a little more room sideways and down, never into the course above (R85: 44-px areas overlapped and opened the brick above) */
+  @media (pointer: coarse) { .tower i::after { inset: -2px -3px -6px; } }
   /* the title as clay letters: each line pressed onto a slab in one of the logo's three candle colours (blue, red, green),
      a stepped extrusion down-right and a soft cast shadow; the ink face keeps full text contrast */
   .hero h1 span { --x: var(--clay-blue); --d: 0.011em; text-shadow: var(--d) var(--d) 0 var(--x), calc(var(--d) * 2) calc(var(--d) * 2) 0 var(--x), calc(var(--d) * 3) calc(var(--d) * 3) 0 var(--x), calc(var(--d) * 4) calc(var(--d) * 4) 0 color-mix(in oklab, var(--x) 70%, black), 0.1em 0.14em 0.18em var(--lo); }
   .hero h1 span:nth-child(2) { --x: var(--clay-up); }
   .hero h1 span:nth-child(3) { --x: var(--clay-down); }
   /* small screens: a shallower extrusion, so dense strokes (融、驗) stay open */
-  @media (max-width: 559px) { .hero h1 span { --d: 0.008em; } }
+  @media (width < 560px) { .hero h1 span { --d: 0.008em; } }
 </style>
