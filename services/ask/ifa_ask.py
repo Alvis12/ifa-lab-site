@@ -110,6 +110,12 @@ def t_papers(f, a, lang):
     y = _int(a.get("year"))
     if y:
         rows = [p for p in rows if p["year"] == y]
+    # "2026 年以後" / "before 2020": ranges are filtered here, not counted by the model (it dropped a 2027 paper)
+    y0, y1 = _int(a.get("year_from")), _int(a.get("year_to"))
+    if y0:
+        rows = [p for p in rows if p["year"] >= y0]
+    if y1:
+        rows = [p for p in rows if p["year"] <= y1]
     k = str(a.get("kind") or "").lower()
     if k in ("journal", "working"):
         rows = [p for p in rows if p["kind"] == k]
@@ -180,32 +186,61 @@ def t_courses(f, a, lang):
     return out, f"/{lang}/advisor/"
 
 
+def t_grants(f, a, lang):
+    rows = f.get("grants") or []
+    y = _int(a.get("year"))
+    if y:
+        rows = [g for g in rows if str(y) in g.get("period", "")[:4] or (g.get("period", "")[:4] <= str(y) <= (g.get("period", "").split("–")[-1][:4] or "9999"))]
+    rows = _kw(rows, a, lambda g: [g.get("title"), g.get("kind")])
+    out = [{"title": _bi(g.get("title"), lang), "kind": _bi(g.get("kind"), lang), "period": g.get("period"), "pi": g.get("pi")} for g in rows]
+    return out, f"/{lang}/research/"
+
+
+def t_areas(f, a, lang):
+    """Works per research area, counted the way the home page and research page count them: papers plus theses."""
+    out = []
+    for ar in f["areas"]:
+        nm = ar["name"]
+        ps = [p for p in f["papers"] if p.get("area") == nm]
+        ts = [x for x in f["theses"] if x.get("area") == nm]
+        out.append({"area": _bi(nm, lang), "works": len(ps) + len(ts), "journal_papers": sum(p["kind"] == "journal" for p in ps),
+                    "working_papers": sum(p["kind"] == "working" for p in ps), "theses": len(ts),
+                    "titles": [p["title"] for p in ps] + [_bi(x["title"], lang) for x in ts]})
+    m = _int(a.get("min_works"))
+    if m:
+        out = [r for r in out if r["works"] >= m]
+    return out, f"/{lang}/research/"
+
+
 S = {"type": "string"}
 I = {"type": "integer"}
 TOOLS = {
     "search_papers": (t_papers, "The lab's papers (journal and working papers): title, year, status, journal, authors, research area, summary, finding. Every argument is an optional filter; leave out what the question does not name.",
-                      {"year": I, "kind": {"type": "string", "enum": ["journal", "working"]}, "venue": S, "author": {"type": "string", "description": "co-author name in English, e.g. Mi-Hsiu Chiang"}, "area": S, "keyword": S}),
+                      {"year": I, "year_from": {"type": "integer", "description": "this year or later"}, "year_to": {"type": "integer", "description": "this year or earlier"}, "kind": {"type": "string", "enum": ["journal", "working"]}, "venue": S, "author": {"type": "string", "description": "co-author name in English, e.g. Mi-Hsiu Chiang"}, "area": S, "keyword": S}),
     "search_theses": (t_theses, "Master's theses written in the lab: author, title, academic year, the calendar year it was finished, area, summary.",
                       {"year": {"type": "integer", "description": "calendar year finished (e.g. 2025) or ROC academic year (e.g. 113)"}, "member": S, "keyword": S}),
     "search_members": (t_members, "Lab members: name, cohort, enrolled or graduated, founder, headline (current job), education, experience (internships, jobs), awards.",
                        {"cohort": I, "status": {"type": "string", "enum": ["enrolled", "graduated"]}, "name": S, "keyword": S}),
     "search_history": (t_history, "The lab's timeline: milestones, papers, grants, theses and awards by date, with the people involved.",
                        {"year": I, "kind": {"type": "string", "enum": ["milestone", "paper", "grant", "thesis", "award"]}, "person": S, "keyword": S}),
+    "search_grants": (t_grants, "NSTC research grants: title, kind, period (start–end), principal investigator.", {"year": I, "keyword": S}),
+    "area_counts": (t_areas, "How many works (papers plus master's theses) each research area has, with the titles. Use for any question about how many works an area has or which areas have more than N.",
+                    {"min_works": {"type": "integer", "description": "keep areas with at least this many works"}}),
     "search_courses": (t_courses, "Courses Prof. Hsin-Yu Chiu teaches: code, level (ug = undergraduate, grad), name, note (who takes it, required or elective).",
                        {"keyword": S}),
 }
 TOOL_SPEC = [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, (_, d, p) in TOOLS.items()]
 TOOL_HINT = {
-    "zh-tw": "\n\n網站資料最前面幾則是從網站資料庫查出來的清單（論文、碩士論文、成員、沿革、課程），每行一筆。問題要清單或數量時，照這些清單回答：符合問題條件的全部列出，不要漏也不要多，數量照實際列出的筆數；清單裡沒有符合的就說網站上沒有。",
-    "en": "\n\nThe first passages are lists queried from the site's database (papers, theses, members, history, courses), one row per line. When the question asks for a list or a count, answer from these rows: list every row that fits the question, none left out and none added, and count what you list; if no row fits, say the site lists none.",
+    "zh-tw": "\n\n網站資料最前面幾則是從網站資料庫查出來的清單（論文、碩士論文、成員、沿革、課程），每行一筆。問題要清單或數量時，照這些清單回答：符合問題條件的全部列出，不要漏也不要多，數量一律照該清單開頭寫的「共 N 筆」，不要自己數；清單裡沒有符合的就說網站上沒有。",
+    "en": "\n\nThe first passages are lists queried from the site's database (papers, theses, members, history, courses), one row per line. When the question asks for a list or a count, answer from these rows: list every row that fits the question, none left out and none added, and give the count exactly as the list's first line states it (N rows), never your own count; if no row fits, say the site lists none.",
 }
 
 
 PLAN = ("You choose database queries for questions about IFA Lab (a university research lab). Call the tools whose rows "
         "would answer the question; use only filters the question states (a year, a journal, a person's name exactly as written, "
         "a cohort, a topic keyword). If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
-TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課"},
-          "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses"}}
+TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課", "search_grants": "國科會計畫", "area_counts": "各領域篇數"},
+          "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses", "search_grants": "Grants", "area_counts": "Works per area"}}
 
 
 def chat(base, body):
