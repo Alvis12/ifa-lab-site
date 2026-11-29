@@ -68,10 +68,9 @@ const description = zh
       <div class="copy">
         <p class="eyebrow">{zh ? '國立中央大學 資訊管理學系' : 'NCU · Information Management'}</p>
         <h1 id="hero-h">{titleLines.map((l, i) => <span>{l}{!zh && i < titleLines.length - 1 ? ' ' : ''}</span>)}</h1>
-        {/* industry partners get their door here, in the lede, not only at the foot of the page */}
         <p class="lede">{zh
-          ? <>我們用台灣與國際市場的資料研究資產定價和投資人行為，也用機器學習和圖神經網路做財務預測，和兆豐銀行做過<a href={href(lang, 'collaboration')}>產學合作</a>。</>
-          : <>We study asset pricing and investor behavior with Taiwan and global market data, build forecasting models with machine learning and graph neural networks, and have run an <a href={href(lang, 'collaboration')}>industry project with Mega Bank</a>.</>}</p>
+          ? <>我們用台灣與國際市場的資料研究資產定價和投資人行為，也用機器學習和圖神經網路做財務預測。</>
+          : <>We study asset pricing and investor behavior with Taiwan and global market data, and build forecasting models with machine learning and graph neural networks.</>}</p>
         <div class="cta">
           <a class="btn" href={href(lang, 'research')}>{zh ? '看研究成果' : 'See our research'}</a>
           <a class="btn secondary" href={href(lang, 'join')}>{t(ui.nav.join, lang)}</a>
@@ -188,7 +187,7 @@ const description = zh
       <span class="cat-perch" style="right: 56px; top: -64px;"><LabCat lang={lang} bubble="left" lines={[{ zh: '我是 K 喵。右上角「問 K 喵」可以問我實驗室的事。', en: 'I am K-meow. Ask me about the lab with “Ask” at the top right.' }, { zh: '上面那隻 3D 的也是我，滑過或點一下 K 棒，我會跑過去看。', en: 'The 3D cat up top is me too. Point at or tap a candle and I go look.' }, { zh: '想加入？先寄一封信給老師，我幫你顧信箱。', en: 'Want to join? Email the professor first. I will watch the inbox.' }]} /></span>
       <div>
         <h2>{zh ? '想加入或合作？' : 'Want to join or work with us?'}</h2>
-        <p class="muted">{zh ? '修過財務或程式的課都可以。產學合作做過兆豐的案子，也歡迎其他機構來談。' : 'A background in finance or programming is enough. On the industry side, we have completed a project with Mega Bank.'}</p>
+        <p class="muted">{zh ? '修過財務或程式的課都可以。企業、研究機構想一起做研究，也歡迎來談。' : 'A background in finance or programming is enough. Companies and research institutions are welcome to talk with us about joint projects.'}</p>
         <p class="cta"><a class="btn" href={href(lang, 'join')}>{t(ui.nav.join, lang)}</a><a class="btn secondary" href={href(lang, 'collaboration')}>{zh ? '談合作' : 'Work with us'}</a></p>
       </div>
     </div>
