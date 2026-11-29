@@ -17,7 +17,8 @@ const lang = Astro.params.lang as Locale;
 const zh = lang === 'zh-tw';
 const site = Astro.site!;
 const allJournal = (await getCollection('publications')).filter((p) => p.data.kind === 'journal').sort((a, b) => b.data.year - a.data.year);
-const recent = allJournal.slice(0, 5);
+// seven: the papers column then runs as long as the courses beside it (owner, 11/29: make the two sides even)
+const recent = allJournal.slice(0, 7);
 const journals = allJournal.length;
 const share = await getImage({ src: photo, width: 336, format: 'jpg' });
 const person = {
@@ -78,14 +79,14 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     </section>
     <div class="two">
       <section class="sec"><h2>{zh ? '近期期刊論文' : 'Recent journal papers'}</h2>
-        <ol class="recent">{recent.map((p) => <li><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a> <span class="mono muted nowrap">{p.data.year > new Date().getFullYear() ? (zh ? `${p.data.year} 即將刊登` : `${p.data.year}, forthcoming`) : p.data.year}</span></li>)}</ol>
+        <ol class="recent">{recent.map((p) => <li><span class="yr"><b class="mono">{p.data.year}</b>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a></li>)}</ol>
         <p><a href={href(lang, 'research')}>{zh ? '全部論文與研究計畫 →' : 'All papers and grants →'}</a></p></section>
       <section class="sec"><h2>{zh ? '老師開的課' : 'Prof. Chiu’s courses'}</h2>
         <p class="muted small">{zh ? '114-2 與 115-1 學期。' : 'Spring and fall 2026.'}</p>
         {(['ug', 'grad'] as const).map((lv) => (
           <div class="courses">
             <h3>{lv === 'ug' ? (zh ? '大學部' : 'Undergraduate') : (zh ? '研究所' : 'Graduate')}</h3>
-            <ul class="plain">{advisor.courses.filter((c) => c.level === lv).map((c) => <li><strong>{t(c.name, lang)}</strong> <span class="mono muted">{c.code}</span><br /><span class="muted">{t(c.note, lang)}</span></li>)}</ul>
+            <ul class="plain course-list">{advisor.courses.filter((c) => c.level === lv).map((c) => <li><strong>{t(c.name, lang)}</strong> <span class="mono muted code">{c.code}</span><span class="muted note">{t(c.note, lang)}</span></li>)}</ul>
           </div>
         ))}
       </section>
@@ -102,9 +103,12 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
       </div>
       <span class="cat-row"><LabCat lang={lang} size={64} bubble="left" lines={[{ zh: '老師愛貓，所以我住在這一頁。', en: 'The professor loves cats, so I live on this page.' }, { zh: '他也彈電吉他。我比較喜歡安靜的 Fusion。', en: 'He plays electric guitar too. I prefer the quieter fusion.' }]} /></span>
     </section>
-    <div class="two">
-      <section class="sec"><h2>{zh ? '獎項' : 'Awards'}</h2><ul class="plain">{advisor.awards.map((x) => <li>{t(x, lang)}</li>)}</ul></section>
-      <section class="sec"><h2>{zh ? '證照' : 'Certifications'}</h2><ul class="plain lic">{advisor.licenses.map((l) => <li>{t(l, lang)}</li>)}</ul></section>
+    {/* the award is a gold coin like the ones over the home-page K-line; the licences are a wall of clay bricks */}
+    <div class="two honors">
+      <section class="sec"><h2>{zh ? '獎項' : 'Awards'}</h2>
+        <ul class="plain medals">{advisor.awards.map((x) => <li class="medal clay"><span class="coin" aria-hidden="true">★</span><span>{t(x, lang)}</span></li>)}</ul></section>
+      <section class="sec"><h2>{zh ? '證照' : 'Certifications'}</h2>
+        <ul class="plain wall">{advisor.licenses.map((l, i) => <li style={`--c: var(--clay-${['blue', 'up', 'down', 'sun', 'pink', 'violet'][i % 6]})`}>{t(l, lang)}</li>)}</ul></section>
     </div>
   </article>
 </Base>
@@ -182,9 +186,6 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   /* a title ending "…the roles of ESG" left "ESG" alone on the last line */
   .recent li { text-wrap: balance; }
   .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
-  /* licence names stay whole: two columns only when each column can hold the longest name */
-  .lic li { word-break: keep-all; }
-  @media (min-width: 768px) { .lic { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); column-gap: var(--space-5); } }
   @media (max-width: 899px) { .lead { grid-template-columns: 1fr; gap: var(--space-6); } .facts { grid-template-columns: repeat(3, auto); justify-content: start; column-gap: var(--space-6); } }
   @media (max-width: 767px) {
     .two, .band { grid-template-columns: 1fr; }
@@ -196,4 +197,48 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   .role { word-break: keep-all; }
   .artists { margin: var(--space-3) 0 0; font-size: 15px; }
   .nm { white-space: nowrap; }
+  /* papers: a year brick beside each title, so the column reads as a list of works rather than footnotes */
+  .recent { list-style: none; padding: 0; gap: var(--space-3); }
+  .recent li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface); box-shadow: 4px 6px 12px var(--lo); }
+  .yr { display: grid; gap: 2px; justify-items: start; }
+  .yr b { padding: 3px 8px; border-radius: 6px; font-size: 14px; font-weight: 600; color: #1d2633; background: color-mix(in srgb, var(--clay-sun) 82%, #ffffff); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.14); }
+  .yr small { font-size: 12px; color: var(--ink-2); }
+  .recent a { line-height: 1.5; }
+  /* courses: name and code on one line, the note under it */
+  .course-list { gap: var(--space-3); }
+  .course-list li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); align-items: baseline; padding-left: var(--space-3); border-left: 3px solid color-mix(in oklab, var(--clay-blue) 60%, transparent); }
+  .course-list .code { font-size: 13px; }
+  .course-list .note { grid-column: 1 / -1; font-size: 15px; }
+  .courses h3 { font-size: 14px; letter-spacing: 0.04em; color: var(--ink-2); margin: var(--space-3) 0 var(--space-2); }
+  .medal { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5); border-radius: var(--r-lg); font: 600 18px/1.5 var(--f-body); }
+  .coin {
+    flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%;
+    font: 700 30px/1 var(--f-display); color: #6b4a0e; background: var(--clay-sun);
+    box-shadow: inset -5px -6px 10px rgb(0 0 0 / 0.18), inset 4px 5px 8px rgb(255 255 255 / 0.45), 4px 6px 12px var(--lo);
+    transform: rotate(-8deg);
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .coin { transition: transform var(--dur-slow) var(--ease-out); }
+    .medal:hover .coin { transform: rotate(8deg) scale(1.04); }
+  }
+  /* licences: clay bricks with two studs */
+  .wall { grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: var(--space-5) var(--space-3); padding-top: 8px; }
+  .wall li {
+    position: relative; display: grid; align-items: center; min-height: 64px; padding: var(--space-3) var(--space-4);
+    border-radius: 10px; color: #1d2633; font-weight: 600; font-size: 15px; line-height: 1.4; word-break: keep-all;
+    background: color-mix(in srgb, var(--c) 82%, #ffffff);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.35), inset 0 -5px 0 rgb(0 0 0 / 0.12), 4px 6px 12px var(--lo);
+  }
+  .wall li::before, .wall li::after {
+    content: ''; position: absolute; top: -7px; width: 22px; height: 9px; border-radius: 5px 5px 2px 2px;
+    background: color-mix(in srgb, var(--c) 82%, #ffffff); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35);
+  }
+  .wall li::before { left: 22%; }
+  .wall li::after { right: 22%; }
+  /* the award plaque stands as tall as the brick wall beside it: coin on top, the award under it */
+  .honors .sec { grid-template-rows: auto 1fr; }
+  .medals { height: 100%; }
+  .medal { height: 100%; box-sizing: border-box; flex-direction: column; justify-content: center; text-align: center; gap: var(--space-4); padding: var(--space-6) var(--space-5); }
+  .medal .coin { width: 88px; height: 88px; font-size: 38px; }
+  @media (max-width: 767px) { .medal { flex-direction: row; text-align: start; } .medal .coin { width: 64px; height: 64px; font-size: 28px; } }
 </style>

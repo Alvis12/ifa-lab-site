@@ -162,7 +162,7 @@ const shown = KINDS.filter((k) => total(k.key) > 0);
   .ev :global(.photo) { margin-top: var(--space-2); width: min(360px, 100%); height: auto; border-radius: var(--r-md); }
   .floor[hidden], .ev[hidden] { display: none; }
   .note { margin-top: var(--space-7); font-size: 14px; }
-  @media (max-width: 767px) {
+  @media (width < 768px) {
     .floor { grid-template-columns: 1fr; gap: var(--space-4); }
     .slab { position: static; grid-template-columns: auto 1fr; align-items: center; padding: var(--space-4); }
     .slab h2 { font-size: 32px; }

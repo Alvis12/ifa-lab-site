@@ -145,7 +145,8 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       let prev = t0, slow = 0, k = -2, n = -1;
       const tick = (now: number) => {
         // a machine that cannot keep up (two frames over 100 ms) gets the finished board instead of a stutter
-        if (now - prev > 100 && ++slow >= 2) return finish(false);
+        // R95: not in the first 300 ms, when a fresh browser is still compiling shaders (2 of 10 cold starts ended at 74 ms)
+        if (now - t0 > 300 && now - prev > 100 && ++slow >= 2) return finish(false);
         prev = now;
         const t = (now - t0) / INTRO_MS;
         if (t >= 1) return finish(true);

@@ -260,6 +260,8 @@ const description = zh
 
 <style>
   .hero { padding-block: var(--space-6) var(--space-5); overflow-x: clip; }
+  /* desktop: the first screen is the hero alone, nothing of the next section peeking under it (R95) */
+  @media (min-width: 1024px) and (min-height: 700px) { .hero { min-height: calc(100svh - 64px); display: grid; align-content: center; } }
   /* the facts row under the hero already closes it: no extra band before the next section */
   .hero + .mission { padding-top: var(--space-4); }
   .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5); align-items: center; }
