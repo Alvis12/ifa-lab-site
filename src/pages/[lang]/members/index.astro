@@ -111,7 +111,8 @@ const jsonld = people.map((m) => ({
   /* heading sits at the same height as on every other page; the cabinet extends below it */
   .roster { margin: var(--space-5) 0 0; display: grid; gap: var(--space-3); }
   .roster div { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-3); align-items: baseline; }
-  :global(html:lang(en)) .roster div { grid-template-columns: 9em 1fr; }
+  :global(html:lang(en)) .roster div { grid-template-columns: 9em minmax(0, 1fr); }
+  .roster dd { min-width: 0; }
   .roster dt { font: 600 14px/1.4 var(--f-body); color: var(--ink-2); }
   .roster dt a { color: inherit; text-decoration: none; }
   .roster dt a:hover { color: var(--accent); }

@@ -87,6 +87,11 @@ const cases = [
   { lang: 'zh-tw', q: '我大學不是讀資管，也沒學過財務，可以申請嗎？畢業要發表論文嗎？', want: ['沒關係', '都可以', '不限'], deny: [] },
   // a Chinese question about an English-titled paper: the one rare word (ESG) must reach the paper page
   { lang: 'zh-tw', q: '實驗室有做過跟 ESG 有關的研究嗎？是誰做的？', want: ['Cybersecurity', '資安', 'ESG'], deny: ['網站沒寫', '沒有提到', '陳昭', '朱雅'] }, // co-authors only have English names on the site
+  // R82: filters the planner has to pass through (area on theses, start year on grants, per-journal counts, "or later")
+  { lang: 'en', q: "Which master's theses are in the AI and Machine Learning area?", want: ['SHAP'], deny: ['sandbox', 'Visualization'] },
+  { lang: 'en', q: 'List the working papers from 2025 or later.', want: ['SeqTAG'], deny: ['none', 'no working'] },
+  { lang: 'en', q: 'How many NSTC grants started in 2024 or later?', want: ['four', '4'], deny: ['three'] },
+  { lang: 'en', q: 'Which journals has Prof. Chiu published in more than once?', want: ['NTU Management Review'], deny: ['Finance Research Letters'] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

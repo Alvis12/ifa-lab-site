@@ -105,6 +105,15 @@ def _person(rowname, who):
     return w in (rowname.get("zh", "") + " " + rowname.get("en", "")).lower()
 
 
+def _area_hit(area, q):
+    """'AI', 'AI & ML', 'machine learning', 'AI 與機器學習' all name the same area: match on any shared word of 2+ letters."""
+    name = json.dumps(area, ensure_ascii=False).lower()
+    if q in name:
+        return True
+    ws = [w for w in re.split(r"[^\w\u4e00-\u9fff]+", q) if len(w) >= 2 and w not in ("and", "the", "area", "領域")]
+    return bool(ws) and any(w in name for w in ws)
+
+
 def t_papers(f, a, lang):
     rows = f["papers"]
     y = _int(a.get("year"))
@@ -127,7 +136,7 @@ def t_papers(f, a, lang):
         rows = [p for p in rows if any(au in x.lower() for x in p["authors"])]
     ar = str(a.get("area") or "").strip().lower()
     if ar:
-        rows = [p for p in rows if ar in json.dumps(p["area"], ensure_ascii=False).lower()] or rows
+        rows = [p for p in rows if _area_hit(p["area"], ar)]
     rows = _kw(rows, a, lambda p: [p["title"], p["tags"], p["plain"], p["finding"]])
     out = [{"title": p["title"], "year": p["year"], "status": p["status"], "kind": p["kind"], "venue": p["venue"], "authors": p["authors"],
             "area": _bi(p["area"], lang), "summary": _bi(p["plain"], lang), "finding": _bi(p["finding"], lang), "url": f"/{lang}/papers/{p['id']}/"} for p in rows]
@@ -140,6 +149,9 @@ def t_theses(f, a, lang):
     if y:
         rows = [x for x in rows if x["finished"] == y or x["academicYear"] == y]
     rows = [x for x in rows if _person(x["name"], a.get("member"))]
+    ar = str(a.get("area") or "").strip().lower()
+    if ar:
+        rows = [x for x in rows if _area_hit(x["area"], ar)]
     rows = _kw(rows, a, lambda x: [x["title"], x["plain"], x["area"]])
     out = [{"author": _bi(x["name"], lang), "title": _bi(x["title"], lang), "academic_year": x["academicYear"], "finished": x["finished"],
             "area": _bi(x["area"], lang), "summary": _bi(x["plain"], lang), "url": f"/{lang}/members/{x['member']}/"} for x in rows]
@@ -191,8 +203,26 @@ def t_grants(f, a, lang):
     y = _int(a.get("year"))
     if y:
         rows = [g for g in rows if str(y) in g.get("period", "")[:4] or (g.get("period", "")[:4] <= str(y) <= (g.get("period", "").split("–")[-1][:4] or "9999"))]
+    y0, y1 = _int(a.get("start_from")), _int(a.get("start_to"))
+    if y0:
+        rows = [g for g in rows if int(g.get("period", "0")[:4] or 0) >= y0]
+    if y1:
+        rows = [g for g in rows if int(g.get("period", "0")[:4] or 0) <= y1]
     rows = _kw(rows, a, lambda g: [g.get("title"), g.get("kind")])
     out = [{"title": _bi(g.get("title"), lang), "kind": _bi(g.get("kind"), lang), "period": g.get("period"), "pi": g.get("pi")} for g in rows]
+    return out, f"/{lang}/research/"
+
+
+def t_venues(f, a, lang):
+    """Journal papers per journal, most first."""
+    c = {}
+    for p in f["papers"]:
+        if p["kind"] == "journal" and p.get("venue"):
+            c.setdefault(p["venue"], []).append(p)
+    out = [{"journal": v, "papers": len(ps), "titles": [f"{p['title']} ({p['year']})" for p in ps]} for v, ps in sorted(c.items(), key=lambda kv: -len(kv[1]))]
+    m = _int(a.get("min_papers"))
+    if m:
+        out = [r for r in out if r["papers"] >= m]
     return out, f"/{lang}/research/"
 
 
@@ -218,12 +248,16 @@ TOOLS = {
     "search_papers": (t_papers, "The lab's papers (journal and working papers): title, year, status, journal, authors, research area, summary, finding. Every argument is an optional filter; leave out what the question does not name.",
                       {"year": I, "year_from": {"type": "integer", "description": "this year or later"}, "year_to": {"type": "integer", "description": "this year or earlier"}, "kind": {"type": "string", "enum": ["journal", "working"]}, "venue": S, "author": {"type": "string", "description": "co-author name in English, e.g. Mi-Hsiu Chiang"}, "area": S, "keyword": S}),
     "search_theses": (t_theses, "Master's theses written in the lab: author, title, academic year, the calendar year it was finished, area, summary.",
-                      {"year": {"type": "integer", "description": "calendar year finished (e.g. 2025) or ROC academic year (e.g. 113)"}, "member": S, "keyword": S}),
+                      {"year": {"type": "integer", "description": "calendar year finished (e.g. 2025) or ROC academic year (e.g. 113)"}, "member": S, "area": {"type": "string", "description": "research area, e.g. AI and Machine Learning"}, "keyword": S}),
     "search_members": (t_members, "Lab members: name, cohort, enrolled or graduated, founder, headline (current job), education, experience (internships, jobs), awards.",
                        {"cohort": I, "status": {"type": "string", "enum": ["enrolled", "graduated"]}, "name": S, "keyword": S}),
     "search_history": (t_history, "The lab's timeline: milestones, papers, grants, theses and awards by date, with the people involved.",
                        {"year": I, "kind": {"type": "string", "enum": ["milestone", "paper", "grant", "thesis", "award"]}, "person": S, "keyword": S}),
-    "search_grants": (t_grants, "NSTC research grants: title, kind, period (start–end), principal investigator.", {"year": I, "keyword": S}),
+    "search_grants": (t_grants, "NSTC research grants: title, kind, period (start–end), principal investigator.",
+                      {"year": {"type": "integer", "description": "a year the grant was running"}, "start_from": {"type": "integer", "description": "started this year or later"},
+                       "start_to": {"type": "integer", "description": "started this year or earlier"}, "keyword": S}),
+    "venue_counts": (t_venues, "How many journal papers the lab has in each journal, most first. Use for which journals, how many per journal, or journals published in more than once.",
+                     {"min_papers": {"type": "integer", "description": "keep journals with at least this many papers (more than once = 2)"}}),
     "area_counts": (t_areas, "How many works (papers plus master's theses) each research area has, with the titles. Use for any question about how many works an area has or which areas have more than N.",
                     {"min_works": {"type": "integer", "description": "keep areas with at least this many works"}}),
     "search_courses": (t_courses, "Courses Prof. Hsin-Yu Chiu teaches: code, level (ug = undergraduate, grad), name, note (who takes it, required or elective).",
@@ -239,8 +273,8 @@ TOOL_HINT = {
 PLAN = ("You choose database queries for questions about IFA Lab (a university research lab). Call the tools whose rows "
         "would answer the question; use only filters the question states (a year, a journal, a person's name exactly as written, "
         "a cohort, a topic keyword). If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
-TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課", "search_grants": "國科會計畫", "area_counts": "各領域篇數"},
-          "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses", "search_grants": "Grants", "area_counts": "Works per area"}}
+TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課", "search_grants": "國科會計畫", "area_counts": "各領域篇數", "venue_counts": "各期刊篇數"},
+          "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses", "search_grants": "Grants", "area_counts": "Works per area", "venue_counts": "Papers per journal"}}
 
 
 def chat(base, body):
@@ -273,7 +307,12 @@ def lookups(name, base, q, lang):
             continue
         rows, url = tool[0](f, args, lang)
         print(f"tool {fn.get('name')} -> {len(rows)}", flush=True)  # no arguments in logs: they carry the question
-        head = (f"共 {len(rows)} 筆" if lang == "zh-tw" else f"{len(rows)} rows") + "\n"
+        # say which filters made the list, so the model does not re-check "2025 or later" against rows from 2026 and drop them
+        cond = [f"{k}={v}" for k, v in args.items() if k != "keyword" and v not in (None, "", 0)]
+        if lang == "zh-tw":
+            head = f"共 {len(rows)} 筆" + (f"，每一筆都已符合條件（{', '.join(cond)}）" if cond and rows else "") + "\n"
+        else:
+            head = f"{len(rows)} rows" + (f", every row already meets the conditions ({', '.join(cond)})" if cond and rows else "") + "\n"
         out.append({"title": TITLES[lang][fn["name"]], "section": "", "url": url,
                     "text": head + "\n".join(json.dumps(r, ensure_ascii=False) for r in rows[:25])[:3500]})
     return out
