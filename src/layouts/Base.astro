@@ -171,7 +171,16 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
     </script>
     <script type="application/ld+json" set:html={JSON.stringify(graph.length === 1 ? graph[0] : { '@context': 'https://schema.org', '@graph': graph.map(({ '@context': _c, ...g }: any) => g) })} />
     {/* the next page renders in the background while the pointer rests on its link, so arriving is instant */}
-    <script type="speculationrules" set:html={JSON.stringify({ prerender: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] })} />
+    {/* the next page is ready before the click: the paper and member links a page lists are rendered in the background as
+        soon as the page settles (Chrome caps this at 10), the menu's pages are fetched, and any other link renders while
+        the pointer rests on it */}
+    <script type="speculationrules" set:html={JSON.stringify({
+      prerender: [
+        { where: { selector_matches: '.bricks a, .pubs a, .roster a, .cards a' }, eagerness: 'immediate' },
+        { where: { href_matches: '/*' }, eagerness: 'moderate' },
+      ],
+      prefetch: [{ where: { selector_matches: 'header a[href^="/"], footer a[href^="/"]' }, eagerness: 'immediate' }],
+    })} />
     <slot name="head" />
   </head>
   <body>
