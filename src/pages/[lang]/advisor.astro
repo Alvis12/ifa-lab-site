@@ -81,7 +81,8 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     </section>
     <div class="two">
       <section class="sec paper-sec"><h2>{zh ? '近期期刊論文' : 'Recent journal papers'}</h2>
-        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a></li>)}</ol>
+        <p class="muted small">{zh ? <>共 {journals} 篇，這裡是最近 <span class="n-wide">{recent.length}</span><span class="n-narrow">3</span> 篇。</> : <>The latest <span class="n-wide">{recent.length}</span><span class="n-narrow">3</span> of {journals}.</>}</p>
+        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><span class="pt"><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a>{p.data.venue && <em class="venue" lang="en">{p.data.venue}</em>}</span></li>)}</ol>
         <p><a href={href(lang, 'research')}>{zh ? '全部論文與研究計畫 →' : 'All papers and grants →'}</a></p></section>
       <section class="sec course-sec"><h2>{zh ? '老師開的課' : 'Prof. Chiu’s courses'}</h2>
         <p class="muted small">{zh ? '114-2 與 115-1 學期。' : 'Spring and fall 2026.'}</p>
@@ -299,4 +300,17 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     .ribbon::before, .ribbon::after { height: 60px; }
     .medal .coin { margin-top: 38px; }
   }
+  /* R98: note line on both sides (first cards start level); the journal under each title */
+  .paper-sec { grid-template-rows: auto auto 1fr auto; }
+  .pt { display: grid; gap: 4px; min-width: 0; }
+  .venue { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+  /* R98: the course code always follows the name inline, wrapped or not */
+  .course-list li { display: block; }
+  .course-list .code { margin-left: var(--space-2); white-space: nowrap; }
+  .course-list .note { display: block; }
+  /* R98: phones show the latest three papers; the link below opens all of them */
+  .n-narrow { display: none; }
+  @media (max-width: 479px) { .recent li:nth-child(n + 4), .n-wide { display: none; } .n-narrow { display: inline; } }
+  /* narrow phones: the year brick sits above the title so the title gets the card's full width */
+  @media (max-width: 479px) { .recent li { grid-template-columns: 1fr; gap: var(--space-2); } .yr { display: flex; align-items: center; gap: var(--space-2); } }
 </style>
