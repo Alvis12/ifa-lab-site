@@ -21,7 +21,7 @@
 .jsk-flat { --u: 12px; position: absolute; inset: 56px var(--space-4) 40px; display: flex; align-items: flex-end; justify-content: space-around; }
 @media (max-width: 559px) { .jsk-flat { --u: 7px; } }
 .jsk-col {
-  display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 15%; max-width: 72px; padding: 0; margin: 0 0 calc(var(--b) * var(--u)); border: 0; background: none; cursor: pointer; opacity: 0.55;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 15%; max-width: 72px; padding: 0; margin: 0 0 calc(var(--b) * var(--u)); border: 0; background: none; cursor: var(--cur-paw, pointer); opacity: 0.55;
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 .jsk-col[data-on] { opacity: 1; }
@@ -35,7 +35,7 @@
 .jsk-years { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
 .jsk-years button {
   display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: var(--space-2) 0; border: 0; border-radius: var(--r-md);
-  background: var(--surface-2); color: var(--ink); cursor: pointer; font: 400 12px/1.2 var(--f-body);
+  background: var(--surface-2); color: var(--ink); cursor: var(--cur-paw, pointer); font: 400 12px/1.2 var(--f-body);
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .jsk-years button b { font: 700 16px/1.1 var(--f-mono); }

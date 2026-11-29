@@ -197,11 +197,11 @@ const T = {
   .ask::backdrop { background: rgb(20 28 40 / 0.35); }
   .head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--line); }
   .head h2 { font-size: 22px; flex: 1; }
-  .x { width: 44px; height: 44px; border-radius: var(--r-full); border: 0; background: var(--surface-2); color: var(--ink); font: 400 24px/1 var(--f-body); cursor: pointer; }
+  .x { width: 44px; height: 44px; border-radius: var(--r-full); border: 0; background: var(--surface-2); color: var(--ink); font: 400 24px/1 var(--f-body); cursor: var(--cur-paw, pointer); }
   .log { overflow-y: auto; padding: var(--space-5); display: grid; gap: var(--space-4); align-content: start; overscroll-behavior: contain; }
   .intro { font-size: 16px; }
   .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-  .chips .chip { border: 0; cursor: pointer; min-height: 40px; }
+  .chips .chip { border: 0; cursor: var(--cur-paw, pointer); min-height: 40px; }
   .ask :global(.q) { justify-self: end; max-width: 85%; padding: 10px 14px; border-radius: var(--r-md) var(--r-md) 4px var(--r-md); background: var(--accent); color: var(--accent-ink); font-size: 16px; line-height: 1.6; }
   .ask :global(.a), .ask :global(.wait) { max-width: 95%; font-size: 16px; line-height: 1.75; display: grid; gap: var(--space-2); }
   .ask :global(.wait) { color: var(--ink-2); }

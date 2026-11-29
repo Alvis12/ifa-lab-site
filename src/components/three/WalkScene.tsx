@@ -347,7 +347,7 @@ export default function WalkScene({ T, reveal, steps, crew, joinOf, reduce, visi
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => gl.domElement.closest('[data-walk]')?.setAttribute('data-live', '')}
       onPointerMissed={() => pick(null)}
-      style={{ cursor: picked ? 'pointer' : 'auto' }}
+      style={{ cursor: picked ? 'var(--cur-paw, pointer)' : 'inherit' }}
     >
       <Rig at={at} L={L} c={c} reveal={reveal} focus={focus} />
       <hemisphereLight args={['#ffffff', '#c9d4e3', 2]} />

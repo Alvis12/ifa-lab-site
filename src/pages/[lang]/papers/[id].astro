@@ -244,8 +244,8 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   .cite-box p { font-size: 15px; overflow-wrap: anywhere; }
   .cite-box pre { margin: 0; font: 13px/1.6 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .copy:focus-visible { outline-offset: 3px; }
-  .copy { min-height: 44px; cursor: pointer; font: inherit; font-size: 14px; white-space: nowrap; border: 0; }
-  details summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: var(--space-2); font: 500 14px/1 var(--f-body); padding: 0 var(--space-4); border-radius: var(--r-full); background: var(--surface-2); list-style: none; }
+  .copy { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 14px; white-space: nowrap; border: 0; }
+  details summary { cursor: var(--cur-paw, pointer); min-height: 44px; display: inline-flex; align-items: center; gap: var(--space-2); font: 500 14px/1 var(--f-body); padding: 0 var(--space-4); border-radius: var(--r-full); background: var(--surface-2); list-style: none; }
   details summary::-webkit-details-marker { display: none; }
   details summary::before { content: '▸'; transition: transform var(--dur-fast) var(--ease-out); }
   details[open] summary::before { transform: rotate(90deg); }

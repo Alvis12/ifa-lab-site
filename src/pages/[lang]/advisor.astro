@@ -143,11 +143,11 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   [data-face='buddy'] :global(picture) { display: none; }
   [data-face='buddy'] .buddy { animation: pop var(--dur-slow) var(--ease-out); }
   @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
-  .flip { min-height: 44px; cursor: pointer; font: inherit; font-size: 15px; border: 0; }
+  .flip { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 15px; border: 0; }
   .stage { position: absolute; inset: 0; display: grid; place-items: center; }
   .buddy[data-live] .stage { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
-  .buddy :global(.buddy-canvas) { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
-  .buddy :global(.buddy-canvas:active) { cursor: grabbing; }
+  .buddy :global(.buddy-canvas) { position: absolute; inset: 0; cursor: var(--cur-grab, grab); touch-action: pan-y; }
+  .buddy :global(.buddy-canvas:active) { cursor: var(--cur-grabbing, grabbing); }
   .buddy :global(.buddy-hint) {
     position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap;
     font: 500 13px/1.4 var(--f-body); color: var(--ink-2); pointer-events: none;

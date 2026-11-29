@@ -127,7 +127,7 @@ const text = {
   .stage :global(.walk-hint) {
     position: absolute; left: 50%; bottom: var(--space-5); translate: -50% 0; max-width: calc(100% - 32px);
     padding: 8px 16px; border-radius: var(--r-full); background: var(--surface); box-shadow: 0 4px 12px var(--lo); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    border: 0; color: var(--ink); font-family: inherit; cursor: pointer; min-height: 44px;
+    border: 0; color: var(--ink); font-family: inherit; cursor: var(--cur-paw, pointer); min-height: 44px;
   }
   /* hover label: page type beside the pointer, wraps long paper titles */
   .stage :global(.walk-tip) {

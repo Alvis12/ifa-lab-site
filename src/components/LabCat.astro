@@ -117,7 +117,7 @@ const label = zh ? '實驗室的貓 K 喵，點一下聽牠說話' : 'K-meow, th
   :global(:root[data-theme='dark']) .labcat { --fur: #5d667a; --fur-hi: #7d88a0; }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .labcat { --fur: #5d667a; --fur-hi: #7d88a0; } }
   .cat {
-    display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+    display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; cursor: var(--cur-paw, pointer);
     border-radius: var(--r-md); filter: drop-shadow(0 6px 6px var(--lo));
   }
   .cat svg { display: block; width: 100%; height: auto; overflow: visible; }

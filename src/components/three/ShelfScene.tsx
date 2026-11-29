@@ -150,7 +150,7 @@ export default function ShelfScene({ rows, visible, reduce, active, onHover, onP
       }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
       onPointerMissed={() => onHover(null)}
-      style={{ cursor: active ? 'pointer' : 'auto' }}
+      style={{ cursor: active ? 'var(--cur-paw, pointer)' : 'inherit' }}
     >
       <Fit H={H} />
       <PickLight rows={rows} active={active} />

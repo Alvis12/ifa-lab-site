@@ -138,7 +138,7 @@ const other = otherLocale(lang);
     white-space: nowrap;
     display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px;
     border-radius: var(--r-full); border: 0; background: var(--surface-2); color: var(--ink);
-    font: 500 15px/1 var(--f-body); text-decoration: none; cursor: pointer;
+    font: 500 15px/1 var(--f-body); text-decoration: none; cursor: var(--cur-paw, pointer);
   }
   .tool:active { transform: scale(0.97); }
   .ask-open { display: inline-flex; gap: 6px; }
@@ -176,7 +176,7 @@ const other = otherLocale(lang);
     .menu { display: block; }
     .menu summary {
       display: inline-grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-full);
-      background: var(--surface-2); cursor: pointer; list-style: none; font-weight: 500; white-space: nowrap;
+      background: var(--surface-2); cursor: var(--cur-paw, pointer); list-style: none; font-weight: 500; white-space: nowrap;
     }
     .menu summary::-webkit-details-marker { display: none; }
     /* open, the button says how to close it; the page you are on is marked in the list */

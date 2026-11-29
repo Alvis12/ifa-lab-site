@@ -271,7 +271,7 @@ const description = zh
     background: var(--surface); box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
   }
   .visual :global(.kline-play) {
-    grid-area: play; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+    grid-area: play; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: var(--cur-paw, pointer); display: grid; place-items: center;
     background: var(--accent); color: var(--accent-ink); box-shadow: 3px 4px 10px var(--lo), inset 0 -3px 0 rgb(0 0 0 / 0.15), inset 0 2px 0 rgb(255 255 255 / 0.25);
     transition: transform var(--dur-press) var(--ease-out);
   }
@@ -280,7 +280,7 @@ const description = zh
   .visual :global(.kline-year) { grid-area: year; display: grid; line-height: 1.1; }
   .visual :global(.kline-year b) { font: 600 30px/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 3.2ch; }
   .visual :global(.kline-year small) { font: 500 13px/1.4 var(--f-body); color: var(--ink-2); }
-  .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: pointer; }
+  .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: var(--cur-paw, pointer); }
   @media (max-width: 559px) {
     .visual :global(.kline-time) { top: 0; left: 16px; right: 16px; padding: var(--space-2) var(--space-3); grid-template-columns: auto auto 1fr; grid-template-areas: 'play year range'; }
     .visual :global(.kline-year b) { font-size: 22px; }
@@ -429,4 +429,6 @@ const description = zh
   @media (hover: hover) and (pointer: fine) {
     .areas.built .area:hover .tower i:hover { transform: translateY(-9px); filter: brightness(1.08); }
   }
+  /* over the walls the pointer becomes a brick: each one is a work you can name by pointing at it */
+  .tower { cursor: var(--cur-brick, inherit); }
 </style>

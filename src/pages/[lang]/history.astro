@@ -135,7 +135,7 @@ const shown = KINDS.filter((k) => total(k.key) > 0);
   .bricks i, .sum span, .totals li { transition: opacity var(--dur-base) var(--ease-out); }
   .off { opacity: 0.22; }
   .totals li.on { box-shadow: 6px 8px 16px var(--lo), inset 0 0 0 2px var(--ink); }
-  .filter button { min-height: 44px; cursor: pointer; font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: var(--space-2); border: 0; color: var(--ink); }
+  .filter button { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: var(--space-2); border: 0; color: var(--ink); }
   .filter button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
   .filter i, .sum i, .stud { display: inline-block; background: var(--c); box-shadow: inset -2px -2px 3px rgb(0 0 0 / 0.18), inset 2px 2px 3px rgb(255 255 255 / 0.35); }
   .filter i, .sum i { width: 12px; height: 12px; border-radius: 4px; }

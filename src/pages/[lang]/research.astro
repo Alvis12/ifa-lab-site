@@ -312,7 +312,7 @@ const jsonld = journals.map((p) => ({
     .filter .areas li { flex: none; }
     .filter .areas::after { position: sticky; right: calc(-1 * var(--space-4)); flex: none; width: 56px; margin-left: -56px; display: grid; place-items: center end; padding-right: 6px; content: '›'; font: 600 22px/1 var(--f-body); color: var(--ink-2); background: linear-gradient(to right, transparent, var(--bg) 55%); pointer-events: none; }
   }
-  .areas button { min-height: 44px; cursor: pointer; font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: var(--space-2); border: 0; color: var(--ink); }
+  .areas button { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: var(--space-2); border: 0; color: var(--ink); }
   .areas button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
   /* tablets: a touch tighter so all seven chips share one row instead of leaving one alone */
   @media (min-width: 768px) and (max-width: 1023px) { .areas { gap: 6px; } .areas button { padding-inline: 10px; gap: 6px; font-size: 14px; } }
@@ -320,7 +320,7 @@ const jsonld = journals.map((p) => ({
   .people { font-size: 14px; margin-top: calc(-1 * var(--space-1)); }
   .title a { color: var(--ink); text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent); text-underline-offset: 4px; }
   .title a:hover { text-decoration-color: currentColor; }
-  .copy { background: none; border: 0; padding: 0; min-height: 32px; color: var(--accent); font: 500 14px/1.4 var(--f-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .copy { background: none; border: 0; padding: 0; min-height: 32px; color: var(--accent); font: 500 14px/1.4 var(--f-body); cursor: var(--cur-paw, pointer); text-decoration: underline; text-underline-offset: 3px; }
   .pub[hidden], .group[hidden] { display: none; }
   .areas i, .block { display: inline-block; background: var(--c); box-shadow: inset -2px -3px 4px rgb(0 0 0 / 0.18), inset 2px 2px 4px rgb(255 255 255 / 0.35); }
   .areas i { width: 12px; height: 12px; border-radius: 4px; }

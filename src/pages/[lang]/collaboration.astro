@@ -84,7 +84,7 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
   .venues li { font-style: italic; }
   /* each co-author is a toggle: tap or Enter lights their papers in the map (phones show no names in the drawing) */
   .who-list li { padding: 0; background: none; }
-  .who-list button { font: inherit; font-size: 14px; color: inherit; min-height: 44px; padding: 6px 14px; border: 0; border-radius: var(--r-full); background: var(--surface-2); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+  .who-list button { font: inherit; font-size: 14px; color: inherit; min-height: 44px; padding: 6px 14px; border: 0; border-radius: var(--r-full); background: var(--surface-2); cursor: var(--cur-paw, pointer); transition: background var(--dur-fast) var(--ease-out); }
   .who-list button[aria-pressed='true'] { background: var(--clay-sun); color: var(--ink); }
   .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-7); }
   @media (max-width: 899px) { .record, .ways { grid-template-columns: 1fr; } .ways { gap: var(--space-6); } }

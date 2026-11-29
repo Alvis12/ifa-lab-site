@@ -113,7 +113,7 @@ function Candle({ bar, x, base, up, reduce, onHover, delay, on, unit }: { bar: B
       <group ref={lift}>
       <group
         ref={g}
-        onPointerOver={(e) => { e.stopPropagation(); onHover(bar); document.body.style.cursor = 'pointer'; poke(e); }}
+        onPointerOver={(e) => { e.stopPropagation(); onHover(bar); document.body.style.cursor = 'var(--cur-paw, pointer)'; poke(e); }}
         onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}
         onClick={(e) => { e.stopPropagation(); window.location.href = bar.href; }}
       >
@@ -147,7 +147,7 @@ function Coin({ position, phase, reduce, onFlip }: { position: [number, number, 
     <mesh
       ref={m} position={position} rotation={[Math.PI / 2.4, 0, 0]} castShadow
       onClick={(e) => { e.stopPropagation(); if (flip.current >= 1) flip.current = 0; onFlip(); }}
-      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
       <cylinderGeometry args={[0.38, 0.38, 0.14, 40]} />
@@ -190,7 +190,7 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
     <group
       ref={body} position={[home.x, 0, home.z]} rotation={[0, -0.5, 0]} scale={0.72}
       onClick={(e) => { e.stopPropagation(); if (hop.current >= 1) hop.current = 0; onPet(); }}
-      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
       <mesh position={[0, 0.5, 0]} scale={[1.15, 0.85, 0.9]} castShadow><sphereGeometry args={[0.62, 32, 24]} />{fur}</mesh>
