@@ -21,10 +21,11 @@
 .jsk-flat { --u: 12px; position: absolute; inset: 56px var(--space-4) 40px; display: flex; align-items: flex-end; justify-content: space-around; }
 @media (max-width: 559px) { .jsk-flat { --u: 7px; } }
 .jsk-col {
-  display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 15%; max-width: 72px; padding: 0; margin: 0 0 calc(var(--b) * var(--u)); border: 0; background: none; cursor: var(--cur-paw, pointer); opacity: 0.55;
-  transition: opacity var(--dur-fast) var(--ease-out);
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 15%; max-width: 72px; padding: 0; margin: 0 0 calc(var(--b) * var(--u)); border: 0; background: none; cursor: var(--cur-paw, pointer);
 }
-.jsk-col[data-on] { opacity: 1; }
+/* the years not picked fade their bricks only: the year label keeps full contrast (R93: 2.38:1 when the whole column faded) */
+.jsk-col :is(.jsk-brick, .jsk-cups) { transition: opacity var(--dur-fast) var(--ease-out); }
+.jsk-col:not([data-on]) :is(.jsk-brick, .jsk-cups) { opacity: 0.55; }
 .jsk-brick { height: calc(var(--u) - 2px); border-radius: 3px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16), inset 1px 1px 2px rgb(255 255 255 / 0.4); }
 .jsk-cups { display: flex; justify-content: center; gap: 4px; margin-bottom: 2px; }
 .jsk-cups i { width: 12px; height: 12px; border-radius: 3px 3px 7px 7px; background: var(--clay-sun); box-shadow: inset -2px -2px 3px rgb(0 0 0 / 0.18); }

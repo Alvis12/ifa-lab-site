@@ -306,12 +306,20 @@ const jsonld = journals.map((p) => ({
     raf = 0;
     if (!row) return;
     const r = row.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, m = 8;
-    // below the row, or above it when there is no room: never over the row the pointer is on
-    // R92: the next section heading counts as part of the row's surroundings: going below must not cover it
-    const head = [...document.querySelectorAll<HTMLElement>('main h2')].map((x) => x.getBoundingClientRect()).find((q) => q.top >= r.bottom && q.top < r.bottom + 10 + h);
-    const below = r.bottom + 10 + h <= vh - m && !head;
-    const ty = below ? r.bottom + 10 : r.top - 10 - h >= m ? r.top - 10 - h : r.bottom + 10;
-    const tx = Math.min(Math.max(px + 18, m), vw - w - m);
+    // R93: try below, above, then beside the row; the first spot that covers neither the row nor any heading's text wins,
+    // otherwise the one that covers the least heading
+    const heads = [...document.querySelectorAll<HTMLElement>('main h2')].map((x) => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); }).filter((q) => q.bottom > 0 && q.top < vh);
+    const cxp = Math.min(Math.max(px + 18, m), vw - w - m);
+    const midY = Math.min(Math.max(r.top + r.height / 2 - h / 2, m), vh - h - m);
+    const spots: [number, number][] = [[cxp, r.bottom + 10], [cxp, r.top - 10 - h]];
+    // beside: centred on the row, or flush with its top or bottom edge (a row right under a heading must not reach up into it)
+    const ys = [midY, Math.min(Math.max(r.top, m), vh - h - m), Math.min(Math.max(r.bottom - h, m), vh - h - m)];
+    for (const x of [r.right + 12, r.left - 12 - w, px + 24, px - 24 - w]) if (x >= m && x + w <= vw - m) for (const y of ys) spots.push([x, y]);
+    const hit = (x: number, y: number, q: { left: number; right: number; top: number; bottom: number }) => Math.max(0, Math.min(x + w, q.right) - Math.max(x, q.left)) * Math.max(0, Math.min(y + h, q.bottom) - Math.max(y, q.top));
+    const cost = ([x, y]: [number, number]) => (y < m || y + h > vh - m ? 1e9 : 0) + heads.reduce((t, q) => t + hit(x, y, q), 0) * 10 + hit(x, y, r);
+    let best = spots[0], bc = cost(best);
+    for (const sp of spots.slice(1)) { if (bc === 0) break; const c = cost(sp); if (c < bc) { best = sp; bc = c; } }
+    const [tx, ty] = best;
     if (snap || !shown) { cx = tx; cy = ty; } else { cx += (tx - cx) * 0.22; cy += (ty - cy) * 0.22; }
     card.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
     if (Math.abs(tx - cx) > 0.4 || Math.abs(ty - cy) > 0.4) raf = requestAnimationFrame(() => place(false));

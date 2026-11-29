@@ -207,7 +207,8 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   /* one left edge for every brick so titles scan; three lines, and this paper's title in full */
   .brick.here span { -webkit-line-clamp: unset; display: block; }
   .brick span { font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .brick.here { background: var(--c); grid-template-columns: auto minmax(0, 1fr) auto; }
+  /* R93: the full clay under dark text fell to 3.75:1 on blue; 72% clay keeps it ≥ 6:1 and still the strongest brick */
+  .brick.here { background: color-mix(in srgb, var(--c) 72%, #ffffff); grid-template-columns: auto minmax(0, 1fr) auto; }
   /* phones: the 這篇 tag sits under the year, so the title keeps the full width */
   @media (max-width: 767px) { .brick.here { grid-template-columns: auto minmax(0, 1fr); } .brick.here em { grid-column: 1; justify-self: start; } }
   .brick.here em { font: 600 12px/1 var(--f-body); font-style: normal; padding: 4px 8px; border-radius: var(--r-full); background: rgb(255 255 255 / 0.7); }

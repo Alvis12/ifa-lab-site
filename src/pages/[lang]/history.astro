@@ -170,6 +170,8 @@ const shown = KINDS.filter((k) => total(k.key) > 0);
     .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .totals li { flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
   }
+  /* narrow phones: two across, so four totals read 2 × 2, never 3 + 1 (R93) */
+  @media (max-width: 479px) { .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Color on this site means research area: papers and theses wear their area's clay (set inline).
      Other kinds differ by shape: grant = flat slab, award = gold medal (round), milestone = slate diamond. */
   .wrap { --c: color-mix(in oklab, var(--ink) 58%, var(--surface)); }
