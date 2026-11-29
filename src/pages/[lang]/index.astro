@@ -122,7 +122,7 @@ const description = zh
     <div class="section-head">
       <h2 id="areas-h">{zh ? 'IFA Lab 在研究什麼？' : 'What does IFA Lab research?'}</h2>
     </div>
-    <ul class="areas" style={`--rows: ${Math.ceil(Math.max(...areas.map((a) => perArea(a.key))) / 2)}`}>
+    <ul class="areas" data-stack style={`--rows: ${Math.ceil(Math.max(...areas.map((a) => perArea(a.key))) / 2)}`}>
       {areas.map((a) => (
         <li>
           <a class="area clay" href={href(lang, `research#${a.key}`)} style={`--c: var(--clay-${a.clay})`}>
@@ -130,7 +130,7 @@ const description = zh
               <h3>{/* a break point after 與, so narrow cards split 應用與 / 視覺化, never 視覺 / 化 */}{(lang === 'en' && a.short ? a.short.en ?? '' : t(a.name, lang) ?? '').replace('與', '與​')}</h3>
               <p class="muted">{t(a.blurb, lang)}</p>
             </span>
-            <span class="tower" aria-hidden="true">{Array.from({ length: perArea(a.key) }, () => <i></i>)}</span>
+            <span class="tower" aria-hidden="true">{Array.from({ length: perArea(a.key) }, (_, i) => <i style={`--i: ${i}`}></i>)}</span>
             <span class="count"><b>{perArea(a.key)}</b> {zh ? '篇' : perArea(a.key) === 1 ? 'work' : 'works'}</span>
           </a>
         </li>
@@ -188,6 +188,21 @@ const description = zh
     </div>
   </section>
 </Base>
+
+<script>
+  // the six walls get built when they come into view: one brick per paper or thesis, laid bottom-up
+  const wall = document.querySelector<HTMLElement>('[data-stack]');
+  if (wall && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    wall.classList.add('waiting');
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      wall.classList.remove('waiting');
+      setTimeout(() => wall.classList.add('built'), 1400);
+      io.disconnect();
+    }, { threshold: 0.35 });
+    io.observe(wall);
+  }
+</script>
 
 <style>
   .hero { padding-block: var(--space-6) var(--space-5); overflow-x: clip; }
@@ -387,4 +402,9 @@ const description = zh
   .nofin { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 34em; }
   /* 320 px: four figures as a 2 × 2 grid instead of three plus one left alone on a second line */
   @media (max-width: 359px) { .facts, .facts.en { display: grid; grid-template-columns: repeat(2, max-content); column-gap: var(--space-7); row-gap: var(--space-3); } }
+  /* bricks drop into place, bottom course first, when the section scrolls into view */
+  .areas.waiting .tower i { opacity: 0; transform: translateY(-36px); }
+  .areas .tower i { transition: transform 420ms var(--ease-emphasis), opacity 200ms var(--ease-out); transition-delay: calc(min(var(--i), 10) * 55ms + 120ms); }
+  /* once built, hover lifts respond at once again */
+  .areas.built .tower i { transition: transform var(--dur-base) var(--ease-out); }
 </style>
