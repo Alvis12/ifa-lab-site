@@ -142,6 +142,15 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         const clear = (els) => els.forEach((el) => { el.style.viewTransitionName = ''; });
         addEventListener('pageswap', (e) => {
           const to = e.activation?.entry?.url;
+          // a home-page brick opened by script: the brick itself flies into the paper page's heading stud
+          const go = document.querySelector('[data-vt-go]');
+          if (e.viewTransition && go && to && new URL(go.dataset.vtGo, location.href).pathname === new URL(to).pathname) {
+            go.style.viewTransitionName = 'vt-brick';
+            try { sessionStorage.setItem('vt', 'brick'); } catch {}
+            go.removeAttribute('data-vt-go');
+            e.viewTransition.finished.finally(() => clear([go]));
+            return;
+          }
           if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return;
           const box = link.closest('li') ?? link, paper = /\/papers\/[^/]+\/?$/.test(to), member = /\/members\/[^/]+\/?$/.test(to);
           const pick = paper ? { title: box.querySelector('[data-vt=title]') ?? link, brick: box.querySelector('[data-vt=brick]') }

@@ -193,7 +193,8 @@ const text = zh
   }
   .rail:hover .thumb::after, .dragging .thumb::after { opacity: 1; translate: 0 -50%; }
   .dragging .thumb { cursor: var(--cur-grabbing, grabbing); filter: brightness(1.1); }
-  :global(html:has(.scrollcat.dragging)) { user-select: none; }
+  :global(html:has(.scrollcat.dragging)) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
+  :global(html:has(.scrollcat.dragging) *) { cursor: inherit; }
 
   .rider { position: absolute; top: 0; right: 0; width: 64px; will-change: translate; transition: opacity var(--dur-slow) var(--ease-out); }
   /* the page's own K 喵 is on screen, or the page is short: the climber leaves, the candle stays */

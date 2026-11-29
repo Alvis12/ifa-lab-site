@@ -223,17 +223,20 @@ const description = zh
         if (b && fine.matches) name(b);
       });
       tower.addEventListener('pointerleave', () => { if (fine.matches) clear(); });
+      card.addEventListener('unname', clear);
       tower.addEventListener('click', (e) => {
-        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-u]');
+        // a click in the gap between bricks opens the brick being named, not the whole area
+        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-u]') ?? (fine.matches ? named : null);
         if (!b) return;
         e.preventDefault();
-        if (!fine.matches && named !== b) { name(b); return; }
+        if (!fine.matches && !b.classList.contains('on')) { name(b); return; }
+        b.dataset.vtGo = b.dataset.u!;
         location.assign(b.dataset.u!);
       });
     }
     document.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('.tower')) return;
-      for (const c of wall.querySelectorAll('.area.saying')) { c.classList.remove('saying'); c.querySelector('.tower i.on')?.classList.remove('on'); }
+      for (const c of wall.querySelectorAll('.area.saying')) c.dispatchEvent(new Event('unname'));
     });
   }
 </script>
@@ -452,10 +455,16 @@ const description = zh
   .tower { cursor: var(--cur-brick, inherit); }
   /* touch: the brick that was tapped stays lifted while its title shows; bricks are tap targets of their own */
   .tower i.on { transform: translateY(-6px); filter: brightness(1.08); }
-  @media (pointer: coarse) { .tower i { position: relative; } .tower i::after { content: ''; position: absolute; inset: -6px -2px; } }
+  /* each brick's hit area stays put while the brick lifts (it reaches down under the lifted brick), and on touch it is
+     at least 44 px tall */
+  .tower i { position: relative; }
+  .tower i::after { content: ''; position: absolute; inset: -2px -2px -11px; }
+  @media (pointer: coarse) { .tower i::after { inset: -15px -2px; } }
   /* the title as clay letters: each line pressed onto a slab in one of the logo's three candle colours (blue, red, green),
      a stepped extrusion down-right and a soft cast shadow; the ink face keeps full text contrast */
   .hero h1 span { --x: var(--clay-blue); --d: 0.011em; text-shadow: var(--d) var(--d) 0 var(--x), calc(var(--d) * 2) calc(var(--d) * 2) 0 var(--x), calc(var(--d) * 3) calc(var(--d) * 3) 0 var(--x), calc(var(--d) * 4) calc(var(--d) * 4) 0 color-mix(in oklab, var(--x) 70%, black), 0.1em 0.14em 0.18em var(--lo); }
   .hero h1 span:nth-child(2) { --x: var(--clay-up); }
   .hero h1 span:nth-child(3) { --x: var(--clay-down); }
+  /* small screens: a shallower extrusion, so dense strokes (融、驗) stay open */
+  @media (max-width: 559px) { .hero h1 span { --d: 0.008em; } }
 </style>
