@@ -12,6 +12,8 @@ const members = defineCollection({
   loader: glob({ pattern: '*.json', base: './src/data/members' }),
   schema: ({ image }) => z.object({
     name: L,
+    /** Online handle shown after the English name ("Ju-Shen Huang / OG_Matcha"). */
+    handle: z.string().max(30).optional(),
     cohort: z.number().int().min(1).max(4),
     order: z.number().int(),
     degree: z.enum(['master', 'bachelor']).optional(),
