@@ -174,6 +174,15 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             return;
           }
           if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return;
+          // R105: a home research-area card (or a phone legend key) squeezes into that area's chip on the research page
+          const area = /\/research\/?$/.test(new URL(to).pathname) && new URL(to).hash.slice(1);
+          const card = area && (link.closest('.area') ?? link.closest('.legend a'));
+          if (card) {
+            card.style.viewTransitionName = 'vt-area';
+            try { sessionStorage.setItem('vt', 'area:' + area); } catch {}
+            e.viewTransition.finished.finally(() => clear([card]));
+            return;
+          }
           const box = link.closest('li') ?? link, paper = /\/papers\/[^/]+\/?$/.test(to), member = /\/members\/[^/]+\/?$/.test(to);
           const pick = paper ? { title: box.querySelector('[data-vt=title]') ?? link, brick: box.querySelector('[data-vt=brick]') }
             : member ? { face: box.querySelector('[data-vt=face]') ?? link.querySelector('.fig'), name: box.querySelector('[data-vt=name]') } : {};
@@ -192,6 +201,13 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             b.closest('.waiting')?.classList.remove('waiting');
             b.style.viewTransitionName = 'vt-slab';
             e.viewTransition.finished.finally(() => { clear([b]); b.animate([{ transform: 'scale(1.12, 0.8)' }, { transform: 'scale(0.96, 1.06)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 1.25, 0.3, 1)' }); });
+            return;
+          }
+          if (keys.startsWith('area:')) {
+            const chip = document.querySelector(`[data-area="${CSS.escape(keys.slice(5))}"]`);
+            if (!chip) return;
+            chip.style.viewTransitionName = 'vt-area';
+            e.viewTransition.finished.finally(() => clear([chip]));
             return;
           }
           if (keys === 'slab' && !document.querySelector('[data-vt-dest="slab"]')) keys = 'brick';
