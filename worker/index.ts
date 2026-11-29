@@ -406,7 +406,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // R88: asked on a paper's own page with "this paper" / 這篇, the same answer for that one paper (the deictic check had
   // sent it to the model, which told it backwards with the wrong academic year)
   const paperAt = at.match(/^\/(?:zh-tw|en)\/papers\/([a-z0-9-]+)\/$/)?.[1];
-  const growsQ = /碩士論文|碩論|thes[ie]s/i.test(q) && /延伸|發展|改寫|來自|源自|有關|關係|變成|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q);
+  const growsQ = /碩士論文|碩論|thes[ie]s/i.test(q) && /延伸|發展|改寫|改(?!善)|出自|來源|來自|源自|有關|關係|變成|誰的|\b(whose|origin)\b|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q);
   // R89: on a paper's page any thesis-and-origin question is about that paper ("Is this one based on somebody's 碩論?")
   const thisPaper = !!paperAt && growsQ;
   if (thisPaper || (!deictic && growsQ && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')))) {
@@ -431,7 +431,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
       const nameOf = (id: string) => pageName(lang, id) ?? id;
       const sources = list.flatMap(({ p, t }) => [{ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}` }, { title: lang === 'en' ? t.title.en ?? t.title.zh : t.title.zh, url: `/${lang}/members/${t.member}/`, text: `${t.academicYear}` }]);
       const answer = lang === 'en'
-        ? list.map(({ p, t }, i) => `The ${p.kind === 'working' ? 'working paper' : 'paper'} "${p.title}" grew out of ${nameOf(t.member)}'s master's thesis "${t.title.en}" (academic year ${t.academicYear}) [${2 * i + 1}][${2 * i + 2}].`).join(' ')
+        ? list.map(({ p, t }, i) => `The ${p.kind === 'working' ? 'working paper' : 'paper'} "${p.title}" grew out of ${nameOf(t.member)}'s master's thesis ${(t.title.en ?? '').toLowerCase() === p.title.toLowerCase() ? 'of the same title' : `"${t.title.en}"`} (academic year ${t.academicYear}) [${2 * i + 1}][${2 * i + 2}].`).join(' ')
         : list.map(({ p, t }, i) => `${p.kind === 'working' ? '工作論文' : '論文'}〈${p.title}〉延伸自${nameOf(t.member)}的碩士論文〈${t.title.zh}〉（${t.academicYear} 學年度）[${2 * i + 1}][${2 * i + 2}]。`).join('');
       return json({ answer, mode: 'page', sources });
     }

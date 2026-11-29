@@ -88,7 +88,7 @@ const text = zh
     const ticks = root.querySelector<HTMLElement>('.ticks')!;
     const chapter = root.querySelector<HTMLElement>('.chapter')!;
     let marks: { y: number; name: string }[] = [], hideCh = 0;
-    const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); return t.split(' / ').map((x) => (x.length > 16 ? `${x.slice(0, 15)}…` : x)).join(' / '); }; // each half of a pair cut on its own (R89)
+    const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); const parts = t.split(' / '); const cap = parts.length > 1 ? 22 : 30; return parts.map((x) => (x.length > cap ? `${x.slice(0, cap - 1).replace(/\s+\S*$/, '')}…` : x)).join(' / '); }; // each half of a pair cut on its own (R89)
     const measure = () => {
       const pad = parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0;
       const hs = [...document.querySelectorAll<HTMLElement>('main h2')].filter((h) => h.getClientRects().length);
@@ -112,7 +112,11 @@ const text = zh
       for (const m of marks) if (Math.abs(m.y - c) <= 24 && (!best || Math.abs(m.y - c) < Math.abs(best.y - c))) best = m;
       ticks.querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', marks[i] === best));
       // R89: no label where it would cover the page's text (1280–1439 px: the gutter is narrower than the label)
-      if (best) { chapter.textContent = best.name; const wrap = document.querySelector('main .wrap')?.getBoundingClientRect().right ?? 0; chapter.classList.toggle('cramped', root.getBoundingClientRect().left - wrap < chapter.offsetWidth + 8); root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
+      // R90: whether the label would sit on the page's text is checked where it lands (its corners), not from a column
+      // edge; there it shows only while the rail is hovered or dragged, so 1280-1366 px windows still get chapters
+      if (best) { chapter.textContent = best.name; chapter.classList.remove('cramped'); const r = chapter.getBoundingClientRect();
+        const onText = [[r.left + 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.left + r.width / 2, r.top + r.height / 2]].some(([x, y]) => document.elementsFromPoint(x, y).some((el) => !root.contains(el) && el.closest('main') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())));
+        chapter.classList.toggle('cramped', onText); root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
     };
     // after it settles: face you, then look at the page, or sleep at the very bottom
     const settle = () => {
@@ -244,7 +248,8 @@ const text = zh
     opacity: 0; translate: 6px 0; pointer-events: none;
     transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-base) var(--ease-out);
   }
-  .chapter:empty, .chapter.cramped { display: none; }
+  .chapter:empty { display: none; }
+  .scrollcat:not(.dragging):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
   .chaptering:not(.talking) .chapter { opacity: 1; translate: 0 0; }
   .dragging .thumb { cursor: var(--cur-grabbing, grabbing); filter: brightness(1.1); }
   :global(html:has(.scrollcat.dragging)) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
