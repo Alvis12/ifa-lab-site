@@ -27,6 +27,7 @@ const T = {
     : ['Flipping through papers…', 'Stacking the K-line bricks…', 'Checking the course list…', 'Reading alumni theses…', 'Finding sources to show you…', 'Pawing at the key points…'],
   slow: zh ? 'Spark 這會兒有點忙，K 喵換條路想，再幾秒…' : 'The Spark is busy right now; K-meow is taking another way. A few more seconds…',
   warming: zh ? 'K 喵的大腦正在 Spark 上開機（大約 1–3 分鐘）。先給你網站上最相關的幾段：' : 'K-meow’s brain is starting up on the Spark (about 1–3 minutes). Here are the most relevant parts of the site meanwhile:',
+  late: zh ? 'K 喵這題想太久了，先給你網站上最相關的幾段：' : 'K-meow took too long on this one. Here are the most relevant parts of the site:',
   search: zh ? '現在連不上 K 喵的大腦，先給你網站上最相關的幾段：' : 'K-meow’s brain is out of reach right now. Here are the most relevant parts of the site:',
   none: zh ? '網站上找不到相關的內容。可以寄信問邱老師：hychiu@ncu.edu.tw' : 'Nothing on the site matches that. You can email Prof. Chiu: hychiu@ncu.edu.tw',
   limited: zh ? '問得太快了，休息一分鐘再問。' : 'Too many questions at once. Try again in a minute.',
@@ -213,7 +214,7 @@ const T = {
           if (ordered.length) log.append(sourcesNode(ordered, false));
         }
         else if (!src.length) log.append(el('p', 'a', T.none));
-        else { log.append(el('p', 'a', d.mode === 'warming' ? T.warming : T.search)); log.append(sourcesNode(src.slice(0, 3), true)); }
+        else { log.append(el('p', 'a', d.mode === 'warming' ? T.warming : d.mode === 'slow' ? T.late : T.search)); log.append(sourcesNode(src.slice(0, 3), true)); }
       } catch {
         stop(); wait.remove();
         log.append(el('p', 'a', T.error));

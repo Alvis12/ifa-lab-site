@@ -331,7 +331,9 @@ async function ask(req: Request, env: Env): Promise<Response> {
     return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Research' : '研究成果', url: `/${lang}/research/`, text: '' }] });
   }
   type MF = { id: string; name: Bi; cohort: number; status: 'enrolled' | 'graduated'; awards?: Bi[] };
-  const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q);
+  const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q)
+    // R103: 「已經畢業的有誰？」 names no member word; the model then listed all twelve as graduated
+    || /(已經?|有誰|哪些人|誰).{0,3}畢業(?!後)|畢業的.{0,3}(有誰|是誰|有哪些)|\bwho\b.{0,12}\bgraduated\b/i.test(q);
   // members: how many, who is enrolled, who has graduated
   if (!deictic && !onMemberPage && memberWords && /幾位|幾個|幾人|多少|有誰|哪些|是誰|名單|列出|\bhow many\b|\bwho\b|\bwhich\b|\blist\b/i.test(q)
     && !/獎|論文|碩論|去哪|工作|畢業後|出路|題目|研究|做什麼|收|招|\b(award|prize|thes|paper|work|job|career|research|topic|where|admit|accept|recruit)\w*/i.test(q)) {
@@ -341,7 +343,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
       const nm = (m: MF) => m.name[isEn ? 'en' : 'zh'];
       const enr = ms.filter((m) => m.status === 'enrolled'), grad = ms.filter((m) => m.status === 'graduated');
       const byCohort = (xs: MF[]) => [...new Set(xs.map((m) => m.cohort))].sort((a, b) => a - b).map((c) => isEn ? `cohort ${c}: ${xs.filter((m) => m.cohort === c).map(nm).join(', ')}` : `第 ${c} 屆 ${xs.filter((m) => m.cohort === c).map(nm).join('、')}`).join(isEn ? '; ' : '；');
-      const onlyNow = /在學|目前|現在|現任|\b(current\w*|now|enrolled)\b/i.test(q), onlyGrad = /已畢業|畢業了|校友|\b(graduated|alumni|graduates)\b/i.test(q);
+      const onlyNow = /在學|目前|現在|現任|\b(current\w*|now|enrolled)\b/i.test(q), onlyGrad = /已經?畢業|畢業了|校友|\b(graduated|alumni|graduates)\b/i.test(q);
       const answer = onlyNow && !onlyGrad
         ? (isEn ? `${enr.length} members are enrolled now: ${byCohort(enr)} [1].` : `目前在學的成員有 ${enr.length} 位：${byCohort(enr)} [1]。`)
         : onlyGrad && !onlyNow
@@ -828,12 +830,14 @@ async function ask(req: Request, env: Env): Promise<Response> {
     const cap = new Promise<null>((res) => setTimeout(() => res(null), 10000));
     const either = await Promise.race([Promise.any([spark, cloud()].map((x) => x.then((r) => r ?? Promise.reject(new Error('none'))))).catch(() => null), cap]);
     if (either) return either;
+    // R103: out of time, not out of reach: the sheet says so instead of "can't reach K-meow's brain"
+    if (!sparkMode) sparkMode = 'slow';
   } else {
     const c = await cloud();
     if (c) return c;
   }
   // 3) the matching passages only
-  return json({ answer: '', mode: sparkMode === 'warming' ? 'warming' : 'search', sources });
+  return json({ answer: '', mode: sparkMode === 'warming' ? 'warming' : sparkMode === 'slow' ? 'slow' : 'search', sources });
 }
 
 export default {
