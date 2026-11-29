@@ -11,26 +11,31 @@ const { lang } = Astro.props as { lang: Locale };
 const zh = lang === 'zh-tw';
 const rows = [...(await membersByCohort())].reverse();
 const email = lab.contact.email;
-const subject = zh ? '想加入 IFA Lab' : 'Joining IFA Lab';
+const subject = zh ? '【碩士班指導意願】詢問加入 IFA Lab' : 'Prospective master’s student: joining IFA Lab';
+// a complete, polite email the student only has to fill in; blanks are marked with ○○ so nothing is sent half-written by accident
 const T = {
   you: zh ? '你' : 'You',
-  subjectName: zh ? '想加入 IFA Lab：' : 'Joining IFA Lab: ',
-  body: zh ? `${advisor.name.zh}老師好，我是{n}，想做「{a}」方向的研究。\n\n（三五句話介紹自己、修過的課，和你好奇的題目）` : `Dear Prof. ${advisor.name.en},\n\nI am {n} and would like to work on {a}.\n\n(A few lines about yourself, courses you took, and a question you are curious about.)`,
-  bodyAnon: zh ? `${advisor.name.zh}老師好，我想做「{a}」方向的研究。\n\n（三五句話介紹自己、修過的課，和你好奇的題目）` : `Dear Prof. ${advisor.name.en},\n\nI would like to work on {a}.\n\n(A few lines about yourself, courses you took, and a question you are curious about.)`,
-  live: zh ? '你的磚：{n}，{a}，疊在最上面，成為第 {c} 屆。' : 'Your brick: {n}, {a}, on top as cohort {c}.',
+  subject: zh ? '【碩士班指導意願】{n}：詢問加入 IFA Lab' : 'Prospective master’s student {n}: joining IFA Lab',
+  subjectAnon: subject,
+  noArea: zh ? '目前還在探索，希望能和老師討論適合的題目。' : 'I am still exploring and would value your advice on a suitable topic.',
+  join: zh ? '、' : ', ',
+  body: zh
+    ? `${advisor.name.zh}老師您好：\n\n我是{n}，就讀○○大學○○學系（○年級），已錄取／正在申請中央大學資訊管理學系碩士班（管理組／資訊系統組）。拜讀過 IFA Lab 的研究後很感興趣，冒昧來信，想請教是否有機會請老師擔任我的指導教授。\n\n一、基本資料\n・姓名：{n}\n・學校與系級：○○大學○○學系○年級\n・碩士班組別：管理組／資訊系統組\n・預計入學：○○○ 學年度\n\n二、有興趣的研究方向\n{a}\n\n三、相關背景\n・修過的相關課程（例如統計、程式設計、資料庫、財務）：○○\n・專題、實習或競賽經驗：○○\n\n四、附件\n・履歷\n・歷年成績單\n・其他（作品集、專題報告等，可自行增減）\n\n想請問老師近期是否方便讓我到研究室拜訪，或安排線上會談？如需其他資料，我會再補上。感謝老師撥冗閱讀。\n\n敬祝\n教安\n\n學生 {n} 敬上\n手機：○○○○-○○○-○○○\nEmail：○○`
+    : `Dear Prof. ${advisor.name.en},\n\nMy name is {n}, a ○○ student in ○○ at ○○ University. I have been admitted to / am applying for the master’s program in Information Management at National Central University (management track / information systems track). Having read about IFA Lab’s work, I am writing to ask whether you might be willing to supervise my master’s research.\n\n1. About me\n- Name: {n}\n- School and year: ○○\n- Track: management / information systems\n- Expected start: fall ○○○○\n\n2. Research interests\n{a}\n\n3. Background\n- Relevant courses (e.g. statistics, programming, databases, finance): ○○\n- Projects, internships or competitions: ○○\n\n4. Attachments\n- CV\n- Transcript\n- Other (portfolio, project report; add or remove as needed)\n\nWould it be possible to visit the lab or arrange an online meeting in the coming weeks? I am happy to send anything else you need. Thank you for your time.\n\nBest regards,\n{n}\nPhone: ○○\nEmail: ○○`,
+  live: zh ? '你的磚：{n}，疊在最上面，成為第 {c} 屆。' : 'Your brick: {n}, on top as cohort {c}.',
 };
 ---
 <section class="yours" aria-labelledby="yours-h" data-yours data-t={JSON.stringify(T)} data-email={email} data-next={rows.length ? rows[0][0] + 1 : 1}>
   <h2 id="yours-h">{zh ? '下一塊，是你的' : 'The next brick is yours'}</h2>
   <div class="copy">
-    <p>{zh ? <>實驗室是一屆一屆疊起來的，每塊磚是一位<span class="nw">成員</span>。<span class="js-only">寫上名字、選一個想做的方向，看看你疊上去的樣子；寄信時會一起帶上。</span></> : <>The lab is built cohort by cohort; each brick is a member. <span class="js-only">Add your name and pick a direction to see your brick on top. The email will carry both.</span></>}</p>
+    <p>{zh ? <>實驗室是一屆一屆疊起來的，每塊磚是一位<span class="nw">成員</span>。<span class="js-only">寫上名字，看看你疊上去的樣子。按下寄信會打開一封寫好格式的信，名字和勾選的方向都已填進去，○○ 的地方改成你的資料、附上履歷就能寄出。</span></> : <>The lab is built cohort by cohort; each brick is a member. <span class="js-only">Add your name to see your brick on top. The email button opens a ready-formatted message with your name and any areas you ticked; fill in the ○○ blanks, attach your CV and send.</span></>}</p>
     <form class="form" data-form>
       <label class="name">{zh ? '你的名字' : 'Your name'}<input name="n" maxlength="40" autocomplete="name" placeholder={zh ? '例如：王小明' : 'e.g. Alex Chen'} /></label>
       <fieldset>
-        <legend>{zh ? '想做的方向' : 'Area you’d like to work on'}</legend>
+        <legend>{zh ? '有興趣的方向（可複選，也可以不選）' : 'Areas of interest (optional, pick any)'}</legend>
         <div class="chips">
-          {areas.map((a, i) => (
-            <label class="chip" style={`--c: var(--clay-${a.clay})`}><input type="radio" name="a" value={a.key} data-label={t(a.short ?? a.name, lang)} data-clay={a.clay} checked={i === 0} /><span>{t(a.short ?? a.name, lang)}</span></label>
+          {areas.map((a) => (
+            <label class="chip" style={`--c: var(--clay-${a.clay})`}><input type="checkbox" name="a" value={a.key} data-label={t(a.short ?? a.name, lang)} data-clay={a.clay} /><span>{t(a.short ?? a.name, lang)}</span></label>
           ))}
         </div>
       </fieldset>
@@ -59,15 +64,15 @@ const T = {
     let timer = 0;
     const draw = () => {
       const n = (form.elements.namedItem('n') as HTMLInputElement).value.trim();
-      const r = form.querySelector<HTMLInputElement>('input[name="a"]:checked')!;
-      you.style.setProperty('--c', `var(--clay-${r.dataset.clay})`);
+      const picked = [...form.querySelectorAll<HTMLInputElement>('input[name="a"]:checked')];
+      you.style.setProperty('--c', `var(--clay-${picked[0]?.dataset.clay ?? 'grey'})`);
       you.classList.toggle('named', !!n);
       name.textContent = n || T.you;
-      const who = n || T.you, area = r.dataset.label ?? '';
-      const subject = n ? T.subjectName + n : T.subjectName.replace(/[：:]\s*$/, '');
-      mail.href = `mailto:${box.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent((n ? T.body : T.bodyAnon).replace('{n}', who).replace('{a}', area))}`;
+      const who = n || T.you, area = picked.length ? picked.map((p) => p.dataset.label).join(T.join) : T.noArea;
+      const subject = n ? T.subject.replace('{n}', n) : T.subjectAnon;
+      mail.href = `mailto:${box.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(T.body.replaceAll('{n}', n || '○○○').replace('{a}', area))}`;
       clearTimeout(timer);
-      timer = window.setTimeout(() => { live.textContent = T.live.replace('{n}', who).replace('{a}', area).replace('{c}', box.dataset.next ?? ''); }, 600);
+      timer = window.setTimeout(() => { live.textContent = T.live.replace('{n}', who).replace('{c}', box.dataset.next ?? ''); }, 600);
     };
     form.addEventListener('input', draw);
     form.addEventListener('submit', (e) => e.preventDefault());

@@ -96,7 +96,7 @@ const faqLd = {
         <p>{zh ? '金融是我們常用的資料和應用場景，不是門檻。資料分析、統計、資料科學、機器學習和生成式 AI 的題目都可以做，需要的金融知識進來邊做邊學。學長姐做過的題目：' : 'Finance is where much of our data and many use cases come from, not an entry requirement. Data analysis, statistics, data science, machine learning and generative AI topics are all welcome, and you learn the finance you need along the way. Topics members have worked on:'}</p>
         <ul class="topics">{topics.map((x) => <li style={`--c: var(--clay-${x.clay})`}><a href={href(lang, `members/${x.id}`)}>{t(x.topic, lang)}</a></li>)}</ul>
       </div>
-      <p class="cta top"><a class="btn" href={`mailto:${lab.contact.email}`}>{zh ? `寄信給${advisor.name.zh}老師` : `Email Prof. ${advisor.name.en}`}</a></p>
+      <p class="cta top"><a class="btn" href="#yours-h">{zh ? `寄信給${advisor.name.zh}老師` : `Email Prof. ${advisor.name.en}`}</a></p>
     </div>
     <section class="steps-wrap" aria-labelledby="steps-h">
       <h2 id="steps-h">{zh ? '三步加入' : 'How to join, in three steps'}</h2>
