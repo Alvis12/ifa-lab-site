@@ -100,7 +100,8 @@ export const asks: Record<PageKey | 'general', Bi[]> = {
     q('今年實驗室發生了什麼事？', 'What happened at the lab this year?'),
   ],
   collaboration: [
-    q('產學合作怎麼開始？', 'How does an industry collaboration start?'),
+    // the page's own chip already asks how to start (R103: two chips sent the same question)
+    q('和兆豐做的是什麼研究？', 'What did the lab study with Mega Bank?'),
     q('實驗室能幫企業做什麼？', 'What can the lab do for a company?'),
     q('有做過金融科技的專案嗎？', 'Has the lab done fintech projects?'),
     q('合作要找誰聯絡？', 'Who do I contact about working together?'),

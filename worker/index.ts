@@ -301,6 +301,68 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const ix = await cached;
   // "this paper" / "這篇" / "他的" asked on a paper or member page means that page
   const deictic = /這篇|本篇|這份|這位|這個人|(?<!其)他|(?<!其)她|\b(he|she|him|his|her|they|their|this (paper|study|article|person|member|one|work))\b/i.test(q);
+  // R103: counts, member lists, awards and the home page's K-line come straight from the data. The model gave
+  // "資產定價 8 篇" in one answer and "12 篇裡 6 篇" in another (both true, different wholes, neither said which), listed 4
+  // of the 7 enrolled members, and answered "do any members have awards?" with "not found"
+  const isEn = lang === 'en';
+  const AREA: Record<string, Bi> = { empirical: { zh: '實證財務', en: 'Empirical Finance' }, behavioral: { zh: '行為財務', en: 'Behavioral Finance' }, pricing: { zh: '資產定價', en: 'Asset Pricing' }, ai: { zh: 'AI 與機器學習', en: 'AI and Machine Learning' }, forecast: { zh: '財務預測', en: 'Financial Forecasting' }, apps: { zh: '應用與視覺化', en: 'Applications and Visualization' } };
+  const aName = (k: string) => AREA[k]?.[isEn ? 'en' : 'zh'] ?? k;
+  type PA = { area: string; kind: string };
+  const PS = pubs as PA[], TS = theses as { area: string }[];
+  const onMemberPage = /^\/(zh-tw|en)\/members\/[a-z0-9-]+\/$/.test(at);
+  // the home page's K-line: one candle per area, as tall as its papers and master's theses together
+  if (!deictic && /K\s*線|K\s*棒|蠟燭|\bk-?line\b|\bcandle/i.test(q) && /代表|意思|是什麼|什麼|怎麼看|看懂|說明|\b(mean\w*|represent\w*|stand\w*|show\w*|what)\b/i.test(q)) {
+    const rows = Object.keys(AREA).map((k) => [k, PS.filter((x) => x.area === k).length + TS.filter((x) => x.area === k).length] as const).sort((a, b) => b[1] - a[1]);
+    const list = rows.map(([k, n]) => (isEn ? `${aName(k)} ${n}` : `${aName(k)} ${n} 篇`)).join(isEn ? ', ' : '、');
+    const answer = isEn
+      ? `The K-line on the home page is the lab's output, built from clay blocks: each candle is one research area, and the taller it is, the more papers and master's theses in that area. Right now: ${list}. Press play, top left, to watch the candles grow year by year; pick a candle to see that area's papers [1].`
+      : `首頁的 K 線是用黏土積木排出的研究成果：每一根 K 棒是一個研究領域，越高代表那個領域的論文和碩士論文越多。現在是${list}。按左上角的播放鍵，K 棒會一年一年長高；點一根 K 棒，會帶你去看那個領域的論文 [1]。`;
+    return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Research by area' : '各領域的研究成果', url: `/${lang}/research/`, text: '' }] });
+  }
+  // which area has the most papers: say both wholes, so it agrees with the share answers
+  if (!deictic && /(哪個|哪一個|哪類|什麼).{0,6}(領域|方向|主題)|\bwhich\b.{0,20}\b(area|field|topic)s?\b/i.test(q) && /最多|最常|most/i.test(q)) {
+    const J = PS.filter((x) => x.kind === 'journal'), W = PS.filter((x) => x.kind === 'working');
+    const by = (xs: PA[]) => Object.keys(AREA).map((k) => [k, xs.filter((x) => x.area === k).length] as const).sort((a, b) => b[1] - a[1]);
+    const all = by(PS), top = all.filter(([, n]) => n === all[0][1]).map(([k]) => k);
+    const jn = (k: string) => J.filter((x) => x.area === k).length;
+    const answer = isEn
+      ? `${top.map(aName).join(' and ')}: ${all[0][1]} of the lab's ${PS.length} papers (${J.length} journal papers and ${W.length} working papers), ${top.map((k) => `${jn(k)} of the ${J.length} journal papers`).join(', ')}. Next: ${all.filter(([k]) => !top.includes(k)).map(([k, n]) => `${aName(k)} ${n}`).join(', ')} [1].`
+      : `論文最多的是${top.map(aName).join('和')}：實驗室全部 ${PS.length} 篇論文（期刊論文 ${J.length} 篇、工作論文 ${W.length} 篇）裡有 ${all[0][1]} 篇，其中期刊論文 ${top.map(jn).join('、')} 篇。其他領域是${all.filter(([k]) => !top.includes(k)).map(([k, n]) => `${aName(k)} ${n} 篇`).join('、')} [1]。`;
+    return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Research' : '研究成果', url: `/${lang}/research/`, text: '' }] });
+  }
+  type MF = { id: string; name: Bi; cohort: number; status: 'enrolled' | 'graduated'; awards?: Bi[] };
+  const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q);
+  // members: how many, who is enrolled, who has graduated
+  if (!deictic && !onMemberPage && memberWords && /幾位|幾個|幾人|多少|有誰|哪些|是誰|名單|列出|\bhow many\b|\bwho\b|\bwhich\b|\blist\b/i.test(q)
+    && !/獎|論文|碩論|去哪|工作|畢業後|出路|題目|研究|做什麼|收|招|\b(award|prize|thes|paper|work|job|career|research|topic|where|admit|accept|recruit)\w*/i.test(q)) {
+    let ms: MF[] = [];
+    try { ms = ((await loadFacts(env, origin)) as unknown as { members: MF[] }).members; } catch { /* the model then */ }
+    if (ms.length) {
+      const nm = (m: MF) => m.name[isEn ? 'en' : 'zh'];
+      const enr = ms.filter((m) => m.status === 'enrolled'), grad = ms.filter((m) => m.status === 'graduated');
+      const byCohort = (xs: MF[]) => [...new Set(xs.map((m) => m.cohort))].sort((a, b) => a - b).map((c) => isEn ? `cohort ${c}: ${xs.filter((m) => m.cohort === c).map(nm).join(', ')}` : `第 ${c} 屆 ${xs.filter((m) => m.cohort === c).map(nm).join('、')}`).join(isEn ? '; ' : '；');
+      const onlyNow = /在學|目前|現在|現任|\b(current\w*|now|enrolled)\b/i.test(q), onlyGrad = /已畢業|畢業了|校友|\b(graduated|alumni|graduates)\b/i.test(q);
+      const answer = onlyNow && !onlyGrad
+        ? (isEn ? `${enr.length} members are enrolled now: ${byCohort(enr)} [1].` : `目前在學的成員有 ${enr.length} 位：${byCohort(enr)} [1]。`)
+        : onlyGrad && !onlyNow
+          ? (isEn ? `${grad.length} members have graduated: ${byCohort(grad)} [1].` : `已經畢業的成員有 ${grad.length} 位：${byCohort(grad)} [1]。`)
+          : (isEn ? `The site lists ${ms.length} members: ${enr.length} enrolled (${byCohort(enr)}) and ${grad.length} graduated (${byCohort(grad)}) [1].` : `網站上有 ${ms.length} 位成員：在學 ${enr.length} 位（${byCohort(enr)}），已畢業 ${grad.length} 位（${byCohort(grad)}）[1]。`);
+      return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Lab members' : '實驗室成員', url: `/${lang}/members/`, text: '' }] });
+    }
+  }
+  // awards: every member's competition and paper awards, from their profiles
+  if (!deictic && !onMemberPage && /得過|得獎|獲獎|獎項|拿過.{0,6}獎|什麼獎|\bawards?\b|\bprizes?\b|\bwon\b/i.test(q) && !/獎學金|scholarship/i.test(q)) {
+    let ms: MF[] = [];
+    try { ms = ((await loadFacts(env, origin)) as unknown as { members: MF[] }).members; } catch { /* the model then */ }
+    const isAward = (a: Bi) => /獎|第\s*[一二三1-3]\s*名|佳作|優選|冠軍|亞軍|季軍/.test(a.zh);
+    const who = ms.map((m) => ({ m, aw: (m.awards ?? []).filter(isAward) })).filter((x) => x.aw.length);
+    if (who.length) {
+      const sources = who.map(({ m }) => ({ title: m.name[isEn ? 'en' : 'zh'], url: `/${lang}/members/${m.id}/`, text: '' }));
+      const lines = who.map(({ m, aw }, i) => `- ${m.name[isEn ? 'en' : 'zh']}${isEn ? ': ' : '：'}${aw.map((a) => a[isEn ? 'en' : 'zh']).join(isEn ? '; ' : '；')} [${i + 1}]`).join('\n');
+      const answer = isEn ? `Yes. ${who.length} members list awards on their pages:\n${lines}` : `有，${who.length} 位成員在個人頁列了得獎紀錄：\n${lines}`;
+      return json({ answer, mode: 'page', sources });
+    }
+  }
   // "which paper came out first / most recently?": straight from the publication list, sorted by year. Read from the
   // research page's passages, the model picked a 2016 paper as the earliest; the 2014 one sat in another passage (R77)
   const oldest = /最早|最舊|最久|第一篇|\b(earliest|oldest|first (?:journal )?(?:paper|article|publication))\b/i.test(q);
@@ -409,7 +471,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const growsQ = /碩士論文|碩論|thes[ie]s/i.test(q) && /延伸|發展|改寫|改(?!善)|出自|來源|來自|源自|有關|關係|變成|誰的|\b(whose|origin)\b|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q);
   // R89: on a paper's page any thesis-and-origin question is about that paper ("Is this one based on somebody's 碩論?")
   const thisPaper = !!paperAt && growsQ;
-  if (thisPaper || (!deictic && growsQ && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')))) {
+  if (thisPaper || (!deictic && growsQ && /論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文|碩論/g, '')))) {
     const opening = (x: string) => (x.split(':')[0].length < x.length ? x.split(':')[0] : x.split(/\s+/).slice(0, 4).join(' ')).trim().toLowerCase();
     const pageName = (l: string, id: string) => ix.ps.find((x) => x.lang === l && x.url === `/${l}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0];
     const ths0 = theses as { member: string }[];
