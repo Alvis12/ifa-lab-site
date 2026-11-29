@@ -21,6 +21,7 @@ const allJournal = (await getCollection('publications')).filter((p) => p.data.ki
 const recent = allJournal.slice(0, 7);
 const journals = allJournal.length;
 const clayOf = (area: string) => areas.find((a) => a.key === area)?.clay ?? 'sun';
+const areaOf = (area: string) => { const a = areas.find((x) => x.key === area); return a ? t(a.name, lang) : ''; };
 const share = await getImage({ src: photo, width: 336, format: 'jpg' });
 const person = {
   '@context': 'https://schema.org',
@@ -79,8 +80,8 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
       <CareerSteps lang={lang} />
     </section>
     <div class="two">
-      <section class="sec"><h2>{zh ? '近期期刊論文' : 'Recent journal papers'}</h2>
-        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`}><b class="mono">{p.data.year}</b>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a></li>)}</ol>
+      <section class="sec paper-sec"><h2>{zh ? '近期期刊論文' : 'Recent journal papers'}</h2>
+        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a></li>)}</ol>
         <p><a href={href(lang, 'research')}>{zh ? '全部論文與研究計畫 →' : 'All papers and grants →'}</a></p></section>
       <section class="sec course-sec"><h2>{zh ? '老師開的課' : 'Prof. Chiu’s courses'}</h2>
         <p class="muted small">{zh ? '114-2 與 115-1 學期。' : 'Spring and fall 2026.'}</p>
@@ -281,5 +282,21 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     /* phones: licences two to a course, so they still read as a wall of bricks */
     .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-2); }
     .wall li { font-size: 14px; padding: var(--space-3); word-break: normal; overflow-wrap: anywhere; }
+  }
+  /* R97: the paper cards share out the column's height, so it ends level with the courses at every width */
+  .paper-sec { grid-template-rows: auto 1fr auto; }
+  .paper-sec .recent { align-content: space-between; }
+  .recent li { align-items: center; }
+  /* R97: the ribbon hangs from above, the way a medal is worn */
+  .medallion { height: 200px; }
+  .ribbon { top: 0; }
+  .ribbon::before, .ribbon::after { height: 92px; clip-path: none; border-radius: 0 0 4px 4px; }
+  .ribbon::before { right: 0; transform: rotate(-22deg); transform-origin: bottom right; }
+  .ribbon::after { left: 0; transform: rotate(22deg); transform-origin: bottom left; }
+  .medal .coin { margin-top: 56px; }
+  @media (max-width: 767px) {
+    .medallion { height: 136px; }
+    .ribbon::before, .ribbon::after { height: 60px; }
+    .medal .coin { margin-top: 38px; }
   }
 </style>
