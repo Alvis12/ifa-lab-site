@@ -26,8 +26,8 @@ const gradCount = cohorts.reduce((n, [, ms]) => n + ms.filter((m) => m.data.stat
 
 // every brick on the home page is one real work, oldest at the bottom: pointing at a brick names it
 const worksIn = (k: string) => [
-  ...pubs.filter((p) => p.data.area === k).map((p) => ({ year: p.data.year, title: p.data.title })),
-  ...theses.filter((x) => x.data.area === k).map((x) => ({ year: x.data.academicYear + 1912, title: t(x.data.title, lang) ?? '' })),
+  ...pubs.filter((p) => p.data.area === k).map((p) => ({ year: p.data.year, title: p.data.title, url: href(lang, `papers/${p.id}`) })),
+  ...theses.filter((x) => x.data.area === k).map((x) => ({ year: x.data.academicYear + 1912, title: t(x.data.title, lang) ?? '', url: href(lang, `members/${x.data.member}`) })),
 ].sort((a, b) => a.year - b.year);
 const perArea = (k: string) => pubs.filter((p) => p.data.area === k).length + theses.filter((x) => x.data.area === k).length;
 const stats = [
@@ -134,7 +134,7 @@ const description = zh
               <h3>{/* a break point after 與, so narrow cards split 應用與 / 視覺化, never 視覺 / 化 */}{(lang === 'en' && a.short ? a.short.en ?? '' : t(a.name, lang) ?? '').replace('與', '與​')}</h3>
               <p class="muted">{t(a.blurb, lang)}</p>
             </span>
-            <span class="tower" aria-hidden="true">{worksIn(a.key).map((w, i) => <i style={`--i: ${i}`} data-t={`${w.year} · ${w.title}`}></i>)}</span>
+            <span class="tower" aria-hidden="true">{worksIn(a.key).map((w, i) => <i style={`--i: ${i}`} data-t={`${w.year} · ${w.title}`} data-u={w.url}></i>)}</span>
             <span class="say" aria-hidden="true"></span>
             <span class="count"><b>{perArea(a.key)}</b> {zh ? '篇' : perArea(a.key) === 1 ? 'work' : 'works'}</span>
           </a>
@@ -204,18 +204,37 @@ const description = zh
     }, { threshold: 0.35 });
     io.observe(wall);
   }
-  // point at a brick: the count line under it reads that work's year and title
-  if (wall && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    for (const card of wall.querySelectorAll<HTMLElement>('.area')) {
-      const say = card.querySelector<HTMLElement>('.say')!;
-      card.querySelector('.tower')!.addEventListener('pointerover', (e) => {
-        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-t]');
-        if (!b) return;
+  // point at a brick and the count line under it reads that work's year and title; click the brick to open the work.
+  // On touch the first tap names the brick, the second opens it; a tap elsewhere on the card still opens the area.
+  if (wall) {
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    for (const card of wall.querySelectorAll<HTMLAnchorElement>('.area')) {
+      const say = card.querySelector<HTMLElement>('.say')!, tower = card.querySelector<HTMLElement>('.tower')!;
+      let named: HTMLElement | null = null;
+      const name = (b: HTMLElement) => {
+        named?.classList.remove('on');
+        named = b; b.classList.add('on');
         say.textContent = b.dataset.t!;
         card.classList.add('saying');
+      };
+      const clear = () => { named?.classList.remove('on'); named = null; card.classList.remove('saying'); };
+      tower.addEventListener('pointerover', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-t]');
+        if (b && fine.matches) name(b);
       });
-      card.querySelector('.tower')!.addEventListener('pointerleave', () => card.classList.remove('saying'));
+      tower.addEventListener('pointerleave', () => { if (fine.matches) clear(); });
+      tower.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('i[data-u]');
+        if (!b) return;
+        e.preventDefault();
+        if (!fine.matches && named !== b) { name(b); return; }
+        location.assign(b.dataset.u!);
+      });
     }
+    document.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('.tower')) return;
+      for (const c of wall.querySelectorAll('.area.saying')) { c.classList.remove('saying'); c.querySelector('.tower i.on')?.classList.remove('on'); }
+    });
   }
 </script>
 
@@ -431,4 +450,7 @@ const description = zh
   }
   /* over the walls the pointer becomes a brick: each one is a work you can name by pointing at it */
   .tower { cursor: var(--cur-brick, inherit); }
+  /* touch: the brick that was tapped stays lifted while its title shows; bricks are tap targets of their own */
+  .tower i.on { transform: translateY(-6px); filter: brightness(1.08); }
+  @media (pointer: coarse) { .tower i { position: relative; } .tower i::after { content: ''; position: absolute; inset: -6px -2px; } }
 </style>
