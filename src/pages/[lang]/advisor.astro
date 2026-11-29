@@ -320,7 +320,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   @media (width < 480px) { .recent li { grid-template-columns: 1fr; gap: var(--space-2); } .yr { display: flex; align-items: center; gap: var(--space-2); } }
   .all { min-height: 44px; font-size: 15px; padding-inline: var(--space-5); white-space: nowrap; }
   .venue em { font-style: italic; }
-  .more { display: none; justify-self: start; min-height: 44px; font: inherit; font-size: 15px; font-weight: 600; border: 0; cursor: var(--cur-paw, pointer); }
+  .more { display: none; justify-self: start; font-size: 15px; }
   @media (width < 768px) {
     .course-sec.folds .more { display: inline-flex; align-items: center; }
     .course-sec.folds:not(.open) .courses + .courses,
@@ -329,7 +329,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   /* R100: authors on one line, the journal on its own line, never split by a separator left at a line end */
   .venue { display: grid; }
   .venue em { text-wrap: balance; }
-  .more { min-height: 44px; font-size: 15px; padding-inline: var(--space-5); }
+  /* R101: same font and height as the papers link button next to it (font: inherit had made it 47px) */
   /* the last course card takes the column's slack by spacing its courses, not by an empty bottom */
   .course-sec .courses:last-of-type { grid-template-rows: auto 1fr; }
   .course-sec .courses:last-of-type .course-list { align-content: space-around; }
