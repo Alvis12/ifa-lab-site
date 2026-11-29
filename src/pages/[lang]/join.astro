@@ -61,23 +61,23 @@ const steps: { t: Bi; d: Bi }[] = [
   { t: { zh: '來 712 聊聊', en: 'Drop by Room 712' }, d: { zh: '到志希館 712 跟學長姐聊實驗室的日常，再跟老師約時間。', en: 'Chat with current students in Zhixi 712, then book a time with the advisor.' } },
   { t: { zh: '挑題目', en: 'Pick a topic' }, d: { zh: '從六個研究領域挑，或帶你自己想做的題目來，先用一個小資料集做做看。', en: 'Pick one of the six research areas or bring your own idea, and start with a small dataset.' } },
 ];
-// Department rules are from the NCU IM master's regulations (2025-06-18 version);
+// Department rules are from the NCU IM master's regulations (2025-06-18 version) and the course table for 115 entrants (v1150609);
 // the lab-side pace (when topics settle, internships) was approved by the owner on 2026-11-27.
 const road: { when: Bi; t: Bi; d: Bi; rule?: Bi }[] = [
   { when: { zh: 'M0 · 入學前', en: 'M0 · Before you start' }, t: { zh: '先認識、先補課', en: 'Meet us, fill the gaps' },
-    d: { zh: '來 712 聊聊，讀幾篇學長姐的碩論。沒修過資料庫管理、系統分析與設計的話，這兩門是資管所的先修課，要先排進課表。', en: 'Visit Room 712 and read a few past theses. Database management and systems analysis & design are prerequisites set by the department, not the lab; plan them in if you have not taken them.' },
+    d: { zh: '來 712 聊聊，讀幾篇學長姐的碩論。資管所的先修是資料庫管理、系統分析與設計；管理組另要經濟、會計、統計三選二，資訊系統組要程式設計 6 學分和資料結構 3 學分。沒修過的要先排進課表。', en: 'Visit Room 712 and read a few past theses. The department (not the lab) sets the prerequisites: database management and systems analysis & design for everyone; two of economics, accounting and statistics for the management track; 6 credits of programming and 3 of data structures for the information systems track. Plan in any you have not taken.' },
     rule: { zh: '先修課不列入畢業學分', en: 'Prerequisites do not count toward the degree' } },
   { when: { zh: 'M1 · 上學期', en: 'M1 · Fall' }, t: { zh: '修課，跟著開會', en: 'Courses and weekly meetings' },
-    d: { zh: '修必修課（管理資訊系統、研究方法、軟體工程等），先聽學長姐報告，從一個小資料集開始動手。', en: 'Take the core courses (MIS, research methods, software engineering and more), sit in on the weekly meeting, and start on a small dataset.' },
+    d: { zh: '修第一學期的所必修（軟體工程、管理資訊系統）和組必修，先聽學長姐報告，從一個小資料集開始動手。畢業學分：管理組 33、資訊系統組 30。', en: 'Take the first-semester core courses (software engineering, management information systems) and your track’s required courses, sit in on the weekly meeting, and start on a small dataset. Credits to graduate: 33 on the management track, 30 on the information systems track.' },
     rule: { zh: '學分抵免在第一或第二學期辦', en: 'Credit transfer: first or second semester only' } },
   { when: { zh: 'M1 · 下學期', en: 'M1 · Spring' }, t: { zh: '定下題目', en: 'Settle on a topic' },
-    d: { zh: '選定研究領域和題目，讀文獻、跑第一版實驗。暑假可以去實習，學長姐去過台積電、工研院。', en: 'Pick an area and a topic, read the literature and run a first experiment. The summer is open for internships; past members interned at TSMC and ITRI.' },
+    d: { zh: '修研究方法；選定研究領域和題目，讀文獻、跑第一版實驗。暑假可以去實習，學長姐去過台積電、工研院。', en: 'Take research methods; pick an area and a topic, read the literature and run a first experiment. The summer is open for internships; past members interned at TSMC and ITRI.' },
     rule: { zh: '開學第二週結束前交論文指導同意書', en: 'Advisor agreement due by the end of week 2' } },
   { when: { zh: 'M2 · 上學期', en: 'M2 · Fall' }, t: { zh: '做實驗、開始寫', en: 'Experiments and writing' },
-    d: { zh: '完成主要實驗，開始寫論文，輪到自己報告進度。有興趣的話可以把成果整理成工作論文。', en: 'Finish the main experiments and start writing; now you report at the meeting. If it works out, the results can become a working paper.' },
+    d: { zh: '修管理溝通；完成主要實驗，開始寫論文，輪到自己報告進度。有興趣的話可以把成果整理成工作論文。', en: 'Take management communication; finish the main experiments and start writing; now you report at the meeting. If it works out, the results can become a working paper.' },
     rule: { zh: '碩士班進修英文一學年，70 分以上才能申請口試', en: 'One year of graduate English, 70 or above, before the defense' } },
   { when: { zh: 'M2 · 下學期', en: 'M2 · Spring' }, t: { zh: '口試、畢業', en: 'Defend and graduate' },
-    d: { zh: '交論文初稿、論文比對報告和學術倫理課程證明，申請口試；口試委員 3–5 位，三分之一以上來自校外。', en: 'Submit the draft, a similarity report and the research-ethics course record to apply for the defense; the committee has 3–5 members, at least a third from outside NCU.' },
+    d: { zh: '修書報研討；交論文初稿、論文比對報告和學術倫理課程證明，申請口試；口試委員 3–5 位，三分之一以上來自校外。', en: 'Take the seminar course; submit the draft, a similarity report and the research-ethics course record to apply for the defense; the committee has 3–5 members, at least a third from outside NCU.' },
     rule: { zh: '在校曆規定的期限內申請口試', en: 'Apply by the deadline in the academic calendar' } },
 ];
 const faqLd = {
@@ -118,6 +118,7 @@ const faqLd = {
           </li>
         ))}
       </ol>
+      <p class="muted src">{zh ? <>課名、學分和組別規定都照系上公告的<a href="https://im.mgt.ncu.edu.tw/download/newpost/115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E5%85%A5%E5%AD%B8%E9%81%A9%E7%94%A8-%E8%B3%87%E7%AE%A1%E7%B3%BB%E7%A2%A9%E5%A3%AB%E7%8F%AD%E5%BF%85%E4%BF%AE%E5%8F%8A%E9%81%B8%E4%BF%AE%E7%A7%91%E7%9B%AE%E8%A1%A8-v1150609.pdf" target="_blank" rel="noopener">碩士班必修及選修科目表（115 學年度入學適用，PDF）</a>；實際開課以每學期選課系統為準。</> : <>Course names, credits and track rules follow the department’s <a href="https://im.mgt.ncu.edu.tw/download/newpost/115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E5%85%A5%E5%AD%B8%E9%81%A9%E7%94%A8-%E8%B3%87%E7%AE%A1%E7%B3%BB%E7%A2%A9%E5%A3%AB%E7%8F%AD%E5%BF%85%E4%BF%AE%E5%8F%8A%E9%81%B8%E4%BF%AE%E7%A7%91%E7%9B%AE%E8%A1%A8-v1150609.pdf" target="_blank" rel="noopener" hreflang="zh-Hant">course table for students entering in 2026 (PDF, Chinese)</a>; the course system each semester has the final word.</>}</p>
     </section>
     <section class="faq-wrap" aria-labelledby="faq-h">
       <h2 id="faq-h">{zh ? '大家常問的' : 'What people ask'}</h2>
@@ -223,4 +224,5 @@ const faqLd = {
   .topics a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--r-full); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 15px; }
   .topics a::before { content: ''; width: 12px; height: 12px; border-radius: 4px; background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.15); }
   @media (hover: hover) and (pointer: fine) { .topics a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .src { margin-top: var(--space-4); font-size: 14px; max-width: 60em; }
 </style>
