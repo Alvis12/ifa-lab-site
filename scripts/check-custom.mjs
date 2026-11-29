@@ -159,6 +159,15 @@ function checkBudget() {
       else console.log(`  ${rel} 多出的 JS：${Math.round(extra / KB)} KB gzip（上限 ${LIMITS.pageJsGzipExtra / KB}）`);
     }
   }
+  // R104: a mailto: link past ~2,000 characters is cut short by some desktop mail programs (older Outlook on Windows);
+  // the drafted letters (join, collaboration) must stay under it
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.html') ? [join(d, e.name)] : []));
+  for (const f of walk(dist)) {
+    for (const m of readFileSync(f, 'utf8').matchAll(/href="(mailto:[^"]+)"/g)) {
+      const len = m[1].replace(/&amp;/g, '&').length;
+      if (len > 2000) fail(f.slice(ROOT.length + 1), `mailto 連結 ≤ 2000 字元（現在 ${len}）`, '信件範本太長：縮短 body，完整版放在 Gmail／Outlook 連結以外的地方。');
+    }
+  }
 }
 
 const args = process.argv.slice(2);

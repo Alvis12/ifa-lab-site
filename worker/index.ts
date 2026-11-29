@@ -334,6 +334,19 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q)
     // R103: 「已經畢業的有誰？」 names no member word; the model then listed all twelve as graduated
     || /(已經?|有誰|哪些人|誰).{0,3}畢業(?!後)|畢業的.{0,3}(有誰|是誰|有哪些)|\bwho\b.{0,12}\bgraduated\b/i.test(q);
+  // where graduates went: every graduate, from the same field the join page lists (R104: the model left out the one
+  // graduate without a destination; now she is listed as "not on the site")
+  if (!deictic && !onMemberPage && /畢業後|出路|去向|去哪|去了哪|\bwhere\b.{0,30}\b(go|went|gone|work\w*|end\w* up)\b|\bafter (they )?graduat\w*/i.test(q) && /學長姐|畢業|校友|成員|\b(graduates?|alumni|members?|graduat\w*)\b/i.test(q)) {
+    type GF = { id: string; name: Bi; cohort: number; status: string; now?: Bi | null };
+    let gs: GF[] = [];
+    try { gs = ((await loadFacts(env, origin)) as unknown as { members: GF[] }).members.filter((m) => m.status === 'graduated'); } catch { /* the model then */ }
+    if (gs.length) {
+      const k = isEn ? 'en' : 'zh';
+      const lines = gs.map((m) => `- ${m.name[k]}${isEn ? ': ' : '：'}${m.now ? m.now[k] : isEn ? 'not listed on the site' : '網站未列'}`).join('\n');
+      const answer = isEn ? `Where the lab's ${gs.length} graduates went [1]:\n${lines}` : `實驗室 ${gs.length} 位畢業的學長姐去向 [1]：\n${lines}`;
+      return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Join us · Where graduates went' : '加入我們 · 學長姐畢業後去哪裡', url: `/${lang}/join/#where-h`, text: '' }] });
+    }
+  }
   // members: how many, who is enrolled, who has graduated
   if (!deictic && !onMemberPage && memberWords && /幾位|幾個|幾人|多少|有誰|哪些|是誰|名單|列出|\bhow many\b|\bwho\b|\bwhich\b|\blist\b/i.test(q)
     && !/獎|論文|碩論|去哪|工作|畢業後|出路|題目|研究|做什麼|收|招|\b(award|prize|thes|paper|work|job|career|research|topic|where|admit|accept|recruit)\w*/i.test(q)) {
@@ -352,17 +365,18 @@ async function ask(req: Request, env: Env): Promise<Response> {
       return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Lab members' : '實驗室成員', url: `/${lang}/members/`, text: '' }] });
     }
   }
-  // awards: every member's competition and paper awards, from their profiles
+  // awards: the lab's record on the history page (R104: member profiles also hold pre-lab awards and more items than
+  // the record, so the count did not match the 14 the history page shows). The answer opens with the count, not 「有，」
   if (!deictic && !onMemberPage && /得過|得獎|獲獎|獎項|拿過.{0,6}獎|什麼獎|\bawards?\b|\bprizes?\b|\bwon\b/i.test(q) && !/獎學金|scholarship/i.test(q)) {
-    let ms: MF[] = [];
-    try { ms = ((await loadFacts(env, origin)) as unknown as { members: MF[] }).members; } catch { /* the model then */ }
-    const isAward = (a: Bi) => /獎|第\s*[一二三1-3]\s*名|佳作|優選|冠軍|亞軍|季軍/.test(a.zh);
-    const who = ms.map((m) => ({ m, aw: (m.awards ?? []).filter(isAward) })).filter((x) => x.aw.length);
-    if (who.length) {
-      const sources = who.map(({ m }) => ({ title: m.name[isEn ? 'en' : 'zh'], url: `/${lang}/members/${m.id}/`, text: '' }));
-      const lines = who.map(({ m, aw }, i) => `- ${m.name[isEn ? 'en' : 'zh']}${isEn ? ': ' : '：'}${aw.map((a) => a[isEn ? 'en' : 'zh']).join(isEn ? '; ' : '；')} [${i + 1}]`).join('\n');
-      const answer = isEn ? `Yes. ${who.length} members list awards on their pages:\n${lines}` : `有，${who.length} 位成員在個人頁列了得獎紀錄：\n${lines}`;
-      return json({ answer, mode: 'page', sources });
+    type EV = { date: string; kind: string; text: Bi; who: Bi[] };
+    let evs: EV[] = [];
+    try { evs = ((await loadFacts(env, origin)) as unknown as { events: EV[] }).events.filter((e) => e.kind === 'award'); } catch { /* the model then */ }
+    if (evs.length) {
+      const k = isEn ? 'en' : 'zh';
+      evs.sort((x, y) => y.date.localeCompare(x.date));
+      const lines = evs.map((e) => `- ${e.text[k].replace(/[。.]$/, '')}${e.who.length ? (isEn ? ` (${e.who.map((w) => w.en).join(', ')})` : `（${e.who.map((w) => w.zh).join('、')}）`) : ''}`).join('\n');
+      const answer = isEn ? `The history page records ${evs.length} awards won by lab members [1]:\n${lines}` : `沿革頁記錄了實驗室成員得過的 ${evs.length} 座獎 [1]：\n${lines}`;
+      return json({ answer, mode: 'page', sources: [{ title: isEn ? 'History' : '沿革', url: `/${lang}/history/`, text: '' }] });
     }
   }
   // "which paper came out first / most recently?": straight from the publication list, sorted by year. Read from the

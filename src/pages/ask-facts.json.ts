@@ -23,7 +23,7 @@ export const GET: APIRoute = async () => {
     })),
     theses: theses.map((x) => ({ member: x.member, name: name(x.member), academicYear: x.academicYear, finished: x.academicYear + 1912, area: areaName(x.area), title: x.title, plain: x.plain ?? null })),
     members: members.map((m) => ({
-      id: m.id, name: m.data.name, cohort: m.data.cohort, status: m.data.status, degree: m.data.degree, founder: !!m.data.founder,
+      id: m.id, name: m.data.name, cohort: m.data.cohort, status: m.data.status, now: m.data.now ?? null, degree: m.data.degree, founder: !!m.data.founder,
       headline: m.data.headline, education: m.data.education, experience: m.data.experience, awards: m.data.awards,
       research: m.data.research, projects: m.data.projects, filled: !!m.data.bio,
     })),
