@@ -9,12 +9,15 @@ const site = Astro.site!;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>IFA Lab｜智能金融分析實驗室</title>
+    <title>IFA Lab 智能金融分析實驗室｜中央大學資管系</title>
     <link rel="canonical" href={new URL('/zh-tw/', site).href} />
     <link rel="alternate" hreflang="zh-Hant-TW" href={new URL('/zh-tw/', site).href} />
     <link rel="alternate" hreflang="en" href={new URL('/en/', site).href} />
     <link rel="alternate" hreflang="x-default" href={new URL('/zh-tw/', site).href} />
-    <meta name="description" content="IFA Lab 智能金融分析實驗室，國立中央大學資訊管理學系，邱信瑜老師主持。" />
+    <meta name="description" content="國立中央大學資訊管理學系的智能金融分析實驗室（IFA Lab），由邱信瑜副教授主持，研究實證財務、行為財務、資產定價、AI 與機器學習、財務預測與金融應用。" />
+    {/* 11/29: Google keeps this page as the domain's home (it did not take the canonical), so it names the site the way
+        the language homes do: the same WebSite node, for the site name shown in results */}
+    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': new URL('/#site', site).href, name: 'IFA Lab', alternateName: ['IFA Lab 中央資管', 'IFA Lab NCU', 'IFA Lab 智能金融分析實驗室', 'Intelligent Finance Analytics Lab'], url: new URL('/', site).href })} />
     <!-- Google reads the site's icon from this page (the domain's home), so it carries the same icon set as every page -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

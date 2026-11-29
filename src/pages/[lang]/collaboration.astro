@@ -22,6 +22,17 @@ const coauthors = new Map<string, number>();
 for (const p of pubs) for (const a of p.data.authors) if (a !== 'Hsin-Yu Chiu' && !memberNames.has(a)) coauthors.set(a, (coauthors.get(a) ?? 0) + 1);
 const people = [...coauthors].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p) => p.data.venue).filter(Boolean))] as string[];
+// owner, 11/29: companies get a letter to start from too, but a short one: four headings with blanks in 〔〕, no notes on
+// what to write (the student letter's 【建議寫】 coaching would read as talking down to a company)
+const mail = zh
+  ? {
+      subject: '產學合作洽詢：〔公司／單位名稱〕',
+      body: '邱老師您好：\n\n我是〔公司／單位〕的〔姓名、職稱〕，想和 IFA Lab 談一個合作的可能。\n\n■ 想合作的題目\n〔想解決的問題，或想一起研究的方向〕\n\n■ 可以提供的資料或資源\n〔例如資料、經費、場域或業界專家；還沒確定也沒關係〕\n\n■ 合作形式與時程\n〔例如產學計畫、共同研究或短期諮詢；預計開始的時間〕\n\n■ 聯絡方式\n〔電話與方便聯絡的時段〕\n\n期待有機會進一步討論，謝謝老師。\n\n〔姓名〕敬上',
+    }
+  : {
+      subject: 'Collaboration enquiry: [your organisation]',
+      body: 'Dear Prof. Chiu,\n\nI am [name, title] at [organisation], and I would like to explore working with IFA Lab.\n\n■ The question we have in mind\n[the problem to solve, or the research direction]\n\n■ What we can bring\n[for example data, funding, a field site or domain experts; fine if not settled yet]\n\n■ Form and timing\n[for example a joint project, research collaboration or short consultation; when it would start]\n\n■ How to reach me\n[phone and good times to call]\n\nI look forward to talking further.\n\nBest regards,\n[name]',
+    };
 ---
 <Base lang={lang} ask={zh ? [{ label: '怎麼開始談合作？', q: '產學合作怎麼開始？' }] : [{ label: 'How do we start working together?', q: 'How can a company start a collaboration with the lab?' }]} title={zh ? '跟 IFA Lab 合作：產學與學術合作' : 'Work with IFA Lab: industry and academic collaboration'} description={zh ? `和中央資管 IFA Lab（邱信瑜老師）談產學、學術或跨領域合作：已和 ${people.length} 位校外研究者合寫論文，也做過金融業的產學案。` : `Industry, academic or interdisciplinary work with IFA Lab at NCU (Prof. Hsin-Yu Chiu): co-authored papers with ${people.length} outside researchers and a completed project with the financial industry.`}>
   <div class="wrap section">
@@ -37,7 +48,7 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
         </li>
       ))}
     </ul>
-    <p class="cta"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(zh ? '和 IFA Lab 合作' : 'Collaboration with IFA Lab')}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a> <a class="btn secondary" href={href(lang, 'research')}>{zh ? '先看研究成果' : 'See our research first'}</a></p>
+    <p class="cta"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a> <a class="btn secondary" href={href(lang, 'research')}>{zh ? '先看研究成果' : 'See our research first'}</a></p>
 
     <section class="case" aria-labelledby="case-h">
       <div class="cat-head top">
