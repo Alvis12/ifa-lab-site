@@ -88,14 +88,22 @@ const text = zh
     const ticks = root.querySelector<HTMLElement>('.ticks')!;
     const chapter = root.querySelector<HTMLElement>('.chapter')!;
     let marks: { y: number; name: string }[] = [], hideCh = 0;
-    const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > 22 ? `${t.slice(0, 21)}…` : t; };
+    const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > 30 ? `${t.slice(0, 29)}…` : t; };
     const measure = () => {
       const pad = parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0;
       const hs = [...document.querySelectorAll<HTMLElement>('main h2')].filter((h) => h.getClientRects().length);
-      marks = hs.map((h) => {
+      const raw = hs.map((h) => {
         const p = range() > 0 ? Math.min(1, Math.max(0, (h.getBoundingClientRect().top + scrollY - pad) / range())) : 0;
-        return { y: TOP + p * (trackH() - thumbH()) + thumbH() / 2, name: short(h.textContent ?? '') };
+        return { y: TOP + p * (trackH() - thumbH()) + thumbH() / 2, name: (h.textContent ?? '').replace(/\s+/g, ' ').trim() };
       });
+      // headings side by side (two columns) land on the same notch: one notch, both names (R88: it named only the left one)
+      marks = [];
+      for (const m of raw) {
+        const last = marks[marks.length - 1];
+        if (last && Math.abs(m.y - last.y) < 4) last.name = `${last.name} / ${m.name}`;
+        else marks.push({ ...m });
+      }
+      marks.forEach((m) => (m.name = short(m.name)));
       ticks.replaceChildren(...marks.map((m) => { const i = document.createElement('i'); i.style.translate = `0 ${m.y.toFixed(1)}px`; return i; }));
     };
     const near = () => {

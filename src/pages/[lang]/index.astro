@@ -57,7 +57,8 @@ const stepYears = [...new Set(dated.map((w) => w.year).filter(Number.isFinite))]
 const steps = [...stepYears.map((y) => ({ label: String(y), counts: upTo(y) })), { label: zh ? '現在' : 'Now', counts: upTo(Infinity) }]
   .filter((st, i, all) => i === all.length - 1 || JSON.stringify(st.counts) !== JSON.stringify(all[all.length - 1].counts));
 const boardEn: Record<string, string> = { empirical: 'Empirical', behavioral: 'Behavioral', pricing: 'Pricing', ai: 'AI / ML', forecast: 'Forecasting', apps: 'Apps & Viz' };
-const titleLines = zh ? ['智能金融', '分析實驗室'] : ['Intelligent Finance', 'Analytics Lab'];
+// English on three lines (R88): two long lines held the desktop title to 54 px, half the Chinese one
+const titleLines = zh ? ['智能金融', '分析實驗室'] : ['Intelligent', 'Finance', 'Analytics Lab'];
 const description = zh
   ? '國立中央大學資訊管理學系的智能金融分析實驗室（IFA Lab），由邱信瑜副教授主持，研究實證財務、行為財務、資產定價、AI 與機器學習、財務預測與金融應用。'
   : 'IFA Lab at National Central University, Taiwan, led by Prof. Hsin-Yu Chiu: empirical and behavioral finance, asset pricing, AI and machine learning, forecasting.';
@@ -255,7 +256,7 @@ const description = zh
   .hero h1 { font-size: clamp(44px, 16.5vw, 128px); line-height: 1.04; }
   .hero h1 span { display: block; white-space: nowrap; }
   /* English lines are about twice as long ('Intelligent Finance' ≈ 10 em): sized so that line fills, not overflows, the column */
-  :global(html:lang(en)) .hero h1 { font-size: clamp(36px, 11vw, 86px); letter-spacing: -0.025em; }
+  :global(html:lang(en)) .hero h1 { font-size: clamp(36px, 12vw, 86px); letter-spacing: -0.025em; }
   @media (min-width: 1024px) {
     /* desktop (R87): the name fills its column, as large as the longest line allows (≈110 px at 1280, 124 px at 1440),
        and the clay board keeps the whole right half of the first screen (spanning both columns pushed it below the fold) */
@@ -264,7 +265,7 @@ const description = zh
     .copy { grid-column: 1; grid-row: 2; align-self: start; }
     .visual { grid-column: 2; grid-row: 1 / span 2; }
     .hero h1 { font-size: min(19.2cqi, 8.4rem); line-height: 1.02; letter-spacing: -0.01em; }
-    :global(html:lang(en)) .hero h1 { font-size: min(9.4cqi, 6rem); letter-spacing: -0.03em; }
+    :global(html:lang(en)) .hero h1 { font-size: min(13.2cqi, 5.6rem); letter-spacing: -0.03em; }
   }
   :global(html:lang(en)) .lede { max-width: 26em; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 30em; }

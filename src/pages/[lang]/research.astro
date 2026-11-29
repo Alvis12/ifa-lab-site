@@ -21,6 +21,12 @@ const grants = (await getCollection('grants')).sort((a, b) => b.data.period.loca
 const nowYM = new Date().toISOString().slice(0, 7).replace('-', '/');
 const ongoing = (period: string) => { const [s, e] = period.split(/[–-]/).map((x) => x.trim()); return s <= nowYM && (!e || e >= nowYM); };
 const theses = (await getCollection('theses')).sort((a, b) => b.data.academicYear - a.data.academicYear);
+// each work's place on its area's tower on the home page (oldest at the bottom): the hover card shows the tower with it lit
+const towerOf = new Map<string, string>();
+for (const a of areas) {
+  const ws = [...pubs.filter((p) => p.data.area === a.key).map((p) => ({ id: p.id, y: p.data.year })), ...theses.filter((x) => x.data.area === a.key).map((x) => ({ id: `t-${x.id}`, y: x.data.academicYear + 1912 }))].sort((x, y) => x.y - y.y);
+  ws.forEach((w, i) => towerOf.set(w.id, `${i}/${ws.length}`));
+}
 const members = await getCollection('members');
 const nameOf = (id: string) => members.find((m) => m.id === id)?.data.name;
 const byName = await memberByEnglishName();
@@ -118,7 +124,7 @@ const jsonld = journals.map((p) => ({
         {journals.map((p) => {
           const c = apa(p.data, lang);
           return (
-            <li id={p.id} class="pub" data-area={p.data.area} data-tip={tip(p.data.plain)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+            <li id={p.id} class="pub" data-area={p.data.area} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
               <span class="block" aria-hidden="true" data-vt="brick">{p.data.status === 'forthcoming' ? (zh ? '即將' : 'Soon') : p.data.year}</span>
               <div>
                 <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -148,7 +154,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="w-h">{t(ui.pubs.working, lang)} <span class="n">{working.length}</span></h2>
       <ol class="pubs two">
         {working.map((p) => (
-          <li id={p.id} class="pub" data-area={p.data.area} data-tip={tip(p.data.plain)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+          <li id={p.id} class="pub" data-area={p.data.area} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{p.data.year}</span>
             <div>
               <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -167,7 +173,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="t-h">{t(ui.pubs.theses, lang)} <span class="n">{theses.length}</span></h2>
       <ol class="pubs two">
         {theses.map((x) => (
-          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-tip={t(x.data.title, lang)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
+          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-tip={tip(x.data.plain)} data-k={towerOf.get(`t-${x.id}`)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{thesisYear(x.data.academicYear)}</span>
             <div>
               <p class="title"><a href={`${href(lang, `members/${x.data.member}`)}#thesis`}><Bi as="span" text={x.data.title} lang={lang} /></a></p>
@@ -214,7 +220,7 @@ const jsonld = journals.map((p) => ({
 
   </div>
   <aside class="tipcard" data-tipcard aria-hidden="true" hidden>
-    <span class="tc-block"></span>
+    <span class="tc-tower"></span>
     <p class="tc-h"></p>
     <p class="tc-t"></p>
     <p class="tc-m"></p>
@@ -293,7 +299,8 @@ const jsonld = journals.map((p) => ({
   const card = document.querySelector<HTMLElement>('[data-tipcard]')!;
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const [cH, cT, cM] = ['.tc-h', '.tc-t', '.tc-m'].map((q) => card.querySelector<HTMLElement>(q)!);
+  const [cH, cT, cM, cTower] = ['.tc-h', '.tc-t', '.tc-m', '.tc-tower'].map((q) => card.querySelector<HTMLElement>(q)!);
+  const areaWord = Object.fromEntries([...document.querySelectorAll<HTMLButtonElement>('.filter button[data-area]')].map((b) => [b.dataset.area, b.textContent?.replace(/\s*\d+\s*$/, '').trim()]));
   let row: HTMLElement | null = null, px = 0, cx = 0, cy = 0, raf = 0, shown = false;
   function place(snap: boolean) {
     raf = 0;
@@ -311,8 +318,14 @@ const jsonld = journals.map((p) => ({
   function show(li: HTMLElement) {
     row = li;
     card.style.setProperty('--c', li.style.getPropertyValue('--c'));
-    cH.textContent = li.id.startsWith('t-') ? (zh ? '碩士論文' : 'Master thesis') : (zh ? '一句話看懂' : 'In one sentence');
+    // the area's tower of works, oldest at the bottom, this one lit: where it sits in the lab's body of work
+    const [k, n] = (li.dataset.k ?? '0/0').split('/').map(Number);
+    cTower.replaceChildren(...Array.from({ length: n }, (_, i) => { const b = document.createElement('i'); if (i === k) b.className = 'on'; return b; }));
+    const area = areaWord[li.dataset.area ?? ''] ?? '';
+    const when = k === n - 1 ? (zh ? '（最新）' : ' (newest)') : k === 0 ? (zh ? '（最早）' : ' (earliest)') : '';
+    cH.textContent = zh ? `${area}塔的第 ${k + 1} 塊，共 ${n} 塊${when}` : `Brick ${k + 1} of ${n} on the ${area} tower${when}`;
     cT.textContent = li.dataset.tip ?? '';
+    cT.hidden = !cT.textContent;
     cM.textContent = li.dataset.meta ?? '';
     card.hidden = false;
     place(true);
@@ -489,10 +502,13 @@ const jsonld = journals.map((p) => ({
     .pub:hover { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
   }
   @media (prefers-reduced-motion: reduce) { .pub { transition: none; } }
-  .tipcard { position: fixed; left: 0; top: 0; z-index: 60; width: min(320px, calc(100vw - 16px)); padding: var(--space-4) var(--space-4) var(--space-3) calc(var(--space-4) + 22px); border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: 0 10px 28px rgb(0 0 0 / 0.22), inset 0 0 0 1px var(--line); pointer-events: none; display: grid; gap: var(--space-1); will-change: transform; }
+  .tipcard { position: fixed; left: 0; top: 0; z-index: 60; width: min(320px, calc(100vw - 16px)); padding: var(--space-4) var(--space-4) var(--space-3) calc(var(--space-4) + 30px); border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: 0 10px 28px rgb(0 0 0 / 0.22), inset 0 0 0 1px var(--line); pointer-events: none; display: grid; gap: var(--space-1); min-height: 96px; align-content: start; will-change: transform; }
   .tipcard[hidden] { display: none; }
-  .tc-block { position: absolute; left: var(--space-3); top: var(--space-4); width: 14px; height: 30px; border-radius: 5px; background: var(--c); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.16), inset 2px 3px 3px rgb(255 255 255 / 0.4), 0 3px 5px var(--lo); }
-  .tc-h { font: 600 13px/1.3 var(--f-mono); color: var(--ink-2); }
+  .tc-tower { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column-reverse; gap: 2px; }
+  .tc-tower :global(i) { display: block; width: 20px; height: 8px; border-radius: 2px; background: color-mix(in oklab, var(--c) 30%, var(--surface-2)); }
+  .tc-tower :global(i.on) { background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 2px 4px var(--lo); transform: translateX(3px); }
+  .tc-t[hidden] { display: none; }
+  .tc-h { font: 600 14px/1.4 var(--f-body); color: var(--ink); }
   .tc-t { font: 500 15px/1.55 var(--f-body); }
   .tc-m { font: 400 13px/1.4 var(--f-body); color: var(--ink-2); }
 </style>
