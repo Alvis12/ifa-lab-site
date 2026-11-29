@@ -169,6 +169,19 @@ function checkBudget() {
       if (len > 2000) fail(f.slice(ROOT.length + 1), `mailto 連結 ≤ 2000 字元（現在 ${len}）`, '信件範本太長：縮短 body，完整版放在 Gmail／Outlook 連結以外的地方。');
     }
   }
+  // R107: a var(--x) with no fallback and no --x anywhere is dropped silently (the hero crossfade and five other
+  // transitions never ran because --dur-slow was never defined)
+  {
+    const files = (function w(d) { return readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? w(join(d, e.name)) : /\.(css|html|js)$/.test(e.name) ? [join(d, e.name)] : [])); })(dist);
+    const defined = new Set(), used = new Map();
+    for (const f of files) {
+      const s = readFileSync(f, 'utf8');
+      for (const m of s.matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1]);
+      for (const m of s.matchAll(/setProperty\(\s*['"`](--[\w-]+)/g)) defined.add(m[1]);
+      for (const m of s.matchAll(/var\((--[\w-]+)\s*\)/g)) if (!used.has(m[1])) used.set(m[1], f);
+    }
+    for (const [k, f] of used) if (!defined.has(k)) fail(f.slice(ROOT.length + 1), `CSS 變數 ${k} 沒有定義`, `在 src/styles/global.css 的 :root 定義 ${k}，或寫成 var(${k}, 預設值)。`);
+  }
   // R105: the home board's still picture is a capture of the 3D scene (public/kline/); when the board data moved on
   // (a new paper, a renamed area) the capture no longer matches. A warning, not a failure: it needs a browser to redo
   const stampFile = join(ROOT, 'public', 'kline', 'stamp.json');
