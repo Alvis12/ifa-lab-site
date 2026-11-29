@@ -46,6 +46,164 @@ def warm():
     subprocess.Popen(["/usr/local/bin/spark-llm", "start", START], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+FACTS_URL = os.environ.get("IFA_FACTS_URL", "https://ifalab-ncu.com/ask-facts.json")
+facts_cache = {"at": 0.0, "data": None}
+
+
+def facts():
+    """The site's structured data (papers, theses, members, history, courses), re-read every 10 minutes."""
+    if facts_cache["data"] is None or time.time() - facts_cache["at"] > 600:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(FACTS_URL, headers={"User-Agent": "ifa-ask"}), timeout=10) as r:
+                facts_cache["data"] = json.load(r)
+                facts_cache["at"] = time.time()
+        except Exception as e:
+            print(f"facts error: {e}", flush=True)
+    return facts_cache["data"]
+
+
+def _bi(v, lang):
+    if isinstance(v, dict) and ("zh" in v or "en" in v):
+        return v.get("en" if lang == "en" else "zh") or v.get("zh") or v.get("en") or ""
+    return v
+
+
+def _has(hay, words):
+    h = json.dumps(hay, ensure_ascii=False).lower()
+    return all(w in h for w in words)
+
+
+def _words(s):
+    s = (s or "").strip().lower()
+    return [w for w in re.split(r"[\s,，、]+", s) if w] if s else []
+
+
+def _int(v):
+    try:
+        return int(str(v).strip()[:4])
+    except Exception:
+        return None
+
+
+def _person(rowname, who):
+    w = (who or "").strip().lower()
+    if not w:
+        return True
+    return w in (rowname.get("zh", "") + " " + rowname.get("en", "")).lower()
+
+
+def t_papers(f, a, lang):
+    rows = f["papers"]
+    y = _int(a.get("year"))
+    if y:
+        rows = [p for p in rows if p["year"] == y]
+    k = str(a.get("kind") or "").lower()
+    if k in ("journal", "working"):
+        rows = [p for p in rows if p["kind"] == k]
+    v = str(a.get("venue") or "").strip().lower()
+    if v and any(v in (p["venue"] or "").lower() for p in f["papers"]):
+        rows = [p for p in rows if v in (p["venue"] or "").lower()]
+    au = str(a.get("author") or "").strip().lower()
+    if au:
+        rows = [p for p in rows if any(au in x.lower() for x in p["authors"])]
+    ar = str(a.get("area") or "").strip().lower()
+    if ar:
+        rows = [p for p in rows if ar in json.dumps(p["area"], ensure_ascii=False).lower()]
+    kw = _words(a.get("keyword"))
+    if kw:
+        rows = [p for p in rows if _has([p["title"], p["tags"], p["plain"], p["finding"]], kw)]
+    out = [{"title": p["title"], "year": p["year"], "status": p["status"], "kind": p["kind"], "venue": p["venue"], "authors": p["authors"],
+            "area": _bi(p["area"], lang), "summary": _bi(p["plain"], lang), "finding": _bi(p["finding"], lang), "url": f"/{lang}/papers/{p['id']}/"} for p in rows]
+    return out, f"/{lang}/research/"
+
+
+def t_theses(f, a, lang):
+    rows = f["theses"]
+    y = _int(a.get("year"))
+    if y:
+        rows = [x for x in rows if x["finished"] == y or x["academicYear"] == y]
+    rows = [x for x in rows if _person(x["name"], a.get("member"))]
+    kw = _words(a.get("keyword"))
+    if kw:
+        rows = [x for x in rows if _has([x["title"], x["plain"], x["area"]], kw)]
+    out = [{"author": _bi(x["name"], lang), "title": _bi(x["title"], lang), "academic_year": x["academicYear"], "finished": x["finished"],
+            "area": _bi(x["area"], lang), "summary": _bi(x["plain"], lang), "url": f"/{lang}/members/{x['member']}/"} for x in rows]
+    return out, f"/{lang}/members/"
+
+
+def t_members(f, a, lang):
+    rows = f["members"]
+    c = _int(a.get("cohort"))
+    if c:
+        rows = [m for m in rows if m["cohort"] == c]
+    st = str(a.get("status") or "").lower()
+    if st in ("graduated", "enrolled"):
+        rows = [m for m in rows if m["status"] == st]
+    rows = [m for m in rows if _person(m["name"], a.get("name"))]
+    kw = _words(a.get("keyword"))
+    if kw:
+        rows = [m for m in rows if _has([m["headline"], m["education"], m["experience"], m["awards"], m["research"], m["projects"]], kw)]
+    L = lambda xs: [{k: _bi(v, lang) for k, v in x.items()} if isinstance(x, dict) else _bi(x, lang) for x in (xs or [])]
+    out = [{"name": _bi(m["name"], lang), "cohort": m["cohort"], "status": m["status"], "founder": m["founder"], "headline": _bi(m["headline"], lang),
+            "education": L(m["education"]), "experience": L(m["experience"]), "awards": L(m["awards"]),
+            "page_filled": m["filled"], "url": f"/{lang}/members/{m['id']}/"} for m in rows]
+    return out, f"/{lang}/members/"
+
+
+def t_history(f, a, lang):
+    rows = f["events"]
+    y = _int(a.get("year"))
+    if y:
+        rows = [e for e in rows if e["date"][:4] == str(y)]
+    k = str(a.get("kind") or "").lower()
+    if k in ("milestone", "paper", "grant", "thesis", "award"):
+        rows = [e for e in rows if e["kind"] == k]
+    who = (a.get("person") or "").strip().lower()
+    if who:
+        rows = [e for e in rows if any(who in (n.get("zh", "") + " " + n.get("en", "")).lower() for n in e["who"])]
+    kw = _words(a.get("keyword"))
+    if kw:
+        rows = [e for e in rows if _has([e["text"], e["who"]], kw)]
+    out = [{"date": e["date"], "kind": e["kind"], "what": _bi(e["text"], lang), "people": [_bi(n, lang) for n in e["who"]]} for e in rows]
+    return out, f"/{lang}/history/"
+
+
+def t_courses(f, a, lang):
+    rows = f["courses"]
+    kw = _words(a.get("keyword"))
+    if kw:
+        rows = [c for c in rows if _has([c.get("name"), c.get("note"), c.get("code")], kw)]
+    out = [{"code": c.get("code"), "level": c.get("level"), "name": _bi(c.get("name"), lang), "note": _bi(c.get("note"), lang)} for c in rows]
+    return out, f"/{lang}/advisor/"
+
+
+S = {"type": "string"}
+I = {"type": "integer"}
+TOOLS = {
+    "search_papers": (t_papers, "The lab's papers (journal and working papers): title, year, status, journal, authors, research area, summary, finding. Every argument is an optional filter; leave out what the question does not name.",
+                      {"year": I, "kind": {"type": "string", "enum": ["journal", "working"]}, "venue": S, "author": {"type": "string", "description": "co-author name in English, e.g. Mi-Hsiu Chiang"}, "area": S, "keyword": S}),
+    "search_theses": (t_theses, "Master's theses written in the lab: author, title, academic year, the calendar year it was finished, area, summary.",
+                      {"year": {"type": "integer", "description": "calendar year finished (e.g. 2025) or ROC academic year (e.g. 113)"}, "member": S, "keyword": S}),
+    "search_members": (t_members, "Lab members: name, cohort, enrolled or graduated, founder, headline (current job), education, experience (internships, jobs), awards.",
+                       {"cohort": I, "status": {"type": "string", "enum": ["enrolled", "graduated"]}, "name": S, "keyword": S}),
+    "search_history": (t_history, "The lab's timeline: milestones, papers, grants, theses and awards by date, with the people involved.",
+                       {"year": I, "kind": {"type": "string", "enum": ["milestone", "paper", "grant", "thesis", "award"]}, "person": S, "keyword": S}),
+    "search_courses": (t_courses, "Courses Prof. Hsin-Yu Chiu teaches: code, level (ug = undergraduate, grad), name, note (who takes it, required or elective).",
+                       {"keyword": S}),
+}
+TOOL_SPEC = [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, (_, d, p) in TOOLS.items()]
+TOOL_HINT = {
+    "zh-tw": "\n\n你可以呼叫查詢工具（論文、碩士論文、成員、沿革、課程）。問題要的是清單、數量，或帶有年份、期刊、人名、屆別、主題等條件時，先呼叫工具再回答，照工具結果回答，不要漏也不要多；工具結果和網站資料一樣有編號，照編號標出處。工具結果空的就說網站上沒有符合的。",
+    "en": "\n\nYou can call query tools (papers, theses, members, history, courses). When the question asks for a list or a count, or names a year, journal, person, cohort or topic, call a tool first and answer from its rows, leaving none out and adding none; tool results are numbered like the passages, cite them the same way. If a tool returns no rows, say the site lists none that fit.",
+}
+
+
+def chat(base, body):
+    req = urllib.request.Request(f"{base}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)["choices"][0]["message"]
+
+
 def answer(q, lang, hits):
     m = running_model()
     if not m:
@@ -53,25 +211,46 @@ def answer(q, lang, hits):
         return {"answer": "", "mode": "warming"}
     name, base = m
     ctx = "\n\n".join(f"[{i + 1}] {p['title']} › {p['section']}\n{p['text']}" for i, p in enumerate(hits)) or "（沒有找到相關資料）"
-    body = {
-        "model": name,
-        "messages": [
-            {"role": "system", "content": SYS[lang] + ("\n\n網站資料：\n" if lang == "zh-tw" else "\n\nSite passages:\n") + ctx},
-            {"role": "user", "content": q},
-        ],
-        "max_tokens": 900 if name.startswith("gpt-oss") else 700,
-        "temperature": 0.3,
-    }
-    req = urllib.request.Request(f"{base}/v1/chat/completions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    f = facts()
+    msgs = [
+        {"role": "system", "content": SYS[lang] + (TOOL_HINT[lang] if f else "") + ("\n\n網站資料：\n" if lang == "zh-tw" else "\n\nSite passages:\n") + ctx},
+        {"role": "user", "content": q},
+    ]
+    extra = []  # sources added by tool calls, numbered after the passages
+    base_body = {"model": name, "max_tokens": 900 if name.startswith("gpt-oss") else 700, "temperature": 0.3}
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            out = json.load(r)
-        text = (out["choices"][0]["message"].get("content") or "").strip()
+        for step in range(4):
+            body = dict(base_body, messages=msgs)
+            if f and step < 3:
+                body["tools"] = TOOL_SPEC
+            msg = chat(base, body)
+            calls = msg.get("tool_calls") or []
+            if not calls:
+                break
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
+            for c in calls[:3]:
+                fn = c.get("function", {})
+                tool = TOOLS.get(fn.get("name"))
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except Exception:
+                    args = {}
+                if tool and isinstance(args, dict):
+                    rows, url = tool[0](f, args, lang)
+                    n = len(hits) + len(extra) + 1
+                    title = {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員", "search_history": "沿革", "search_courses": "課程"}[fn["name"]] if lang == "zh-tw" else {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses"}[fn["name"]]
+                    extra.append({"title": title, "url": url, "text": json.dumps(rows, ensure_ascii=False)[:220]})
+                    content = f"[{n}] " + json.dumps({"count": len(rows), "rows": rows[:25]}, ensure_ascii=False)[:6000]
+                    print(f"tool {fn.get('name')} -> {len(rows)}", flush=True)  # no arguments in logs: they carry the question
+                else:
+                    content = "unknown tool"
+                msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": content})
+        text = (msg.get("content") or "").strip()
         text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip()
     except Exception as e:
         print(f"llm error: {e}", flush=True)
         return {"answer": "", "mode": "error"}
-    return {"answer": text, "mode": "llm" if text else "error", "model": name}
+    return {"answer": text, "mode": "llm" if text else "error", "model": name, "extra": extra}
 
 
 class H(BaseHTTPRequestHandler):
