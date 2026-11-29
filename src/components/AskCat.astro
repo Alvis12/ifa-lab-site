@@ -21,6 +21,11 @@ const T = {
   placeholder: zh ? '想問什麼？' : 'Your question',
   send: zh ? '送出' : 'Ask',
   thinking: zh ? 'K 喵想一下…' : 'K-meow is thinking…',
+  // owner, 11/29: the wait should look like K-meow at work. Lines shown in turn while the answer comes
+  steps: zh
+    ? ['翻論文中…', '把 K 線積木一塊塊疊起來…', '對照課程表…', '翻學長姐的論文…', '找出處，等一下附給你…', '用貓掌把重點圈起來…']
+    : ['Flipping through papers…', 'Stacking the K-line bricks…', 'Checking the course list…', 'Reading alumni theses…', 'Finding sources to show you…', 'Pawing at the key points…'],
+  slow: zh ? 'Spark 這會兒有點忙，K 喵換條路想，再幾秒…' : 'The Spark is busy right now; K-meow is taking another way. A few more seconds…',
   warming: zh ? 'K 喵的大腦正在 Spark 上開機（大約 1–3 分鐘）。先給你網站上最相關的幾段：' : 'K-meow’s brain is starting up on the Spark (about 1–3 minutes). Here are the most relevant parts of the site meanwhile:',
   search: zh ? '現在連不上 K 喵的大腦，先給你網站上最相關的幾段：' : 'K-meow’s brain is out of reach right now. Here are the most relevant parts of the site:',
   none: zh ? '網站上找不到相關的內容。可以寄信問邱老師：hychiu@ncu.edu.tw' : 'Nothing on the site matches that. You can email Prof. Chiu: hychiu@ncu.edu.tw',
@@ -162,14 +167,32 @@ const T = {
       send.disabled = true;
       dlg.querySelector('.chips')?.remove();
       log.append(el('p', 'q', q));
-      const wait = el('p', 'wait', T.thinking);
+      // K-meow stacking clay K-line bricks while reading. Screen readers hear "thinking" once; the turning lines are hidden from them
+      const wait = el('div', 'wait');
+      wait.innerHTML = `<svg class="kw" viewBox="0 0 132 64" width="132" height="64" aria-hidden="true">
+        <g class="bricks"><g class="b b1"><rect x="6" y="40" width="16" height="18" rx="4"/><rect x="12" y="34" width="4" height="30" rx="2"/></g>
+        <g class="b b2 dn"><rect x="28" y="30" width="16" height="22" rx="4"/><rect x="34" y="24" width="4" height="34" rx="2"/></g>
+        <g class="b b3"><rect x="50" y="18" width="16" height="26" rx="4"/><rect x="56" y="12" width="4" height="36" rx="2"/></g></g>
+        <g class="cat"><path d="M84 30l-1-14 9 7M118 30l1-14-9 7" fill="#3a4252"/><ellipse cx="101" cy="38" rx="18" ry="15" fill="#3a4252"/>
+        <g class="eyes"><circle cx="94" cy="36" r="2.6" fill="#fff"/><circle cx="108" cy="36" r="2.6" fill="#fff"/></g>
+        <ellipse cx="89" cy="43" rx="3" ry="1.7" fill="#f2a3b3"/><ellipse cx="113" cy="43" rx="3" ry="1.7" fill="#f2a3b3"/>
+        <ellipse class="paw" cx="84" cy="50" rx="6" ry="4.5" fill="#3a4252"/></g></svg>
+        <p><span class="visually-hidden">${T.thinking}</span><span class="step" aria-hidden="true">${T.thinking}</span></p>`;
       log.append(wait);
+      const stepEl = wait.querySelector<HTMLElement>('.step')!;
+      const steps: string[] = draw(T.steps, [], T.steps.length);
+      let k = 0;
+      const turn = window.setInterval(() => {
+        stepEl.classList.remove('in'); void stepEl.offsetWidth; stepEl.classList.add('in');
+        stepEl.textContent = ++k >= 4 && k % 2 === 0 ? T.slow : steps[k % steps.length];
+      }, 2400);
+      const stop = () => window.clearInterval(turn);
       input.value = '';
       wait.scrollIntoView({ block: 'end' });
       try {
         const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, lang, page: location.pathname }) });
         const d = await r.json().catch(() => ({}));
-        wait.remove();
+        stop(); wait.remove();
         const src: Src[] = d.sources ?? [];
         if (r.status === 429) log.append(el('p', 'a', T.limited));
         else if (!r.ok) log.append(el('p', 'a', T.error));
@@ -192,7 +215,7 @@ const T = {
         else if (!src.length) log.append(el('p', 'a', T.none));
         else { log.append(el('p', 'a', d.mode === 'warming' ? T.warming : T.search)); log.append(sourcesNode(src.slice(0, 3), true)); }
       } catch {
-        wait.remove();
+        stop(); wait.remove();
         log.append(el('p', 'a', T.error));
       }
       busy = false;
@@ -221,6 +244,26 @@ const T = {
   .ask :global(.q) { justify-self: end; max-width: 85%; padding: 10px 14px; border-radius: var(--r-md) var(--r-md) 4px var(--r-md); background: var(--accent); color: var(--accent-ink); font-size: 16px; line-height: 1.6; }
   .ask :global(.a), .ask :global(.wait) { max-width: 95%; font-size: 16px; line-height: 1.75; display: grid; gap: var(--space-2); }
   .ask :global(.wait) { color: var(--ink-2); }
+  .ask :global(.wait) { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-3); }
+  .ask :global(.kw) { display: block; overflow: visible; }
+  .ask :global(.kw .b) { fill: var(--clay-up); }
+  .ask :global(.kw .b.dn) { fill: var(--clay-down); }
+  .ask :global(.step) { display: inline-block; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* bricks drop in one by one and settle, the cat reads left to right and taps a paw: a loop only while waiting */
+    .ask :global(.kw .b) { animation: kw-drop 2.4s var(--ease-out) infinite both; transform-box: fill-box; transform-origin: 50% 100%; }
+    .ask :global(.kw .b2) { animation-delay: 0.25s; }
+    .ask :global(.kw .b3) { animation-delay: 0.5s; }
+    @keyframes kw-drop { 0% { translate: 0 -14px; opacity: 0; } 14% { translate: 0 0; opacity: 1; scale: 1.06 0.92; } 22% { scale: 1; } 82% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+    .ask :global(.kw .eyes) { animation: kw-read 2.4s var(--ease-in-out, ease-in-out) infinite; }
+    @keyframes kw-read { 0%, 100% { translate: -3px 0; } 45%, 55% { translate: 3px 1px; } }
+    .ask :global(.kw .paw) { animation: kw-tap 0.8s var(--ease-out) infinite; transform-box: fill-box; transform-origin: 100% 0; }
+    @keyframes kw-tap { 0%, 100% { translate: 0 0; } 40% { translate: -2px -5px; } }
+    .ask :global(.kw .cat) { animation: kw-bob 2.4s ease-in-out infinite; }
+    @keyframes kw-bob { 50% { translate: 0 -1.5px; } }
+    .ask :global(.step.in) { animation: kw-line 280ms var(--ease-out); }
+    @keyframes kw-line { from { opacity: 0; translate: 0 6px; } }
+  }
   .ask :global(.nw) { white-space: nowrap; }
   .ask :global(.cite) { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin: 0 2px; padding: 0 5px; border-radius: var(--r-full); background: var(--surface-2); font: 600 12px/1 var(--f-mono); text-decoration: none; vertical-align: 2px; }
   .ask :global(.src) { padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; }
