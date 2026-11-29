@@ -60,7 +60,7 @@ export const advisor = {
     { level: 'ug', code: 'IM2038', name: { zh: 'Python', en: 'Python' }, note: { zh: '資管系大二選修，英語授課', en: 'Information Management, year 2, elective, taught in English' } },
     { level: 'ug', code: 'FM3035', name: { zh: '財務資訊管理', en: 'Financial Information Management' }, note: { zh: '財金系大三必修', en: 'Finance, year 3, required' } },
     { level: 'grad', code: 'IM6069', name: { zh: '財務管理', en: 'Financial Management' }, note: { zh: '資管所碩博班選修', en: 'Information Management graduate program, elective' } },
-    { level: 'grad', code: 'MB5015', name: { zh: '商業研究方法', en: 'Business Research Methods' }, note: { zh: '國際經營管理碩士學位學程必修，英語授課，與鄭明松老師合開', en: 'IMBA program, required, taught in English, co-taught' } },
+    { level: 'grad', code: 'MB5015', name: { zh: '商業研究方法', en: 'Business Research Methods' }, note: { zh: '國際經營管理碩士學位學程必修，英語授課，與鄭明松老師合開', en: 'IMBA program, required, taught in English, co-taught with Prof. Ming-Sung Cheng' } },
     { level: 'grad', code: 'IMA010', name: { zh: '電子商務財務管理', en: 'Financial Management in E-Commerce' }, note: { zh: '資管在職專班必修', en: 'Executive master’s program, required' } },
   ] satisfies { level: 'ug' | 'grad'; code: string; name: Bi; note: Bi }[],
   // NCU Scholars (scholars.ncu.edu.tw) stopped resolving in 2026-11; the department's faculty page is the official profile
