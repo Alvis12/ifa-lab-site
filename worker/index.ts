@@ -7,6 +7,7 @@
 import { SYS } from './prompt';
 import pubs from '../src/data/publications.json';
 import theses from '../src/data/theses.json';
+import grants from '../src/data/grants.json';
 
 interface Passage { id: number; lang: 'zh-tw' | 'en'; url: string; title: string; section: string; text: string }
 interface Env {
@@ -96,7 +97,7 @@ function searchOne(ix: Index, q: string, lang: string, k = 5): Passage[] {
   if (/申請|報名|考進|進實驗室|進 ?lab/.test(qn)) qn += ' 加入 寄信';
   // what happened in a given year: the history page has a section per year (2025: 2 awards 1 grant 2 theses)
   const yr = qn.match(/\b(20[12]\d)\b|(20[12]\d)\s*年/);
-  if (yr && /publish|paper|did|do |happen|做了|做過|發表|成果|有什麼|哪些/.test(qn)) qn += ` ${yr[1] ?? yr[2]} history 沿革`;
+  if (yr && /publish|paper|did|do |happen|做了|做過|發表|成果|有什麼|哪些/.test(qn) && !/工作論文|期刊|計畫|碩士論文|working paper|journal|grant|nstc|thes[ie]s/.test(qn)) qn += ` ${yr[1] ?? yr[2]} history 沿革`;
   // what other members / alumni work on: the join page lists every thesis under 學長姐做過的題目
   if (/其他成員|學長姐|學長|學姐|大家|成員們|其他人/.test(qn) && /研究|題目|做什麼|做哪|碩士論文|論文/.test(qn)) qn += ' 學長姐做過的題目 學長姐 題目';
   // 財務 and 金融 are used for the same thing (the FAQ says 對金融有興趣很好，沒有也沒關係)
@@ -292,10 +293,30 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   // "how many / which master's theses?": the thesis list itself. From the Chinese home page, which shows only the count,
   // the model listed five titles, two of them invented (R78)
+  // "how many NSTC grants started in 2024 or later?": counted here from the grant list; the model kept dropping one (R82, R83)
+  const gStart = q.match(/(20[12]\d)\s*年?\s*(以後|之後|以來|起|以前|之前|or later|onwards?|or after|or earlier|or before)|\b(since|after|before)\s+(20[12]\d)/i);
+  if (!deictic && gStart && /國科會|計畫|\b(nstc|grants?|projects?)\b/i.test(q) && !/論文|paper|thes[ie]s/i.test(q)) {
+    const y = +(gStart[1] ?? gStart[4]);
+    const word = (gStart[2] ?? gStart[3] ?? '').toLowerCase();
+    const before = /以前|之前|earlier|before/.test(word);
+    const strict = word === 'after' || word === 'before';
+    type G = { id: string; title: { zh: string; en: string }; period: string };
+    const start = (g: G) => +g.period.slice(0, 4);
+    const gs = (grants as G[]).filter((g) => (before ? (strict ? start(g) < y : start(g) <= y) : strict ? start(g) > y : start(g) >= y)).sort((a, b) => start(a) - start(b));
+    const url = `/${lang}/research/`;
+    const sources = gs.map((g) => ({ title: g.title[lang === 'en' ? 'en' : 'zh'], url, text: g.period }));
+    const cond = lang === 'en' ? `${before ? 'started in' : 'started in'} ${y}${before ? (strict ? ' — before it' : ' or earlier') : strict ? ' — after it' : ' or later'}` : `${y} 年${before ? (strict ? '之前' : '以前（含）') : strict ? '之後' : '以後（含）'}開始`;
+    const answer = !gs.length
+      ? (lang === 'en' ? `None of the NSTC grants on the site ${cond.replace(' — ', ', ')}.` : `網站上沒有 ${cond}的國科會計畫。`)
+      : lang === 'en'
+        ? `${gs.length} NSTC ${gs.length === 1 ? 'grant' : 'grants'} ${strict ? `started ${word} ${y}` : `started in ${y} ${before ? 'or earlier' : 'or later'}`}: ${gs.map((g, i) => `"${g.title.en}" (${g.period}) [${i + 1}]`).join('; ')}.`
+        : `${cond}的國科會計畫有 ${gs.length} 件：${gs.map((g, i) => `〈${g.title.zh}〉（${g.period}）[${i + 1}]`).join('；')}。`;
+    return json({ answer, mode: 'page', sources });
+  }
   const onMember = /^\/(zh-tw|en)\/members\/[a-z0-9-]+\/$/.test(at);
   const thesisQ = /碩士論文|碩論|\b(theses|thesis)\b/i.test(q) || (/畢業生|學長姐|\b(graduates?|alumni)\b/i.test(q) && /論文|\b(thesis|theses|papers?)\b/i.test(q));
   if (!deictic && !onMember && thesisQ && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
-    type T = { member: string; academicYear: number; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
+    type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
     let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
     // R79: "finished in 2026?" listed all five. A thesis of academic year N is finished in the summer of N + 1912;
     // "113 學年度" is taken as it is
@@ -310,6 +331,13 @@ async function ask(req: Request, env: Env): Promise<Response> {
       const words = keys.length ? keys : [topic.trim().toLowerCase()];
       ts = ts.filter((x) => { const h = `${x.title.zh} ${x.title.en} ${x.plain?.zh ?? ''} ${x.plain?.en ?? ''}`.toLowerCase(); return words.some((w) => h.includes(w)); });
     }
+    // "theses in the AI area" / 「應用與視覺化領域的碩士論文」: the six areas by the names the site uses (R83 listed all five)
+    const areaRe: [string, RegExp][] = [
+      ['ai', /AI 與機器學習|AI\s*(?:and|&)\s*Machine Learning|機器學習領域|\bAI area\b/i], ['apps', /應用與視覺化|視覺化|Applications? and Visuali[sz]ation|\bvisuali[sz]ation\b/i],
+      ['forecast', /財務預測|Financial Forecasting|\bforecasting\b/i], ['pricing', /資產定價|Asset Pricing/i], ['behavioral', /行為財務|Behaviou?ral Finance/i], ['empirical', /實證財務|Empirical Finance/i],
+    ];
+    const ak = areaRe.find(([, re]) => re.test(q))?.[0];
+    if (ak) ts = ts.filter((x) => x.area === ak);
     if (!ts.length) return json({ answer: lang === 'en' ? 'None of the master’s theses on the site fits that.' : '網站上的碩士論文沒有符合這個條件的。', mode: 'page', sources: [] });
 
     const who = (id: string) => ix.ps.find((p) => p.lang === lang && p.url === `/${lang}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0] ?? id;
