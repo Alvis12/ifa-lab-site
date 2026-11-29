@@ -279,6 +279,69 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         }
       })();
     </script>}
+    {/* Section headings rise line by line out of a mask when they first scroll into view (global.css, `rv-`).
+         Lines are the ones the browser already broke (between words / at <wbr>), never single characters. Headings stay
+         visible unless this script runs to the end: it hides them only by adding `reveal` to <html> as its last step.
+         The split into line masks exists only while the heading plays; the original nodes are put back afterwards. */}
+    <script is:inline>
+      (() => {
+        const d = document.documentElement;
+        if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const hs = [...document.querySelectorAll('main h2')].filter((h) => !h.closest('[data-custom], dialog, [data-vt-dest]') && !h.hasAttribute('data-vt-dest'));
+        if (!hs.length) return;
+        const split = (h) => {
+          // line starts, found from where each character's box sits
+          const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), r = document.createRange(), cuts = [];
+          let t, bottom = null;
+          while ((t = w.nextNode())) for (let i = 0; i < t.data.length; i++) {
+            if (/\s/.test(t.data[i])) continue;
+            r.setStart(t, i); r.setEnd(t, i + 1);
+            const b = r.getClientRects()[0];
+            if (!b || !b.height) continue;
+            // a new line starts below everything on the current one (a smaller count beside the title stays on its line)
+            if (bottom !== null && b.top + b.height / 2 > bottom) { cuts.push([t, i]); bottom = b.bottom; }
+            else bottom = Math.max(bottom ?? b.bottom, b.bottom);
+          }
+          const lines = [];
+          let s = [h, 0];
+          for (const c of [...cuts, [h, h.childNodes.length]]) { r.setStart(...s); r.setEnd(...c); lines.push(r.cloneContents()); s = c; }
+          const keep = document.createDocumentFragment();
+          keep.append(...h.childNodes);
+          lines.forEach((f, i) => {
+            const o = document.createElement('span'), n = document.createElement('span');
+            o.className = 'rv-l'; n.className = 'rv-i'; n.style.setProperty('--i', i);
+            n.append(f); o.append(n); h.append(o);
+          });
+          return { keep, n: lines.length };
+        };
+        const play = (h) => {
+          // a heading laid out as flex/grid (a count beside the title) moves as one piece: splitting would break its layout
+          const whole = getComputedStyle(h).display !== 'block';
+          let done = null;
+          try { if (!whole) done = split(h); } catch { done = null; }
+          h.dataset.rv = done ? 'lines' : 'whole';
+          const end = () => {
+            if (done) { h.replaceChildren(done.keep); done = null; }
+            h.dataset.rv = 'done';
+          };
+          setTimeout(end, 640 + 60 * ((done?.n ?? 1) - 1) + 80);
+        };
+        const go = () => {
+          const io = new IntersectionObserver((es) => es.forEach((e) => {
+            if (!e.isIntersecting) return;
+            io.unobserve(e.target);
+            play(e.target);
+          }), { rootMargin: '0px 0px -8% 0px' });
+          const start = () => hs.forEach((h) => io.observe(h));
+          // line breaks are measured after the display face has loaded
+          (document.fonts?.ready ?? Promise.resolve()).then(start, start);
+        };
+        hs.forEach((h) => { h.dataset.rv = 'wait'; });
+        // a prerendered page (speculation rules) plays its headings when it is actually shown
+        if (document.prerendering) document.addEventListener('prerenderingchange', go, { once: true }); else go();
+        d.classList.add('reveal');
+      })();
+    </script>
   </body>
 </html>
 
