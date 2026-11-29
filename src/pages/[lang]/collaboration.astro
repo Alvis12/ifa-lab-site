@@ -40,9 +40,11 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
     <p class="cta"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(zh ? '和 IFA Lab 合作' : 'Collaboration with IFA Lab')}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a> <a class="btn secondary" href={href(lang, 'research')}>{zh ? '先看研究成果' : 'See our research first'}</a></p>
 
     <section class="case" aria-labelledby="case-h">
-      <p class="eyebrow">{zh ? '做過的產學合作 · 已結案' : 'Past industry project · completed'}</p>
-      <div class="cat-head">
+      <div class="cat-head top">
+        <div>
+        <p class="eyebrow">{zh ? '做過的產學合作 · 已結案' : 'Past industry project · completed'}</p>
       <h2 id="case-h">{zh ? '兆豐金控、兆豐銀行：隨機優勢的可預測性' : 'Mega Financial Holding and Mega Bank: predicting stochastic dominance'}</h2>
+        </div>
         <LabCat lang={lang} size={56} bubble="left" lines={[{ zh: '跟業界一起做，研究才接得上真實資料。', en: 'Working with industry keeps our research on real data.' }, { zh: '想合作？寄信給邱老師就好。', en: 'Want to work with us? Just email Prof. Chiu.' }]} />
       </div>
       <p>{zh
@@ -97,4 +99,7 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
   /* R101: the page's own K-meow sits at the end of this heading */
   .cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
   .cat-head > :first-child { flex: 1; min-width: 0; }
+  .cat-head.top { align-items: flex-start; }
+  .cat-head.top > div { display: grid; gap: var(--space-3); }
+  .cat-head.top > :global(.labcat) { margin-top: calc(-1 * var(--space-2)); }
 </style>

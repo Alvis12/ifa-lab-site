@@ -762,7 +762,9 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const first = await Promise.race([spark, new Promise<typeof SLOW>((res) => setTimeout(() => res(SLOW), 4000))]);
   if (first instanceof Response) return first;
   if (first === SLOW) {
-    const either = await Promise.any([spark, cloud()].map((x) => x.then((r) => r ?? Promise.reject(new Error('none'))))).catch(() => null);
+    // R102: one answer took 33 s on the cloud side. Wait at most 10 s more (14 s in all), then send the passages
+    const cap = new Promise<null>((res) => setTimeout(() => res(null), 10000));
+    const either = await Promise.race([Promise.any([spark, cloud()].map((x) => x.then((r) => r ?? Promise.reject(new Error('none'))))).catch(() => null), cap]);
     if (either) return either;
   } else {
     const c = await cloud();

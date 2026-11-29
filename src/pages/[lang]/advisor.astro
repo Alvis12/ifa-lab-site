@@ -97,6 +97,8 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
             Collapsed only once the script below has run, so without it every course shows */}
         <button type="button" class="btn secondary more" aria-expanded="false" aria-controls="course-list" data-more={zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`} data-less={zh ? '收起' : 'Show fewer'}>{zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`}</button>
         <script is:inline>(()=>{const b=document.currentScript.previousElementSibling,s=b.closest('.course-sec');s.classList.add('folds');b.addEventListener('click',()=>{const o=s.classList.toggle('open');b.setAttribute('aria-expanded',String(o));b.textContent=o?b.dataset.less:b.dataset.more;});})()</script>
+        {/* R102: the courses column ends on a button like the papers column, instead of spreading its last card's courses apart */}
+        <p class="road"><a class="btn secondary all" href={href(lang, 'join') + '#road-h'}>{zh ? '碩士班兩年怎麼修課 →' : 'The master’s two years, course by course →'}</a></p>
       </section>
     </div>
     <section class="band">
@@ -251,7 +253,8 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   .medal { height: 100%; box-sizing: border-box; flex-direction: column; justify-content: center; text-align: center; gap: var(--space-4); padding: var(--space-6) var(--space-5); }
   @media (max-width: 767px) { .medal { flex-direction: row; text-align: start; } }
   /* R96: courses sit in the same white clay cards as the papers; the last card grows so both columns end together */
-  .course-sec { grid-template-rows: auto auto auto 1fr; }
+  .course-sec { grid-template-rows: auto auto auto auto 1fr; }
+  .course-sec .road { align-self: end; margin: 0; }
   .course-sec .courses { margin-top: 0; padding: var(--space-4) var(--space-5); border-radius: var(--r-md); background: var(--surface); box-shadow: 4px 6px 12px var(--lo); align-content: start; }
   .course-sec .courses h3 { margin-top: 0; }
   /* R96: the medal: a thick clay coin with the award year embossed, hanging from a two-colour ribbon */
@@ -331,6 +334,5 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   .venue em { text-wrap: balance; }
   /* R101: same font and height as the papers link button next to it (font: inherit had made it 47px) */
   /* the last course card takes the column's slack by spacing its courses, not by an empty bottom */
-  .course-sec .courses:last-of-type { grid-template-rows: auto 1fr; }
-  .course-sec .courses:last-of-type .course-list { align-content: space-around; }
+  @media (width < 768px) { .road { display: none; } }
 </style>
