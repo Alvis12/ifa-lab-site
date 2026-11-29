@@ -7,6 +7,7 @@
     idle → looks at the page; bottom → sleeps. Click → meow, and back to the top. Steps away while the page's own
     K 喵 is on screen (it is the same cat); the candle stays. */
 import type { Locale } from '@/i18n/ui';
+import { linesFor, pageKey } from '@/data/kmeow';
 interface Props { lang: Locale }
 const zh = Astro.props.lang === 'zh-tw';
 const text = zh
@@ -17,7 +18,7 @@ const text = zh
   {/* the page's scrollbar: a candle wick (track) with a clay candle body (thumb) */}
   <div class="rail" aria-hidden="true"><span class="wick"></span><span class="ticks"></span><span class="thumb"></span></div>
   <div class="rider">
-    <button type="button" class="cat" aria-label={text.label} data-top={text.top} data-lines={JSON.stringify(text.lines)}>
+    <button type="button" class="cat" aria-label={text.label} data-top={text.top} data-lines={JSON.stringify([...new Set([...text.lines, ...linesFor(pageKey(Astro.url.pathname), Astro.props.lang)])])} data-keep={text.lines.length}>
       <svg viewBox="0 0 64 84" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="sc-fur" cx="40%" cy="30%" r="75%">
@@ -61,6 +62,7 @@ const text = zh
 
 <script>
   import { meow } from '@/lib/sfx';
+  import { bag } from '@/lib/bag';
   const root = document.querySelector<HTMLElement>('.scrollcat');
   const doc = document.documentElement;
   // Base.astro adds `cat-scroll` (and hides the native scrollbar) only where this should run
@@ -71,8 +73,9 @@ const text = zh
     const btn = root.querySelector<HTMLButtonElement>('.cat')!;
     const bubble = root.querySelector<HTMLElement>('.bubble')!;
     const lines: string[] = JSON.parse(btn.dataset.lines ?? '[]');
+    const nextLine = bag(lines, Number(btn.dataset.keep ?? 0));
     const TOP = 72, BOTTOM = 10; // the track runs from under the header to near the window edge
-    let y = -1, raf = 0, idle = 0, said = 0, talk = 0, still = 0, rest = 0;
+    let y = -1, raf = 0, idle = 0, talk = 0, still = 0, rest = 0;
     const range = () => doc.scrollHeight - innerHeight;
     const progress = () => (range() > 0 ? Math.min(1, Math.max(0, scrollY / range())) : 0);
     const trackH = () => innerHeight - TOP - BOTTOM;
@@ -197,7 +200,7 @@ const text = zh
       if (moved) { e.preventDefault(); moved = false; return; } // that was a drag, not a click
       meow();
       const goUp = progress() > 0.25;
-      bubble.textContent = goUp ? btn.dataset.top ?? '' : lines[said++ % lines.length];
+      bubble.textContent = goUp ? btn.dataset.top ?? '' : (nextLine() ?? '');
       root.classList.add('talking');
       clearTimeout(talk);
       talk = window.setTimeout(() => { root.classList.remove('talking'); talk = window.setTimeout(() => (bubble.textContent = ''), 300); }, 2600);

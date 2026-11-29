@@ -1,7 +1,8 @@
 ---
 // On a computer a mailto: link often does nothing (no mail app is set up), so on fine-pointer devices any
 // mailto: link opens this small menu instead: write in Gmail, write in Outlook, use the mail app, or copy the address.
-// Phones keep the plain mailto:, which opens the Gmail / Mail app directly.
+// Phones keep the plain mailto:, which opens the Gmail / Mail app directly. Subject and body both carry over
+// (11/29: the Gmail link dropped the body, so the drafted letter never arrived).
 import type { Locale } from '@/i18n/ui';
 const { lang } = Astro.props as { lang: Locale };
 const zh = lang === 'zh-tw';
@@ -27,10 +28,10 @@ const zh = lang === 'zh-tw';
       if (!a || pick.contains(a) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       const url = new URL(a.href);
-      const to = decodeURIComponent(url.pathname), su = url.searchParams.get('subject') ?? '';
+      const to = decodeURIComponent(url.pathname), su = url.searchParams.get('subject') ?? '', body = url.searchParams.get('body') ?? '';
       addr.textContent = to;
-      (via('gmail') as HTMLAnchorElement).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}${su ? `&su=${encodeURIComponent(su)}` : ''}`;
-      (via('outlook') as HTMLAnchorElement).href = `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}${su ? `&subject=${encodeURIComponent(su)}` : ''}`;
+      (via('gmail') as HTMLAnchorElement).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}${su ? `&su=${encodeURIComponent(su)}` : ''}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
+      (via('outlook') as HTMLAnchorElement).href = `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(to)}${su ? `&subject=${encodeURIComponent(su)}` : ''}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
       (via('app') as HTMLAnchorElement).href = a.href;
       copy.dataset.addr = to; copy.textContent = copyLabel;
       opener = a;

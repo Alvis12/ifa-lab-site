@@ -4,9 +4,14 @@
 // When the Spark is warming up or unreachable, the sheet shows the matching passages instead.
 // Opened by any element with [data-ask-open] (the header button, the join page). Native <dialog>: Esc and focus are handled.
 import { type Locale } from '@/i18n/ui';
+import { asksFor, pageKey } from '@/data/kmeow';
 // `extra`: questions about the page the visitor is on (this paper, this member), offered before the general ones
 const { lang, extra = [] } = Astro.props as { lang: Locale; extra?: { label: string; q: string }[] };
 const zh = lang === 'zh-tw';
+// owner, 11/29: each page offers its own questions, drawn afresh every time the sheet opens (src/data/kmeow.ts)
+const pool = asksFor(pageKey(Astro.url.pathname), lang);
+const pageQs = [...extra.map((x) => ({ label: x.label, q: x.q })), ...pool.page.map((x) => ({ label: x, q: x }))];
+const generalQs = pool.general.map((x) => ({ label: x, q: x }));
 const T = {
   title: zh ? '問 K 喵' : 'Ask K-meow',
   close: zh ? '關閉' : 'Close',
@@ -33,7 +38,7 @@ const T = {
   </div>
   <div class="log" aria-live="polite" data-log>
     <p class="intro">{T.intro}</p>
-    <ul class="chips">{[...extra.slice(0, 3), ...T.chips.map((c) => ({ label: c, q: c }))].slice(0, 4).map((c) => <li><button type="button" class="chip" data-q={c.q}>{c.label}</button></li>)}</ul>
+    <ul class="chips" data-page={JSON.stringify(pageQs)} data-general={JSON.stringify(generalQs)}>{[...pageQs.slice(0, 3), ...generalQs].slice(0, 4).map((c) => <li><button type="button" class="chip" data-q={c.q}>{c.label}</button></li>)}</ul>
   </div>
   <form class="ask-form" data-form>
     <label class="visually-hidden" for="ask-q">{T.placeholder}</label>
@@ -45,6 +50,7 @@ const T = {
 
 <script>
   import { wordPieces } from '@/lib/glue';
+  import { draw } from '@/lib/bag';
   const dlg = document.getElementById('ask-cat') as HTMLDialogElement | null;
   if (dlg) {
     const T = JSON.parse(dlg.dataset.t ?? '{}');
@@ -53,12 +59,22 @@ const T = {
     const form = dlg.querySelector<HTMLFormElement>('[data-form]')!;
     const input = form.querySelector<HTMLInputElement>('input')!;
     let opener: HTMLElement | null = null, busy = false;
+    // four suggestions, drawn again on every open: up to three about this page, the rest general
+    const redraw = () => {
+      const ul = dlg.querySelector<HTMLElement>('.chips');
+      if (!ul) return;
+      type C = { label: string; q: string };
+      const pageQs: C[] = JSON.parse(ul.dataset.page ?? '[]'), gen: C[] = JSON.parse(ul.dataset.general ?? '[]');
+      const picked = [...draw(pageQs, [], Math.min(3, pageQs.length)), ...draw(gen, [], 4)].slice(0, 4);
+      ul.replaceChildren(...picked.map((c) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.q = c.q; b.textContent = c.label; li.append(b); return li; }));
+    };
 
     document.addEventListener('click', (e) => {
       const b = (e.target as Element).closest?.<HTMLElement>('[data-ask-open]');
       if (!b) return;
       e.preventDefault();
       opener = b;
+      redraw();
       dlg.showModal();
       input.focus();
     });

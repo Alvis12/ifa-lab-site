@@ -3,6 +3,7 @@
     It carries `view-transition-name: lab-cat`, so in browsers with cross-document view transitions it hops
     from its spot on one page to its spot on the next. Pure SVG + CSS, no three.js. */
 import type { Locale } from '@/i18n/ui';
+import { linesFor, pageKey } from '@/data/kmeow';
 
 type Line = { zh: string; en: string };
 interface Props {
@@ -16,11 +17,13 @@ interface Props {
 }
 const { lang, lines, pose = 'sit', size = 76, bubble = 'left' } = Astro.props;
 const zh = lang === 'zh-tw';
-const said = lines.map((l) => (zh ? l.zh : l.en));
+// the spot's own lines first, then the page's pool and the shared pool (src/data/kmeow.ts), shuffled in the browser
+const own = lines.map((l) => (zh ? l.zh : l.en));
+const said = [...new Set([...own, ...linesFor(pageKey(Astro.url.pathname), lang)])];
 const label = zh ? '實驗室的貓 K 喵，點一下聽牠說話' : 'K-meow, the lab cat. Click to hear what it says';
 ---
 <span class="labcat" data-pose={pose} data-bubble={bubble} style={`--s: ${size}px`}>
-  <button type="button" class="cat" aria-label={label} data-lines={JSON.stringify(said)}>
+  <button type="button" class="cat" aria-label={label} data-lines={JSON.stringify(said)} data-keep={own.length}>
     <svg viewBox="0 0 120 110" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="kmeow-fur" cx="38%" cy="30%" r="75%">
@@ -54,6 +57,7 @@ const label = zh ? '實驗室的貓 K 喵，點一下聽牠說話' : 'K-meow, th
 
 <script>
   import { meow } from '@/lib/sfx';
+  import { bag } from '@/lib/bag';
   // One listener set for every cat on the page (there is normally one).
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   for (const btn of document.querySelectorAll<HTMLButtonElement>('.labcat .cat')) {
@@ -61,13 +65,12 @@ const label = zh ? '實驗室的貓 K 喵，點一下聽牠說話' : 'K-meow, th
     const bubble = root.querySelector<HTMLElement>('.bubble')!;
     const prefer = root.dataset.bubble === 'right' ? 'right' : 'left';
     const lines: string[] = JSON.parse(btn.dataset.lines ?? '[]');
-    let i = 0;
+    const next = bag(lines, Number(btn.dataset.keep ?? 0));
     let timer = 0;
     btn.addEventListener('click', () => {
       meow();
       if (!lines.length) return;
-      bubble.textContent = lines[i % lines.length];
-      i++;
+      bubble.textContent = next() ?? '';
       // open on the preferred side; if that runs off screen, flip, then nudge whatever still sticks out
       root.dataset.bubble = prefer;
       bubble.style.removeProperty('--nudge');
