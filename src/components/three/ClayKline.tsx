@@ -125,7 +125,11 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       setStep(last); setCount(null); setIntro('done');
       if (played) dispatchEvent(new CustomEvent('kline:landed'));
     };
+    let runAt = 0;
     const onInput = (e: Event) => {
+      // R96: the swipe that brought the board into view is still scrolling when the opening starts (English started at
+      // ~500 ms, mid-gesture, and its tail ended the run at 31 ms): only a new press or key in the first 800 ms counts
+      if (runAt && e.type !== 'pointerdown' && e.type !== 'keydown' && performance.now() - runAt < 800) return;
       if (below && e.type !== 'pointerdown' && e.type !== 'keydown') {
         const r = el.getBoundingClientRect();
         if (r.bottom > innerHeight * 0.25 && r.top < innerHeight * 0.75) return;
@@ -142,6 +146,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       evs.forEach((e) => addEventListener(e, onInput, { capture: true, passive: true }));
       setIntro('run');
       const t0 = performance.now();
+      runAt = t0;
       let prev = t0, slow = 0, k = -2, n = -1;
       const tick = (now: number) => {
         // a machine that cannot keep up (two frames over 100 ms) gets the finished board instead of a stutter
