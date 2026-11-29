@@ -100,7 +100,7 @@ const cases = [
   { lang: 'en', q: "Which areas have no master's thesis yet?", want: ['('], deny: [' 2 1', ' 1 1'] },
   { lang: 'zh-tw', q: '所有作品裡 AI 佔幾成？', want: ['21.7%'], deny: [] },
   { lang: 'zh-tw', q: '工作論文佔幾 %？', want: ['33.3%'], deny: ['50%'] },
-  { lang: 'en', q: 'Which working paper grew out of a master's thesis?', want: ['SeqTAG'], deny: [] },
+  { lang: 'en', q: "Which working paper grew out of a master's thesis?", want: ['SeqTAG'], deny: [] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

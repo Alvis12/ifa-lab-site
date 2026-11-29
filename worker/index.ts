@@ -326,40 +326,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
     return json({ answer, mode: 'page', sources: [{ title: lang === 'en' ? 'Research' : '研究成果', url: `/${lang}/research/`, text: '' }] });
   }
   // "how long from founding to the first thesis?" is a question about dates, left to the model with the history rows
-  if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|\bhow long\b/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
-    type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
-    let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
-    // R79: "finished in 2026?" listed all five. A thesis of academic year N is finished in the summer of N + 1912;
-    // "113 學年度" is taken as it is
-    const yr = q.match(/\b(20[12]\d)\b/)?.[1], ay = q.match(/(1[01]\d)\s*學年/)?.[1];
-    if (ay) ts = ts.filter((x) => x.academicYear === +ay);
-    else if (yr) ts = ts.filter((x) => x.academicYear + 1912 === +yr || (/以來|之後|since|after/i.test(q) && x.academicYear + 1912 >= +yr));
-    // "whose thesis is about funds?": the topic after 跟/和/與 … 有關, or after about / related to / on
-    const topic = q.match(/[跟和與](.{1,10}?)(?:有關|相關)/)?.[1] ?? q.match(/關於(.{1,10}?)的/)?.[1] ?? q.match(/\b(?:about|related to|on|involve|involving|use|using)\s+([a-z][a-z -]{2,30})/i)?.[1];
-    if (topic) {
-      const syn: [RegExp, string][] = [[/基金|fund/i, '基金 fund'], [/股票|股市|stock/i, '股 stock'], [/推薦|recommend/i, '推薦 recommend'], [/圖|graph/i, '圖 graph'], [/機器學習|machine learning|\bml\b/i, '機器學習 machine learning']];
-      const keys = syn.filter(([re]) => re.test(topic)).flatMap(([, k]) => k.split(' '));
-      const words = keys.length ? keys : [topic.trim().toLowerCase()];
-      ts = ts.filter((x) => { const h = `${x.title.zh} ${x.title.en} ${x.plain?.zh ?? ''} ${x.plain?.en ?? ''}`.toLowerCase(); return words.some((w) => h.includes(w)); });
-    }
-    // "theses in the AI area" / 「應用與視覺化領域的碩士論文」: the six areas by the names the site uses (R83 listed all five)
-    const areaRe: [string, RegExp][] = [
-      ['ai', /AI 與機器學習|AI\s*(?:and|&)\s*Machine Learning|機器學習領域|\bAI area\b/i], ['apps', /應用與視覺化|視覺化|Applications? and Visuali[sz]ation|\bvisuali[sz]ation\b/i],
-      ['forecast', /財務預測|Financial Forecasting|\bforecasting\b/i], ['pricing', /資產定價|Asset Pricing/i], ['behavioral', /行為財務|Behaviou?ral Finance/i], ['empirical', /實證財務|Empirical Finance/i],
-    ];
-    const ak = areaRe.find(([, re]) => re.test(q))?.[0];
-    if (ak) ts = ts.filter((x) => x.area === ak);
-    if (!ts.length) return json({ answer: lang === 'en' ? 'None of the master’s theses on the site fits that.' : '網站上的碩士論文沒有符合這個條件的。', mode: 'page', sources: [] });
-
-    const who = (id: string) => ix.ps.find((p) => p.lang === lang && p.url === `/${lang}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0] ?? id;
-    const sources = ts.map((x) => ({ title: x.title[lang === 'en' ? 'en' : 'zh'], url: `/${lang}/members/${x.member}/`, text: `${who(x.member)} · ${x.academicYear}` }));
-    const answer = lang === 'en'
-      ? `${ts.length < (theses as unknown[]).length ? `${ts.length} master’s ${ts.length === 1 ? 'thesis fits' : 'theses fit'}` : `The site lists ${ts.length} master's theses`}: ${ts.map((x, i) => `${who(x.member)}, "${x.title.en}" (academic year ${x.academicYear}) [${i + 1}]`).join('; ')}.`
-      : `${ts.length < (theses as unknown[]).length ? `符合的碩士論文有 ${ts.length} 篇` : `網站列出 ${ts.length} 篇碩士論文`}：${ts.map((x, i) => `${who(x.member)}〈${x.title.zh}〉（${x.academicYear} 學年度）[${i + 1}]`).join('；')}。`;
-    return json({ answer, mode: 'page', sources });
-  }
-  // "papers with Mi-Hsiu Chiang?" / "co-authors with more than one paper?": counted from the author lists, the same
-  // count the collaboration page shows as ×5 (R79: "Yu-Chin Hsu" came back "not on the site", Chao-Jung Chen was added)
+  // shares and thesis→paper links come before the thesis list: their questions name theses too (R87)
   type P = { id: string; year: number; status?: string; title: string; venue?: string; kind: string; authors: string[] };
   const ap = pubs as P[];
   if (!deictic && /比例|百分比|佔|占|幾成|\b(share|percent(age)?|proportion|fraction)\b|%/i.test(q)) {
@@ -432,6 +399,40 @@ async function ask(req: Request, env: Env): Promise<Response> {
       return json({ answer, mode: 'page', sources });
     }
   }
+  if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|\bhow long\b/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
+    type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
+    let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
+    // R79: "finished in 2026?" listed all five. A thesis of academic year N is finished in the summer of N + 1912;
+    // "113 學年度" is taken as it is
+    const yr = q.match(/\b(20[12]\d)\b/)?.[1], ay = q.match(/(1[01]\d)\s*學年/)?.[1];
+    if (ay) ts = ts.filter((x) => x.academicYear === +ay);
+    else if (yr) ts = ts.filter((x) => x.academicYear + 1912 === +yr || (/以來|之後|since|after/i.test(q) && x.academicYear + 1912 >= +yr));
+    // "whose thesis is about funds?": the topic after 跟/和/與 … 有關, or after about / related to / on
+    const topic = q.match(/[跟和與](.{1,10}?)(?:有關|相關)/)?.[1] ?? q.match(/關於(.{1,10}?)的/)?.[1] ?? q.match(/\b(?:about|related to|on|involve|involving|use|using)\s+([a-z][a-z -]{2,30})/i)?.[1];
+    if (topic) {
+      const syn: [RegExp, string][] = [[/基金|fund/i, '基金 fund'], [/股票|股市|stock/i, '股 stock'], [/推薦|recommend/i, '推薦 recommend'], [/圖|graph/i, '圖 graph'], [/機器學習|machine learning|\bml\b/i, '機器學習 machine learning']];
+      const keys = syn.filter(([re]) => re.test(topic)).flatMap(([, k]) => k.split(' '));
+      const words = keys.length ? keys : [topic.trim().toLowerCase()];
+      ts = ts.filter((x) => { const h = `${x.title.zh} ${x.title.en} ${x.plain?.zh ?? ''} ${x.plain?.en ?? ''}`.toLowerCase(); return words.some((w) => h.includes(w)); });
+    }
+    // "theses in the AI area" / 「應用與視覺化領域的碩士論文」: the six areas by the names the site uses (R83 listed all five)
+    const areaRe: [string, RegExp][] = [
+      ['ai', /AI 與機器學習|AI\s*(?:and|&)\s*Machine Learning|機器學習領域|\bAI area\b/i], ['apps', /應用與視覺化|視覺化|Applications? and Visuali[sz]ation|\bvisuali[sz]ation\b/i],
+      ['forecast', /財務預測|Financial Forecasting|\bforecasting\b/i], ['pricing', /資產定價|Asset Pricing/i], ['behavioral', /行為財務|Behaviou?ral Finance/i], ['empirical', /實證財務|Empirical Finance/i],
+    ];
+    const ak = areaRe.find(([, re]) => re.test(q))?.[0];
+    if (ak) ts = ts.filter((x) => x.area === ak);
+    if (!ts.length) return json({ answer: lang === 'en' ? 'None of the master’s theses on the site fits that.' : '網站上的碩士論文沒有符合這個條件的。', mode: 'page', sources: [] });
+
+    const who = (id: string) => ix.ps.find((p) => p.lang === lang && p.url === `/${lang}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0] ?? id;
+    const sources = ts.map((x) => ({ title: x.title[lang === 'en' ? 'en' : 'zh'], url: `/${lang}/members/${x.member}/`, text: `${who(x.member)} · ${x.academicYear}` }));
+    const answer = lang === 'en'
+      ? `${ts.length < (theses as unknown[]).length ? `${ts.length} master’s ${ts.length === 1 ? 'thesis fits' : 'theses fit'}` : `The site lists ${ts.length} master's theses`}: ${ts.map((x, i) => `${who(x.member)}, "${x.title.en}" (academic year ${x.academicYear}) [${i + 1}]`).join('; ')}.`
+      : `${ts.length < (theses as unknown[]).length ? `符合的碩士論文有 ${ts.length} 篇` : `網站列出 ${ts.length} 篇碩士論文`}：${ts.map((x, i) => `${who(x.member)}〈${x.title.zh}〉（${x.academicYear} 學年度）[${i + 1}]`).join('；')}。`;
+    return json({ answer, mode: 'page', sources });
+  }
+  // "papers with Mi-Hsiu Chiang?" / "co-authors with more than one paper?": counted from the author lists, the same
+  // count the collaboration page shows as ×5 (R79: "Yu-Chin Hsu" came back "not on the site", Chao-Jung Chen was added)
   const coNames = !deictic ? [...new Set(ap.flatMap((p) => p.authors))].filter((a) => a !== 'Hsin-Yu Chiu' && q.toLowerCase().includes(a.toLowerCase())) : [];
   const coName = coNames.join(lang === 'en' ? ' and ' : ' 和 ');
   if (coNames.length && /合寫|合著|一起寫|共同|同時|幾篇|哪些|哪篇|哪幾|\b(co-?author\w*|with|wrote|written|papers?|how many|which|both|together)\b/i.test(q)) {
