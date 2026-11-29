@@ -91,6 +91,8 @@ const cases = [
   { lang: 'en', q: "Which master's theses are in the AI and Machine Learning area?", want: ['SHAP'], deny: ['sandbox', 'Visualization'] },
   { lang: 'en', q: 'List the working papers from 2025 or later.', want: ['SeqTAG'], deny: ['none', 'no working'] },
   { lang: 'en', q: 'How many NSTC grants started in 2024 or later?', want: ['four', '4'], deny: ['three'] },
+  { lang: 'zh-tw', q: '2026 年的工作論文有哪些？', want: ['SeqTAG', 'Aggregating'], deny: ['EUA'] },
+  { lang: 'zh-tw', q: '應用與視覺化領域的碩士論文有哪些？', want: ['推薦'], deny: ['SHAP'] },
   { lang: 'en', q: 'Which journals has Prof. Chiu published in more than once?', want: ['NTU Management Review'], deny: ['Finance Research Letters'] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];

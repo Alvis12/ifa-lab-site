@@ -272,7 +272,10 @@ TOOL_HINT = {
 
 PLAN = ("You choose database queries for questions about IFA Lab (a university research lab). Call the tools whose rows "
         "would answer the question; use only filters the question states (a year, a journal, a person's name exactly as written, "
-        "a cohort, a topic keyword). If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
+        "a cohort, a topic keyword). Papers of any kind (journal or working paper, 工作論文, 期刊論文), by year or otherwise, "
+        "come from search_papers with kind set when the question names it; search_history is only for milestones, awards and "
+        "what happened in a year in general. Grants come from search_grants, theses from search_theses. "
+        "If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
 TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課", "search_grants": "國科會計畫", "area_counts": "各領域篇數", "venue_counts": "各期刊篇數"},
           "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses", "search_grants": "Grants", "area_counts": "Works per area", "venue_counts": "Papers per journal"}}
 
