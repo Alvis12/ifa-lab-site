@@ -342,6 +342,9 @@ const description = zh
   .visual :global(.kline-hint[data-sr]) { clip-path: inset(50%); }
   /* timeline: a clay ticker in the empty top-left of the scene */
   .visual :global(.kline-time) {
+    /* R107: fades in with the canvas (the still picture has no card), never pops in; it mounts before the canvas has
+       drawn, so it waits for data-live */
+    transition: opacity var(--dur-slow) var(--ease-out);
     position: absolute; left: 2%; top: 4%; z-index: 2; display: grid; grid-template-columns: auto auto; grid-template-areas: 'play year' 'range range';
     align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--r-lg);
     background: var(--surface); box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
@@ -531,6 +534,7 @@ const description = zh
   /* R92: its own class (kline-hint is the 3D legend's, whose translateX pushed this one a second time) */
   .kline-nudge { position: absolute; left: 50%; bottom: 6%; z-index: 2; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: var(--r-full); background: var(--surface); color: var(--ink); font: 600 15px/1.3 var(--f-body); box-shadow: 0 6px 16px var(--lo), inset 0 0 0 1px var(--line); pointer-events: none; animation: hint-in 360ms var(--ease-out) both; transition: opacity 500ms var(--ease-out); white-space: nowrap; }
   .kline-nudge.gone { opacity: 0; }
+  .visual:not([data-live]) :global(.kline-time) { opacity: 0; pointer-events: none; }
   /* one line on phones too: the glue script's keep-all wrapping must not break it (R93) */
   .kline-nudge { width: max-content; max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; }
   @media (width < 560px) { .kline-nudge { bottom: 12%; font-size: 13px; padding: 6px 12px; } }

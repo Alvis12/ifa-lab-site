@@ -64,7 +64,7 @@
   --space-6: 32px; --space-7: 48px; --space-8: 64px; --space-9: 96px;
   --r-sm: 10px; --r-md: 18px; --r-lg: 28px; --r-full: 999px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --dur-press: 120ms; --dur-fast: 160ms; --dur-base: 220ms;
+  --dur-press: 120ms; --dur-fast: 160ms; --dur-base: 220ms; --dur-slow: 320ms;
   --page: 1200px;
   color-scheme: light;
 }

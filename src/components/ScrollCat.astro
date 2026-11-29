@@ -76,13 +76,16 @@ const text = zh
     const nextLine = bag(lines, Number(btn.dataset.keep ?? 0));
     const TOP = 72, BOTTOM = 10; // the track runs from under the header to near the window edge
     let y = -1, raf = 0, idle = 0, talk = 0, still = 0, rest = 0;
-    const range = () => doc.scrollHeight - innerHeight;
+    // R107: page height and the cat's height are read once per resize (sizeUp, all reads before any write); reading them
+    // on every call after a style change forced a full layout each time (~50 ms on a cold join page)
+    let sh = doc.scrollHeight, riderH = 0;
+    const range = () => sh - innerHeight;
     const progress = () => (range() > 0 ? Math.min(1, Math.max(0, scrollY / range())) : 0);
     const trackH = () => innerHeight - TOP - BOTTOM;
-    const thumbH = () => Math.max(40, Math.round((trackH() * innerHeight) / doc.scrollHeight));
+    const thumbH = () => Math.max(40, Math.round((trackH() * innerHeight) / sh));
     const thumbTop = () => TOP + progress() * (trackH() - thumbH());
     // the cat hugs the middle of the candle
-    const target = () => Math.min(innerHeight - rider.offsetHeight - 4, Math.max(TOP - 8, thumbTop() + thumbH() / 2 - rider.offsetHeight / 2));
+    const target = () => Math.min(innerHeight - riderH - 4, Math.max(TOP - 8, thumbTop() + thumbH() / 2 - riderH / 2));
     const pose = (p: string) => { if (root.dataset.pose !== p) root.dataset.pose = p; };
     const place = () => { thumb.style.height = `${thumbH()}px`; thumb.style.translate = `0 ${thumbTop().toFixed(1)}px`; thumb.dataset.pct = `${Math.round(progress() * 100)}%`; near(); };
 
@@ -92,12 +95,16 @@ const text = zh
     const chapter = root.querySelector<HTMLElement>('.chapter')!;
     let marks: { y: number; name: string }[] = [], hideCh = 0;
     const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); const parts = t.split(' / '); const cap = parts.length > 1 ? 22 : 30; return parts.map((x) => (x.length > cap ? `${x.slice(0, cap - 1).replace(/\s+\S*$/, '')}…` : x)).join(' / '); }; // each half of a pair cut on its own (R89)
-    const measure = () => {
+    // read half: where each section heading sits (no writes in here)
+    const readHeads = () => {
       const pad = parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0;
-      const hs = [...document.querySelectorAll<HTMLElement>('main h2')].filter((h) => h.getClientRects().length);
-      const raw = hs.map((h) => {
-        const p = range() > 0 ? Math.min(1, Math.max(0, (h.getBoundingClientRect().top + scrollY - pad) / range())) : 0;
-        return { y: TOP + p * (trackH() - thumbH()) + thumbH() / 2, name: (h.textContent ?? '').replace(/\s+/g, ' ').trim() };
+      return [...document.querySelectorAll<HTMLElement>('main h2')].filter((h) => h.getClientRects().length)
+        .map((h) => ({ top: h.getBoundingClientRect().top + scrollY - pad, name: (h.textContent ?? '').replace(/\s+/g, ' ').trim() }));
+    };
+    const measure = (heads: { top: number; name: string }[]) => {
+      const raw = heads.map((h) => {
+        const p = range() > 0 ? Math.min(1, Math.max(0, h.top / range())) : 0;
+        return { y: TOP + p * (trackH() - thumbH()) + thumbH() / 2, name: h.name };
       });
       // headings side by side (two columns) land on the same notch: one notch, both names (R88: it named only the left one)
       marks = [];
@@ -153,11 +160,16 @@ const text = zh
       still = window.setTimeout(() => { cancelAnimationFrame(raf); raf = 0; y = target(); rider.style.translate = `0 ${y.toFixed(1)}px`; settle(); }, 700);
     };
     // any scrollable page gets the candle; the cat only comes out on pages worth climbing
-    const sizeUp = () => { root.hidden = range() <= 0; root.classList.toggle('short', range() < innerHeight * 0.6); measure(); kick(); };
+    const sizeUp = () => {
+      sh = doc.scrollHeight; riderH = rider.offsetHeight; const heads = readHeads();
+      root.hidden = range() <= 0; root.classList.toggle('short', range() < innerHeight * 0.6); measure(heads);
+      // placing reads the chapter label's box after these writes: next frame, as its own short task
+      requestAnimationFrame(kick);
+    };
     addEventListener('scroll', kick, { passive: true });
     addEventListener('resize', sizeUp, { passive: true });
+    // its first callback comes right after the first layout (clean, so the reads are free): that is the first sizeUp
     new ResizeObserver(sizeUp).observe(document.body);
-    sizeUp();
     // headings move once the display face arrives
     document.fonts?.ready.then(sizeUp);
     document.fonts?.addEventListener('loadingdone', sizeUp);
