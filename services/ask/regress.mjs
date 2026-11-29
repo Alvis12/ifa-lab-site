@@ -94,6 +94,10 @@ const cases = [
   { lang: 'zh-tw', q: '2026 年的工作論文有哪些？', want: ['SeqTAG', 'Aggregating'], deny: ['EUA'] },
   { lang: 'zh-tw', q: '應用與視覺化領域的碩士論文有哪些？', want: ['推薦'], deny: ['SHAP'] },
   { lang: 'en', q: 'Which journals has Prof. Chiu published in more than once?', want: ['NTU Management Review'], deny: ['Finance Research Letters'] },
+  { lang: 'zh-tw', q: '期刊論文裡資產定價佔多少比例？', want: ['50%', '6 篇'], deny: [] },
+  { lang: 'en', q: 'What share of the journal papers are in asset pricing?', want: ['50%'], deny: [] },
+  { lang: 'zh-tw', q: 'SeqTAG 那篇工作論文和誰的碩士論文有關？', want: ['謝子尉'], deny: [] },
+  { lang: 'en', q: "Which areas have no master's thesis yet?", want: ['('], deny: [' 2 1', ' 1 1'] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

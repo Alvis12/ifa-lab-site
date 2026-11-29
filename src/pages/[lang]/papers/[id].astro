@@ -3,6 +3,7 @@ import Base from '@/layouts/Base.astro';
 import Bi from '@/components/Bi.astro';
 import { areas } from '@/data/lab';
 import { ui, t, href, type Locale } from '@/i18n/ui';
+import { getCollection } from 'astro:content';
 import { paperPaths, publications, citation, bibtex, memberByEnglishName, type Publication } from '@/lib/content';
 
 export const getStaticPaths = paperPaths;
@@ -14,6 +15,11 @@ const d = paper.data;
 const area = areas.find((a) => a.key === d.area)!;
 const byName = await memberByEnglishName();
 const cite = citation(d);
+// the thesis this paper grew out of: one of its authors wrote it and the titles open the same way ("SeqTAG: …")
+const opening = (x: string) => (x.split(':')[0].length < x.length ? x.split(':')[0] : x.split(/\s+/).slice(0, 4).join(' ')).trim().toLowerCase();
+const authorIds = new Set(d.authors.flatMap((a) => byName.get(a) ?? []));
+const thesis = (await getCollection('theses')).find((x) => authorIds.has(x.data.member) && opening(x.data.title.en ?? '') === opening(d.title));
+const thesisBy = thesis && (await getCollection('members')).find((m) => m.id === thesis.data.member);
 const bib = bibtex(paper.id, d);
 const sameArea = (await publications()).filter((p) => p.data.area === d.area).sort((a, b) => b.data.year - a.data.year);
 const related = sameArea.filter((p) => p.id !== paper.id).slice(0, 4);
@@ -73,6 +79,7 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
         <>{i > 0 && ', '}<span class="nw">{byName.has(a) ? <a href={href(lang, `members/${byName.get(a)}`)}><strong>{a}</strong></a> : a === 'Hsin-Yu Chiu' ? <a href={href(lang, 'advisor')}><strong>{a}</strong></a> : a}{d.corresponding.includes(i) && '*'}</span></>
       ))}</p>
       {d.venue && <p class="muted venue" lang="en"><em>{d.venue}</em>{d.volume && `, ${d.volume}`}{d.pages && `, ${d.pages}`}</p>}
+      {thesis && thesisBy && <p class="from">{zh ? <>延伸自<a href={href(lang, `members/${thesis.data.member}`)}>{t(thesisBy.data.name, lang)}</a>的碩士論文〈{thesis.data.title.zh}〉（{thesis.data.academicYear} 學年度）</> : <>Grew out of <a href={href(lang, `members/${thesis.data.member}`)}>{t(thesisBy.data.name, lang)}</a>’s master’s thesis, “{thesis.data.title.en}” ({thesis.data.academicYear + 1912})</>}</p>}
     </header>
 
     {d.plain && (
@@ -262,4 +269,5 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   .glance-act { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   @media (max-width: 999px) { .glance { display: none; } }
   @media (min-width: 1000px) { .main .actions { display: none; } }
+  .from { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 46em; }
 </style>

@@ -321,12 +321,12 @@ async function ask(req: Request, env: Env): Promise<Response> {
     const none = Object.keys(names).filter((k) => !has.has(k)).map((k) => names[k][lang === 'en' ? 'en' : 'zh']);
     const some = Object.keys(names).filter((k) => has.has(k)).map((k) => `${names[k][lang === 'en' ? 'en' : 'zh']} ${(theses as { area: string }[]).filter((x) => x.area === k).length}`);
     const answer = lang === 'en'
-      ? `${none.length} research areas have no master's thesis yet: ${none.join(', ')}. The theses so far are in ${some.join(', ')} [1].`
+      ? `${none.length} research areas have no master's thesis yet: ${none.join(', ')}. The theses so far are in ${some.map((x) => x.replace(/ (\d+)$/, ' ($1)')).join(', ')} [1].`
       : `還沒有碩士論文的領域有 ${none.length} 個：${none.join('、')}。目前的碩士論文分布在${some.map((x) => x.replace(/ (\d+)$/, ' $1 篇')).join('、')} [1]。`;
     return json({ answer, mode: 'page', sources: [{ title: lang === 'en' ? 'Research' : '研究成果', url: `/${lang}/research/`, text: '' }] });
   }
   // "how long from founding to the first thesis?" is a question about dates, left to the model with the history rows
-  if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|how long/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
+  if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|\bhow long\b/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
     type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
     let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
     // R79: "finished in 2026?" listed all five. A thesis of academic year N is finished in the summer of N + 1912;
@@ -362,6 +362,30 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // count the collaboration page shows as ×5 (R79: "Yu-Chin Hsu" came back "not on the site", Chao-Jung Chen was added)
   type P = { id: string; year: number; status?: string; title: string; venue?: string; kind: string; authors: string[] };
   const ap = pubs as P[];
+  if (!deictic && /比例|百分比|佔|占|幾成|\b(share|percent(age)?|proportion|fraction)\b|%/i.test(q)) {
+    const areaNames: Record<string, { zh: string; en: string; re: RegExp }> = {
+      empirical: { zh: '實證財務', en: 'Empirical Finance', re: /實證|empirical/i },
+      behavioral: { zh: '行為財務', en: 'Behavioral Finance', re: /行為|behaviou?ral/i },
+      pricing: { zh: '資產定價', en: 'Asset Pricing', re: /定價|asset pricing|pricing/i },
+      ai: { zh: 'AI 與機器學習', en: 'AI and Machine Learning', re: /\bAI\b|人工智慧|機器學習|[Mm]achine learning/ },
+      forecast: { zh: '財務預測', en: 'Financial Forecasting', re: /預測|forecast/i },
+      apps: { zh: '應用與視覺化', en: 'Applications and Visualization', re: /應用|視覺化|application|visuali[sz]ation/i },
+    };
+    const key = Object.keys(areaNames).find((k) => areaNames[k].re.test(q));
+    if (key) {
+      const journal = /期刊|journal/i.test(q), working = /工作論文|working/i.test(q);
+      const base = (ap as (P & { area: string })[]).filter((p) => (journal ? p.kind === 'journal' : working ? p.kind === 'working' : true));
+      const hit = base.filter((p) => p.area === key).sort((a, b) => b.year - a.year);
+      const pct = base.length ? Math.round((hit.length / base.length) * 1000) / 10 : 0;
+      const a = areaNames[key];
+      const what = lang === 'en' ? (journal ? 'journal papers' : working ? 'working papers' : 'papers') : (journal ? '期刊論文' : working ? '工作論文' : '論文');
+      const sources = hit.map((p) => ({ title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}${p.venue ? ` · ${p.venue}` : ''}` }));
+      const answer = lang === 'en'
+        ? `${hit.length} of the lab's ${base.length} ${what} are in ${a.en}, ${pct}%: ${hit.map((p, i) => `"${p.title}" (${p.year}) [${i + 1}]`).join('; ')}.`
+        : `實驗室 ${base.length} 篇${what}裡，${a.zh}有 ${hit.length} 篇，佔 ${pct}%：${hit.map((p, i) => `〈${p.title}〉（${p.year}）[${i + 1}]`).join('；')}。`;
+      return json({ answer, mode: 'page', sources });
+    }
+  }
   const coNames = !deictic ? [...new Set(ap.flatMap((p) => p.authors))].filter((a) => a !== 'Hsin-Yu Chiu' && q.toLowerCase().includes(a.toLowerCase())) : [];
   const coName = coNames.join(lang === 'en' ? ' and ' : ' 和 ');
   if (coNames.length && /合寫|合著|一起寫|共同|同時|幾篇|哪些|哪篇|哪幾|\b(co-?author\w*|with|wrote|written|papers?|how many|which|both|together)\b/i.test(q)) {

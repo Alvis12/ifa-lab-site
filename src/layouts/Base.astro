@@ -129,7 +129,7 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         const n = navigator;
         let gl = false; try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
         // shown when a visitor arrives from outside (new tab, link, reload); moving between pages of the site skips it
-        let seen = false; try { const nav = performance.getEntriesByType('navigation')[0]?.type; seen = nav !== 'reload' && !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+        let seen = false; try { const nav = performance.getEntriesByType('navigation')[0]?.type; seen = nav === 'back_forward' || (nav !== 'reload' && !!document.referrer && new URL(document.referrer).origin === location.origin); } catch {}
         if (gl && !seen && !n.connection?.saveData && !(n.deviceMemory < 4)) document.documentElement.setAttribute('data-gate', '');
       }
       if (matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('cat-scroll');
@@ -179,7 +179,7 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             if (!b) return;
             b.closest('.waiting')?.classList.remove('waiting');
             b.style.viewTransitionName = 'vt-slab';
-            e.viewTransition.finished.finally(() => clear([b]));
+            e.viewTransition.finished.finally(() => { clear([b]); b.animate([{ transform: 'scale(1.12, 0.8)' }, { transform: 'scale(0.96, 1.06)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 1.25, 0.3, 1)' }); });
             return;
           }
           if (keys === 'slab' && !document.querySelector('[data-vt-dest="slab"]')) keys = 'brick';
@@ -195,7 +195,7 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         the pointer rests on it */}
     <script type="speculationrules" set:html={JSON.stringify({
       prerender: [
-        { where: { selector_matches: '.bricks a, .pubs a, .roster a, .cards a' }, eagerness: 'immediate' },
+        { where: { selector_matches: '.bricks a, .cards a' }, eagerness: 'immediate' },
         { where: { href_matches: '/*' }, eagerness: 'moderate' },
       ],
       prefetch: [{ where: { selector_matches: 'header a[href^="/"], footer a[href^="/"]' }, eagerness: 'immediate' }],
