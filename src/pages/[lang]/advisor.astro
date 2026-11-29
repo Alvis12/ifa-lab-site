@@ -206,7 +206,9 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   .recent a { line-height: 1.5; }
   /* courses: name and code on one line, the note under it */
   .course-list { gap: var(--space-3); }
-  .course-list li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); align-items: baseline; padding-left: var(--space-3); border-left: 3px solid color-mix(in oklab, var(--clay-blue) 60%, transparent); }
+  /* a small clay stud marks each course (not a side stripe) */
+  .course-list li { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); align-items: baseline; padding-left: 22px; }
+  .course-list li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 3px; background: var(--clay-blue); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18); }
   .course-list .code { font-size: 13px; }
   .course-list .note { grid-column: 1 / -1; font-size: 15px; }
   .courses h3 { font-size: 14px; letter-spacing: 0.04em; color: var(--ink-2); margin: var(--space-3) 0 var(--space-2); }
