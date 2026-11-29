@@ -38,11 +38,11 @@ const bars = [
       }, wait);
     };
     const ready = () => { const hs = [...document.querySelectorAll(HOSTS)]; return hs.length > 0 && hs.every((h) => h.hasAttribute('data-live') || h.hasAttribute('data-flat')); };
-    const check = () => { if (ready()) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(open, 320))); };
+    const check = () => { if (ready()) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(open, 120))); };
     const mo = new MutationObserver(check);
     const arm = () => {
       mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-live', 'data-flat'] });
-      setTimeout(open, 2500);
+      setTimeout(open, 1400); // R91: the opening waits for the scene itself, the loader need not
       // a click or a key lets an impatient visitor in at once
       addEventListener('pointerdown', open, { once: true });
       addEventListener('keydown', open, { once: true });

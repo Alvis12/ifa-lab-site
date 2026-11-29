@@ -115,7 +115,10 @@ const text = zh
       // R90: whether the label would sit on the page's text is checked where it lands (its corners), not from a column
       // edge; there it shows only while the rail is hovered or dragged, so 1280-1366 px windows still get chapters
       if (best) { chapter.textContent = best.name; chapter.classList.remove('cramped'); const r = chapter.getBoundingClientRect();
-        const onText = [[r.left + 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.left + r.width / 2, r.top + r.height / 2]].some(([x, y]) => document.elementsFromPoint(x, y).some((el) => !root.contains(el) && el.closest('main') && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())));
+        // R91: a 4×3 grid of points over the label; any text line of the page under one of them counts
+        const pts = [0.04, 0.35, 0.65, 0.96].flatMap((fx) => [0.1, 0.5, 0.9].map((fy) => [r.left + r.width * fx, r.top + r.height * fy]));
+        const lineAt = (el: Element, x: number, y: number) => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()].some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom); };
+        const onText = pts.some(([x, y]) => document.elementsFromPoint(x, y).some((el) => !root.contains(el) && !!el.closest('main') && !!el.textContent?.trim() && lineAt(el, x, y)));
         chapter.classList.toggle('cramped', onText); root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
     };
     // after it settles: face you, then look at the page, or sleep at the very bottom

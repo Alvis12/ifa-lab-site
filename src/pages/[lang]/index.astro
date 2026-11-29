@@ -89,6 +89,7 @@ const description = zh
         </dl>
       </div>
       <div class="visual" data-kline>
+        <p class="kline-hint" data-kline-hint aria-hidden="true" hidden>{zh ? '點一根 K 棒，看那個領域的論文' : 'Pick a candle to see that area’s papers'}</p>
         <ClayCandles bars={areas.map((a) => ({ clay: a.clay, count: perArea(a.key) }))} label={zh ? '黏土做的 K 線模型：每個研究領域一根積木 K 棒，越高代表成果越多，上方漂著金幣' : 'A clay candlestick model: one block per research area, taller for more work, with floating coins'} />
         <ClayKline
           client:visible
@@ -203,6 +204,9 @@ const description = zh
       [{ transform: 'none' }, { transform: 'scale(1.025, 0.92)', offset: 0.35 }, { transform: 'scale(0.995, 1.025)', offset: 0.7 }, { transform: 'none' }],
       { duration: 300, delay: i * 45, easing: 'ease-out' },
     ));
+    // R91: after the opening, one hint at what to do next, then it goes
+    const hint = document.querySelector<HTMLElement>('[data-kline-hint]');
+    if (hint) { hint.hidden = false; setTimeout(() => hint.classList.add('gone'), 3600); setTimeout(() => (hint.hidden = true), 4200); }
   }, { once: true });
   // the six walls get built when they come into view: one brick per paper or thesis, laid bottom-up
   const wall = document.querySelector<HTMLElement>('[data-stack]');
@@ -504,4 +508,7 @@ const description = zh
   @media (width < 560px) { .hero h1 span { --d: 0.008em; } }
   /* the opening's squash (script above) presses each line down onto its baseline, from the left where the text starts */
   .hero h1 span { transform-origin: 0 85%; }
+  .kline-hint { position: absolute; left: 50%; bottom: 6%; z-index: 2; translate: -50% 0; margin: 0; padding: 8px 16px; border-radius: var(--r-full); background: var(--surface); color: var(--ink); font: 600 15px/1.3 var(--f-body); box-shadow: 0 6px 16px var(--lo), inset 0 0 0 1px var(--line); pointer-events: none; animation: hint-in 360ms var(--ease-out) both; transition: opacity 500ms var(--ease-out); white-space: nowrap; }
+  .kline-hint.gone { opacity: 0; }
+  @keyframes hint-in { from { opacity: 0; translate: -50% 8px; } }
 </style>

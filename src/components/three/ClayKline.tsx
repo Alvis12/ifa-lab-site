@@ -69,7 +69,9 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       if (can && wantIntro) { setStep(-1); setIntro('wait'); setArmed(true); }
       setOk(can);
     };
-    if (gated()) { start(); return; }
+    // R91: a phone that scrolled the board into view hydrated it, so the opening starts now (it used to wait for a
+    // second touch, and a visitor who stopped after one swipe saw only the still picture)
+    if (gated() || wantIntro) { start(); return; }
     if (matchMedia('(hover: none)').matches) {
       const evs = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
       const go = () => { evs.forEach((e) => removeEventListener(e, go)); start(); };
@@ -113,6 +115,8 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       cancelAnimationFrame(raf); cancelAnimationFrame(meter);
       evs.forEach((e) => removeEventListener(e, onInput, true));
       if (!played) skippedAt.current = performance.now();
+      // given up midway (a slow machine): the finished board fades in rather than jumping (R91)
+      if (!played && raf) box.animate?.([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
       setStep(last); setCount(null); setIntro('done');
       if (played) dispatchEvent(new CustomEvent('kline:landed'));
     };
@@ -126,8 +130,9 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     const run = () => {
       try { sessionStorage.setItem(INTRO_KEY, '1'); } catch {}
       cancelAnimationFrame(meter);
+      // R91: the slow 10 % of frames, not the median (an idle scene draws fast even on a busy CPU)
       const sorted = [...gaps].sort((a, b) => a - b);
-      if (sorted.length >= 6 && sorted[sorted.length >> 1] > 40) return finish(false);
+      if (sorted.length >= 6 && sorted[Math.floor(sorted.length * 0.9)] > 34) return finish(false);
       below = el.getBoundingClientRect().top + scrollY > innerHeight * 0.6;
       evs.forEach((e) => addEventListener(e, onInput, { capture: true, passive: true }));
       setIntro('run');
