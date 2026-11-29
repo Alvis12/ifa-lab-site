@@ -184,7 +184,7 @@ const T = {
       let k = 0;
       const turn = window.setInterval(() => {
         stepEl.classList.remove('in'); void stepEl.offsetWidth; stepEl.classList.add('in');
-        stepEl.textContent = ++k >= 4 && k % 2 === 0 ? T.slow : steps[k % steps.length];
+        stepEl.textContent = ++k === 2 ? T.slow : steps[k % steps.length]; // the worker turns to Workers AI at 4 s: say so once, right after
       }, 2400);
       const stop = () => window.clearInterval(turn);
       input.value = '';

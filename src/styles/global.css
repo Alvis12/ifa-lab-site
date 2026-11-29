@@ -92,6 +92,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+/* R101: where the native scrollbar shows (no scroll cat), keep its gutter from the first paint so the page never shifts sideways when it appears */
+html:not(.cat-scroll) { scrollbar-gutter: stable; }
 body {
   margin: 0;
   background: var(--bg);

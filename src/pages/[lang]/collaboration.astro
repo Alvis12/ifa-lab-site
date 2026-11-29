@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import LabCat from '@/components/LabCat.astro';
 import CoauthorMap from '@/components/CoauthorMap.astro';
 import { lab } from '@/data/lab';
 import { ui, t, href, type Bi, type Locale } from '@/i18n/ui';
@@ -40,7 +41,10 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
 
     <section class="case" aria-labelledby="case-h">
       <p class="eyebrow">{zh ? '做過的產學合作 · 已結案' : 'Past industry project · completed'}</p>
+      <div class="cat-head">
       <h2 id="case-h">{zh ? '兆豐金控、兆豐銀行：隨機優勢的可預測性' : 'Mega Financial Holding and Mega Bank: predicting stochastic dominance'}</h2>
+        <LabCat lang={lang} size={56} bubble="left" lines={[{ zh: '跟業界一起做，研究才接得上真實資料。', en: 'Working with industry keeps our research on real data.' }, { zh: '想合作？寄信給邱老師就好。', en: 'Want to work with us? Just email Prof. Chiu.' }]} />
+      </div>
       <p>{zh
         ? '和兆豐金控、兆豐銀行合作，研究「隨機優勢」關係的可預測性與持續性：處理跨時區資料對齊、超參數調整與財務特徵，讓模型的結果能放進實際的投資決策。'
         : 'With Mega Financial Holding and Mega Bank, we studied whether stochastic-dominance relations are predictable and persistent, working through cross-timezone data alignment, tuning and financial features so the results could feed real investment decisions.'}</p>
@@ -89,4 +93,8 @@ const venues = [...new Set(pubs.filter((p) => p.data.kind === 'journal').map((p)
   .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-7); }
   @media (max-width: 899px) { .record, .ways { grid-template-columns: 1fr; } .ways { gap: var(--space-6); } }
   @media (max-width: 767px) { .case { padding: var(--space-5); } }
+
+  /* R101: the page's own K-meow sits at the end of this heading */
+  .cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  .cat-head > :first-child { flex: 1; min-width: 0; }
 </style>

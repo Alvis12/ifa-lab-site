@@ -1,6 +1,7 @@
 ---
 import LabChart from '@/components/LabChart.astro';
 import Base from '@/layouts/Base.astro';
+import LabCat from '@/components/LabCat.astro';
 import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import chedAi from '@/assets/projects/chad-ai.jpg';
@@ -49,7 +50,10 @@ const shown = KINDS.filter((k) => total(k.key) > 0);
   <LabChart lang={lang} listId="record" />
   <div class="wrap section">
     <div class="section-head" id="record">
+      <div class="cat-head">
       <h1>{t(ui.nav.history, lang)}</h1>
+        <LabCat lang={lang} size={56} bubble="left" lines={[{ zh: '這座塔是實驗室一年一年疊起來的。', en: 'The lab built this tower one year at a time.' }, { zh: '每一層是一年，積木是那年做成的事。', en: 'Each floor is a year; each brick is something done that year.' }]} />
+      </div>
       <p>{zh
         ? 'IFA Lab 在 2023 年 8 月成立，最初由中央資管的大學部與碩士班學生組成，一起做金融資料的專案。'
         : 'IFA Lab was founded in August 2023 by undergraduate and master’s students of NCU Information Management, working together on finance data projects.'}</p>
@@ -179,4 +183,8 @@ const shown = KINDS.filter((k) => total(k.key) > 0);
   i[data-k='grant'] { scale: 1.35 0.65; }
   i[data-k='award'] { border-radius: 50%; }
   i[data-k='milestone'] { rotate: 45deg; scale: 0.8; }
+
+  /* R101: the page's own K-meow sits at the end of this heading */
+  .cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  .cat-head > :first-child { flex: 1; min-width: 0; }
 </style>

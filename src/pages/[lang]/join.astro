@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import LabCat from '@/components/LabCat.astro';
 import YourBrick from '@/components/YourBrick.astro';
 import { lab, advisor, areas } from '@/data/lab';
 import { ui, t, href, type Bi, type Locale } from '@/i18n/ui';
@@ -121,7 +122,10 @@ const faqLd = {
       <p class="muted src">{zh ? <>課名、學分和組別規定都照系上公告的<a href="https://im.mgt.ncu.edu.tw/download/newpost/115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E5%85%A5%E5%AD%B8%E9%81%A9%E7%94%A8-%E8%B3%87%E7%AE%A1%E7%B3%BB%E7%A2%A9%E5%A3%AB%E7%8F%AD%E5%BF%85%E4%BF%AE%E5%8F%8A%E9%81%B8%E4%BF%AE%E7%A7%91%E7%9B%AE%E8%A1%A8-v1150609.pdf" target="_blank" rel="noopener">碩士班必修及選修科目表（115 學年度入學適用，PDF）</a>；實際開課以每學期選課系統為準。</> : <>Course names, credits and track rules follow the department’s <a href="https://im.mgt.ncu.edu.tw/download/newpost/115%E5%AD%B8%E5%B9%B4%E5%BA%A6%E5%85%A5%E5%AD%B8%E9%81%A9%E7%94%A8-%E8%B3%87%E7%AE%A1%E7%B3%BB%E7%A2%A9%E5%A3%AB%E7%8F%AD%E5%BF%85%E4%BF%AE%E5%8F%8A%E9%81%B8%E4%BF%AE%E7%A7%91%E7%9B%AE%E8%A1%A8-v1150609.pdf" target="_blank" rel="noopener" hreflang="zh-Hant">course table for students entering in 2026 (PDF, Chinese)</a>; the course system each semester has the final word.</>}</p>
     </section>
     <section class="faq-wrap" aria-labelledby="faq-h">
+      <div class="cat-head">
       <h2 id="faq-h">{zh ? '大家常問的' : 'What people ask'}</h2>
+        <LabCat lang={lang} size={56} bubble="left" lines={[{ zh: '沒看到你的問題？右上角「問 K 喵」問我。', en: 'Not here? Ask me with “Ask” at the top right.' }, { zh: '寄信給老師前，先把這幾題看完喔。', en: 'Read these before you email the professor.' }]} />
+      </div>
       <div class="faq">
         {faq.map((f) => (
           <section class="qa">
@@ -225,4 +229,8 @@ const faqLd = {
   .topics a::before { content: ''; width: 12px; height: 12px; border-radius: 4px; background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.15); }
   @media (hover: hover) and (pointer: fine) { .topics a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .src { margin-top: var(--space-4); font-size: 14px; max-width: 60em; }
+
+  /* R101: the page's own K-meow sits at the end of this heading */
+  .cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  .cat-head > :first-child { flex: 1; min-width: 0; }
 </style>

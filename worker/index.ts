@@ -731,7 +731,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const coAuthors = [...new Set(ap.flatMap((p) => p.authors))];
   const names = (t: string) => enNamesBack(t, coAuthors, (zh) => zhNames.has(zh) || hits.some((p) => p.text.includes(zh)));
   // 1) the lab's Spark, when a model is running there. The model is shared with the rest of the lab; when its slots
-  //    are all busy an answer queued for 70-90 s (11/29). So: give the Spark 10 s; after that, Workers AI answers too,
+  //    are all busy an answer queued for 70-90 s (11/29). So: give the Spark 4 s (R101: it was busy for every question on 11/29, and the 10 s wait made the slowest answer 25 s); after that, Workers AI answers too,
   //    and whichever answers first is sent.
   let sparkMode = '';
   const spark: Promise<Response | null> = !env.ASK ? Promise.resolve(null) : (async () => {
@@ -759,7 +759,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
     return answer ? json({ answer: cite(names(realNames(answer, hits)), sources.length), mode: 'llm', via: 'cloud', sources }) : null;
   };
   const SLOW = Symbol('slow');
-  const first = await Promise.race([spark, new Promise<typeof SLOW>((res) => setTimeout(() => res(SLOW), 10000))]);
+  const first = await Promise.race([spark, new Promise<typeof SLOW>((res) => setTimeout(() => res(SLOW), 4000))]);
   if (first instanceof Response) return first;
   if (first === SLOW) {
     const either = await Promise.any([spark, cloud()].map((x) => x.then((r) => r ?? Promise.reject(new Error('none'))))).catch(() => null);
