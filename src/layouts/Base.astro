@@ -122,15 +122,27 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
     <link rel="sitemap" href="/sitemap-index.xml" />
     <script is:inline>
       document.documentElement.classList.add('js');
+      // R105: 3D scenes start only once the page-to-page transition has finished (three.js parsing inside it stretched
+      // the history transition to ~1 s); no transition: at once. 1.5 s cap in case finished never settles
+      window.__revealed = new Promise((res) => {
+        if (!('onpagereveal' in window)) return res();
+        addEventListener('pagereveal', (e) => { const vt = e.viewTransition; vt ? vt.finished.then(res, res) : res(); }, { once: true });
+        setTimeout(res, 1500);
+      });
       try { const s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark') document.documentElement.dataset.theme = s; } catch {}
       // desktop with a mouse: the scrollbar becomes K 喵's candle (ScrollCat.astro); decided before paint so nothing shifts
       // pages that open on 3D wait behind the loading screen, but only when the 3D will run (same test as canRun3D)
       if (document.documentElement.hasAttribute('data-gate-page') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const n = navigator;
-        let gl = false; try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
         // shown when a visitor arrives from outside (new tab, link, reload); moving between pages of the site skips it
         let seen = false; try { const nav = performance.getEntriesByType('navigation')[0]?.type; seen = nav === 'back_forward' || (nav !== 'reload' && !!document.referrer && new URL(document.referrer).origin === location.origin); } catch {}
-        if (gl && !seen && !n.connection?.saveData && !(n.deviceMemory < 4)) document.documentElement.setAttribute('data-gate', '');
+        // R105: the WebGL2 test makes a GL context (~450 ms on Windows/ANGLE, a long task inside every page transition):
+        // only when the gate could show, and the answer is kept for the tab (canRun3D reads it)
+        if (!seen && !n.connection?.saveData && !(n.deviceMemory < 4)) {
+          let gl = false; try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+          try { sessionStorage.setItem('webgl2', gl ? '1' : '0'); } catch {}
+          if (gl) document.documentElement.setAttribute('data-gate', '');
+        }
       }
       if (matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('cat-scroll');
       // Shared elements between pages: the paper title you clicked grows into the paper page's heading (its brick into the
@@ -225,6 +237,9 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         // the box's gap showed as a space (「加入 我們」「談 合作」 on the buttons)
         const flexy = new Map();
         const boxed = (e) => { if (!flexy.has(e)) flexy.set(e, /flex|grid/.test(getComputedStyle(e).display)); return flexy.get(e); };
+        // R105: every read (getComputedStyle) first, every write after: a read after a write forced a style recalc of the
+        // whole page each time (~300 ms per pass on the research and join pages, inside the page transition)
+        const cuts = [];
         for (const el of document.querySelectorAll('main p, main li, main dd, main figcaption, main summary, footer p')) {
           if (el.closest('astro-island, pre, code, .nw')) continue;
           const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -238,6 +253,9 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           if (seg) { let st = 0; for (const x of seg.segment(s)) { if (x.index > i) break; st = x.index; } i = st; }
           for (const k of KEEP) for (let j = s.indexOf(k); j >= 0; j = s.indexOf(k, j + 1)) if (j < i && i < j + k.length) i = j;
           if (!n || i < 6) continue;
+          cuts.push([last, i]);
+        }
+        for (const [last, i] of cuts) {
           const tail = last.splitText(i);
           const span = document.createElement('span');
           span.className = 'glue';
@@ -252,14 +270,21 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         // and a one-character prefix never ends one (低／流動性, 高／報酬)
         const prefix = /^[低高非反超]$/;
         const pair = /[㐀-鿿豈-﫿]$/;
+        const done = new Set(), jobs = [];
         for (const el of document.querySelectorAll('main :is(p, li, dd, dt, h1, h2, h3, h4, td, figcaption, summary), footer p')) {
           if (el.closest('astro-island, pre, code, .lines')) continue;
           // already done as part of its parent; it still needs the class, or the global auto-phrase rule on p/li wins
-          if (el.parentElement?.closest('.wb')) { el.classList.add('wb'); continue; }
+          let up = el.parentElement, inDone = !!up?.closest('.wb');
+          while (up && !inDone) { inDone = done.has(up); up = up.parentElement; }
+          done.add(el);
+          if (inDone) { jobs.push([el, []]); continue; }
           const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           const nodes = [];
           let t;
           while ((t = w.nextNode())) if (cjk.test(t.data) && !t.parentElement.closest('.glue, .nw, code, astro-island') && !boxed(t.parentElement)) nodes.push(t);
+          jobs.push([el, nodes]);
+        }
+        for (const [el, nodes] of jobs) {
           for (const node of nodes) {
             // a number and its counter word stay together (8 個獎, not 8／個獎): keep-all still allows a break between them
             node.data = node.data.replace(/(\d)(?=[個件篇座位項屆名次])/g, '$1⁠');

@@ -27,7 +27,13 @@ const { lang, clay } = Astro.props;
     if (!box) return;
     const n = navigator;
     let gl = false;
-    try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+    // R105: the tab's cached answer (a fresh GL context is a ~450 ms long task on Windows)
+    let k = null; try { k = sessionStorage.getItem('webgl2'); } catch {}
+    if (k) gl = k === '1';
+    else {
+      try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+      try { sessionStorage.setItem('webgl2', gl ? '1' : '0'); } catch {}
+    }
     if (!gl || n.connection?.saveData || n.deviceMemory < 4) return;
     box.setAttribute('data-knead', '');
     // warm the island's code as soon as the visitor reaches for the button, so the lump is kneaded for less time

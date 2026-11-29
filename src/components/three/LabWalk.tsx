@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
+import { afterReveal, canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
 import type { Pick, WalkMember, WalkStep } from './WalkScene';
 import { glueTail, wordPieces } from '@/lib/glue';
 
@@ -40,7 +40,7 @@ export default function LabWalk({ steps, crew, text }: { steps: WalkStep[]; crew
 
   useEffect(() => {
     const can = canRun3D() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setOk(can);
+    if (can) afterReveal(() => setOk(true));
     if (!can) host.current?.closest('[data-walk]')?.setAttribute('data-flat', '');
   }, []);
   useEffect(() => {

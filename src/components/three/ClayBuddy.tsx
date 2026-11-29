@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
-import { CLAY, canRun3D, usePrefersReducedMotion, useMedia } from './util';
+import { CLAY, afterReveal, canRun3D, usePrefersReducedMotion, useMedia } from './util';
 import { Accessory, BODY_Y, Face, MatchaLatte, PROF, Professor, R, type Accessory as AccessoryKind, type Model } from './figure';
 
 type Props = {
@@ -112,7 +112,7 @@ export default function ClayBuddy({ clay, accessory, model, placeholder = false,
 
   useEffect(() => {
     const can = canRun3D();
-    setOk(can);
+    if (can) afterReveal(() => setOk(true));
     // no 3D after all: drop the kneading lump (ClayKnead) so the CSS figure shows
     if (!can) host.current?.closest('[data-buddy]')?.removeAttribute('data-knead');
   }, []);

@@ -19,11 +19,18 @@ export function canRun3D() {
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   if (nav.connection?.saveData) return false;
   if (nav.deviceMemory !== undefined && nav.deviceMemory < 4) return false;
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
+  // R105: one test per tab (making a GL context costs ~450 ms on Windows); Base.astro may already have run it
+  try { const k = sessionStorage.getItem('webgl2'); if (k) return k === '1'; } catch {}
+  let gl = false;
+  try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {}
+  try { sessionStorage.setItem('webgl2', gl ? '1' : '0'); } catch {}
+  return gl;
+}
+
+/** Run once the page-to-page view transition has finished (Base.astro sets the promise before first paint). */
+export function afterReveal(fn: () => void) {
+  const p = (window as Window & { __revealed?: Promise<void> }).__revealed;
+  if (p) void p.then(fn); else fn();
 }
 
 export function useMedia(query: string) {

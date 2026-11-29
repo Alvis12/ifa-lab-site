@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
+import { afterReveal, canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
 import type { ShelfMember, ShelfRow } from './ShelfScene';
 
 type Props = {
@@ -32,7 +32,7 @@ export default function ClayShelf({ rows, hint, hintTouch, open, openTouch }: Pr
   // Touch: the first touch, so a phone CPU never parses three.js unasked.
   useEffect(() => {
     let done = false;
-    const start = () => { if (!done) { done = true; setOk(canRun3D()); } };
+    const start = () => { if (!done) { done = true; if (canRun3D()) afterReveal(() => setOk(true)); } };
     if (gated()) { start(); return; }
     const evs = (matchMedia('(hover: none)').matches
       ? ['pointerdown', 'touchstart', 'keydown']

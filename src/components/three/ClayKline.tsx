@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { coin, meow } from '@/lib/sfx';
-import { canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
+import { afterReveal, canRun3D, gated, usePrefersReducedMotion, useMedia } from './env';
 
 /** label = short text painted on the board; name = full area name for the hint. */
 export type Bar = { key: string; label: string; name: string; count: number; href: string; clay: string };
@@ -67,7 +67,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       const can = canRun3D();
       // the board starts empty (step -1) and the opening grows it; until then nothing else changes
       if (can && wantIntro) { setStep(-1); setIntro('wait'); setArmed(true); }
-      setOk(can);
+      if (can) afterReveal(() => setOk(true));
     };
     // R91: a phone that scrolled the board into view hydrated it, so the opening starts now (it used to wait for a
     // second touch, and a visitor who stopped after one swipe saw only the still picture)
