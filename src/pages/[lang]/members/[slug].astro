@@ -109,7 +109,8 @@ const links = [
         <h1 data-vt-dest="name">{name}</h1>
         {zh && enName && <p class="en" lang="en">{enName}{d.handle && <span class="handle"> / {d.handle}</span>}</p>}
         {!zh && d.handle && <p class="en" lang="en"><span class="handle">{d.handle}</span></p>}
-        {d.headline && !d.placeholder && <p class="muted">{t(d.headline, lang)}</p>}
+        {d.headline && <p class="muted">{t(d.headline, lang)}</p>}
+        {d.highlights.length > 0 && <ul class="hl">{d.highlights.map((h) => <li><b>{h.value}</b><span>{t(h.label, lang)}</span></li>)}</ul>}
         {d.now && <p class="now">{zh ? '畢業後：' : 'Now: '}{t(d.now, lang)}</p>}
         {(links.length > 0 || d.links.schoolEmail) && (
           <ul class="links">
@@ -310,4 +311,9 @@ const links = [
   @media (max-width: 767px) {
     .timeline li { grid-template-columns: 1fr; gap: 0; }
   }
+  /* a member's headline numbers: big figures under the title, the first thing a visitor reads about them */
+  .hl { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); }
+  .hl li { display: grid; gap: 2px; }
+  .hl b { font: 600 clamp(28px, 3vw, 36px)/1 var(--f-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .hl span { font-size: 14px; color: var(--ink-2); }
 </style>

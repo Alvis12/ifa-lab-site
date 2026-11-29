@@ -17,7 +17,7 @@ const name = t(m.data.name, lang);
 const zh = lang === 'zh-tw';
 const sep = zh ? '・' : ' · ';
 // each part of the line stays whole when the tag wraps (no "114 學 / 年度畢業")
-const parts = [t(ui.cohort(m.data.cohort), lang), ...(m.data.placeholder ? [t(ui.placeholderNote, lang)] : m.data.headline ? t(m.data.headline, lang).split(/・| · /) : [])].filter(Boolean);
+const parts = [t(ui.cohort(m.data.cohort), lang), ...((m.data.badge ?? m.data.headline) ? t(m.data.badge ?? m.data.headline, lang).split(/・| · /) : [])].filter(Boolean);
 const sub = parts.join(sep);
 ---
 <a class:list={['mate', { caption }]} href={href(lang, `members/${m.id}`)} aria-label={caption ? undefined : `${name}，${sub}`}>

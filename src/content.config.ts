@@ -20,6 +20,10 @@ const members = defineCollection({
     status: z.enum(['enrolled', 'graduated']),
     /** Shown as-is under the name; keep it short. */
     headline: L.optional(),
+    /** Shorter line for name tags and member cards; the profile page shows the full headline. Falls back to headline. */
+    badge: L.optional(),
+    /** Up to four headline numbers shown big on the profile page ("16" / "competition awards"). */
+    highlights: z.array(z.object({ value: z.string().max(8), label: L })).max(4).default([]),
     /** Graduates: where they went after the lab (employer or school), shown on the card and the profile. */
     now: L.optional(),
     founder: z.boolean().default(false),

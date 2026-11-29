@@ -18,7 +18,7 @@ const site = Astro.site!;
 const rows = cohorts.map(([c, ms]) => ({
   label: t(ui.cohort(c), lang),
   members: ms.map((m) => ({
-    id: m.id, name: t(m.data.name, lang), sub: t(m.data.headline, lang) ?? '',
+    id: m.id, name: t(m.data.name, lang), sub: t(m.data.badge ?? m.data.headline, lang) ?? '',
     clay: m.data.figure.clay, accessory: m.data.figure.accessory, model: m.data.figure.model, href: href(lang, `members/${m.id}`),
   })),
 }));
@@ -84,7 +84,7 @@ const jsonld = people.map((m) => ({
                 <span class="txt">
                   <strong data-vt="name">{t(m.data.name, lang)}</strong>
                   {m.data.name.en && zh && <span class="en">{m.data.name.en}</span>}
-                  <span class="muted">{m.data.placeholder ? t(ui.placeholderNote, lang) : (t(m.data.headline, lang) ?? '').split('・').map((part, i, all) => <><span class:list={[{ nw: all.length > 1 }]}>{part}{i < all.length - 1 && '・'}</span><wbr /></>)}</span>
+                  <span class="muted">{(t(m.data.badge ?? m.data.headline, lang) ?? '').split('・').map((part, i, all) => <><span class:list={[{ nw: all.length > 1 }]}>{part}{i < all.length - 1 && '・'}</span><wbr /></>)}</span>
                   {m.data.now && <span class="now">{zh ? '現在：' : 'Now: '}{t(m.data.now, lang)}</span>}
                   <span class="badges">
                     {m.data.founder && <span class="chip">{t(ui.founder, lang)}</span>}
@@ -95,10 +95,6 @@ const jsonld = people.map((m) => ({
             </li>
           ))}
         </ul>
-        {/* members without a profile yet: named, so every page lists the same people, but no empty card */}
-        {(() => { const rest = ms.filter((m) => m.data.placeholder); return rest.length > 0 && (
-          <p class="also muted">{zh ? '同屆還有 ' : 'Also in this cohort: '}{rest.map((m, i) => <>{i > 0 && (zh ? '、' : ', ')}<a href={href(lang, `members/${m.id}`)}>{t(m.data.name, lang)}</a></>)}</p>
-        ); })()}
       </section>
     ))}
   </div>
@@ -137,7 +133,6 @@ const jsonld = people.map((m) => ({
     background: var(--surface); padding: 8px 16px; border-radius: var(--r-full); box-shadow: 4px 6px 14px var(--lo);
   }
   .cabinet :global(.shelf-hint b) { color: var(--ink); }
-  .also { margin-top: var(--space-4); font-size: 15px; }
   .avatar { width: 88px; height: 88px; border-radius: 24px; object-fit: cover; flex: none; box-shadow: 4px 6px 14px var(--lo); }
   .face { position: relative; flex: none; }
   .twin { position: absolute; right: -14px; bottom: -12px; transition: transform var(--dur-base) var(--ease-out); }
