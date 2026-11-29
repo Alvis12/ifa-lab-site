@@ -82,7 +82,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     <div class="two">
       <section class="sec paper-sec"><h2>{zh ? '近期期刊論文' : 'Recent journal papers'}</h2>
         <p class="muted small">{zh ? <>共 {journals} 篇，這裡是最近 <span class="n-wide">{recent.length}</span><span class="n-narrow">3</span> 篇。</> : <>The latest <span class="n-wide">{recent.length}</span><span class="n-narrow">3</span> of {journals}.</>}</p>
-        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><span class="pt"><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a><span class="venue" lang="en">{p.data.authors.length > 2 ? `${p.data.authors[0]} et al.` : p.data.authors.join(' & ')}{p.data.venue && <> · <em>{p.data.venue}</em></>}</span></span></li>)}</ol>
+        <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><span class="pt"><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a><span class="venue" lang="en">{p.data.authors.length > 2 ? `${p.data.authors[0]} et al.` : p.data.authors.join(' & ')}{p.data.venue && <em>{p.data.venue}</em>}</span></span></li>)}</ol>
         <p><a class="btn secondary all" href={href(lang, 'research')}>{zh ? '全部論文與研究計畫 →' : 'All papers and grants →'}</a></p></section>
       <section class="sec course-sec" id="course-list"><h2>{zh ? '老師開的課' : 'Prof. Chiu’s courses'}</h2>
         <p class="muted small">{zh ? '114-2 與 115-1 學期。' : 'Spring and fall 2026.'}</p>
@@ -95,7 +95,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
       
         {/* phones: the first three undergraduate courses, then a button for the rest (R99: 930px of courses on a 390 screen).
             Collapsed only once the script below has run, so without it every course shows */}
-        <button type="button" class="chip more" aria-expanded="false" aria-controls="course-list" data-more={zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`} data-less={zh ? '收起' : 'Show fewer'}>{zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`}</button>
+        <button type="button" class="btn secondary more" aria-expanded="false" aria-controls="course-list" data-more={zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`} data-less={zh ? '收起' : 'Show fewer'}>{zh ? `看全部 ${advisor.courses.length} 門課` : `All ${advisor.courses.length} courses`}</button>
         <script is:inline>(()=>{const b=document.currentScript.previousElementSibling,s=b.closest('.course-sec');s.classList.add('folds');b.addEventListener('click',()=>{const o=s.classList.toggle('open');b.setAttribute('aria-expanded',String(o));b.textContent=o?b.dataset.less:b.dataset.more;});})()</script>
       </section>
     </div>
@@ -326,4 +326,11 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
     .course-sec.folds:not(.open) .courses + .courses,
     .course-sec.folds:not(.open) .course-list li:nth-child(n + 4) { display: none; }
   }
+  /* R100: authors on one line, the journal on its own line, never split by a separator left at a line end */
+  .venue { display: grid; }
+  .venue em { text-wrap: balance; }
+  .more { min-height: 44px; font-size: 15px; padding-inline: var(--space-5); }
+  /* the last course card takes the column's slack by spacing its courses, not by an empty bottom */
+  .course-sec .courses:last-of-type { grid-template-rows: auto 1fr; }
+  .course-sec .courses:last-of-type .course-list { align-content: space-around; }
 </style>

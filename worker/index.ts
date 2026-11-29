@@ -730,11 +730,13 @@ async function ask(req: Request, env: Env): Promise<Response> {
   try { for (const m of (await loadFacts(env, origin)).members) zhNames.add(m.name.zh); } catch { /* names from the passages only */ }
   const coAuthors = [...new Set(ap.flatMap((p) => p.authors))];
   const names = (t: string) => enNamesBack(t, coAuthors, (zh) => zhNames.has(zh) || hits.some((p) => p.text.includes(zh)));
-  // 1) the lab's Spark, when a model is running there
+  // 1) the lab's Spark, when a model is running there. The model is shared with the rest of the lab; when its slots
+  //    are all busy an answer queued for 70-90 s (11/29). So: give the Spark 10 s; after that, Workers AI answers too,
+  //    and whichever answers first is sent.
   let sparkMode = '';
-  if (env.ASK) {
+  const spark: Promise<Response | null> = !env.ASK ? Promise.resolve(null) : (async () => {
     try {
-      const r = await env.ASK.fetch('https://ask/ask', {
+      const r = await env.ASK!.fetch('https://ask/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ q, lang, passages: hits.map(({ title, section, text }) => ({ title, section, text })) }),
@@ -749,10 +751,23 @@ async function ask(req: Request, env: Env): Promise<Response> {
       if (a.answer) return json({ answer: cite(names(realNames(a.answer, [...hits, ...known])), all.length), mode: 'llm', via: 'spark', sources: all });
       sparkMode = a.mode ?? '';
     } catch { /* tunnel down: fall through */ }
+    return null;
+  })();
+  // 2) Workers AI, up to the daily cap: at once when the Spark has no answer, or alongside it once the Spark is slow
+  const cloud = async () => {
+    const answer = await cloudAnswer(env, q, lang as 'zh-tw' | 'en', hits);
+    return answer ? json({ answer: cite(names(realNames(answer, hits)), sources.length), mode: 'llm', via: 'cloud', sources }) : null;
+  };
+  const SLOW = Symbol('slow');
+  const first = await Promise.race([spark, new Promise<typeof SLOW>((res) => setTimeout(() => res(SLOW), 10000))]);
+  if (first instanceof Response) return first;
+  if (first === SLOW) {
+    const either = await Promise.any([spark, cloud()].map((x) => x.then((r) => r ?? Promise.reject(new Error('none'))))).catch(() => null);
+    if (either) return either;
+  } else {
+    const c = await cloud();
+    if (c) return c;
   }
-  // 2) Workers AI, up to the daily cap
-  const answer = await cloudAnswer(env, q, lang as 'zh-tw' | 'en', hits);
-  if (answer) return json({ answer: cite(names(realNames(answer, hits)), sources.length), mode: 'llm', via: 'cloud', sources });
   // 3) the matching passages only
   return json({ answer: '', mode: sparkMode === 'warming' ? 'warming' : 'search', sources });
 }
