@@ -290,7 +290,9 @@ const description = zh
   .facts dt { order: 2; font-size: 14px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
 
   /* the scene bleeds to the right edge of the viewport on wide screens */
-  .visual { position: relative; margin-right: min(0px, calc((var(--page) - 100vw) / 2)); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
+  /* the board bleeds past the column toward the right edge, but at most 128 px: on a 2000-px screen the full bleed (≈420 px)
+     pulled the whole first screen to the right (R87, owner) */
+  .visual { position: relative; margin-right: max(-128px, min(0px, calc((var(--page) - 100vw) / 2))); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
   .visual :global(.kline-canvas) { position: absolute; inset: 0; }
   .visual :global(.kline-canvas canvas) { touch-action: pan-y; }
   .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
