@@ -62,6 +62,9 @@ for (const f of files) {
   // history entries: the person before the entry ("江昀澄：完成碩士論文〈…〉"). Listed after it, the model joined each name
   // to the next entry's title and swapped two theses (R78)
   main = main.replace(/(<p class="txt"[^>]*>)([\s\S]*?)<\/p>\s*<p class="who"[^>]*>([\s\S]*?)<\/p>/gi, (_, o, txt, who) => `${o}${who}${lang === 'en' ? ': ' : '：'}${txt}</p>`);
+  // the join roadmap: each department rule names its stage ("Dept. rule (M1 · Spring)"). A rule fell at the start of the
+  // next stage's passage and was read as belonging to that semester (R79)
+  main = main.replace(/<li\b[^>]*>[\s\S]*?<\/li>/gi, (li) => { const when = text(li.match(/<p class="when"[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ''); return when ? li.replace(/(<p class="rule"[^>]*><b[^>]*>)([\s\S]*?)<\/b>/i, (_, o, b) => `${o}${b}（${when}）</b>`) : li; });
   // one passage per h2 section (h1 + intro is the first); long sections are cut at ~700 characters on a line break
   const parts = main.split(/(?=<h[12]\b)/i);
   const first = out.length;
