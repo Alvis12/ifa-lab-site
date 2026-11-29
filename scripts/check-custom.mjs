@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, extname, relative, posix } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -167,6 +168,14 @@ function checkBudget() {
       const len = m[1].replace(/&amp;/g, '&').length;
       if (len > 2000) fail(f.slice(ROOT.length + 1), `mailto 連結 ≤ 2000 字元（現在 ${len}）`, '信件範本太長：縮短 body，完整版放在 Gmail／Outlook 連結以外的地方。');
     }
+  }
+  // R105: the home board's still picture is a capture of the 3D scene (public/kline/); when the board data moved on
+  // (a new paper, a renamed area) the capture no longer matches. A warning, not a failure: it needs a browser to redo
+  const stampFile = join(ROOT, 'public', 'kline', 'stamp.json');
+  if (existsSync(stampFile)) {
+    const props = ['zh-tw', 'en'].map((l) => readFileSync(join(dist, l, 'index.html'), 'utf8').match(/<astro-island[^>]*component-url="[^"]*ClayKline[^"]*"[^>]*props="([^"]*)"/)?.[1] ?? '');
+    const now = createHash('sha256').update(props.join('\n')).digest('hex').slice(0, 16);
+    if (JSON.parse(readFileSync(stampFile, 'utf8')).board !== now) console.warn('⚠ 首頁 K 線預覽圖和現在的資料不一致：npm run build 之後跑 python scripts/kline-posters.py，再 commit public/kline/');
   }
 }
 

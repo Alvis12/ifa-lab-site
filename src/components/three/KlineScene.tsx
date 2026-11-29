@@ -63,11 +63,10 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
 }
 
 /** One candle = one research area. Body height grows with the number of works in that area. */
-function Candle({ bar, x, base, up, reduce, onHover, delay, on, unit }: { bar: Bar; x: number; base: number; up: boolean; reduce: boolean; onHover: (b: Bar | null) => void; delay: number; on: boolean; unit: string }) {
+function Candle({ bar, x, base, up, reduce, onHover, on, unit }: { bar: Bar; x: number; base: number; up: boolean; reduce: boolean; onHover: (b: Bar | null) => void; on: boolean; unit: string }) {
   const g = useRef<Group>(null);
   const lift = useRef<Group>(null);
   const squish = useRef({ v: 0, x: 0 }); // spring state for the press-and-bounce
-  const grow = useRef({ t: reduce ? 1 : 0, age: 0 }); // 0→1 rise on load, staggered
   const bodyH = 0.45 + bar.count * 0.16;
   // timeline: when the count changes, the new geometry starts at the old height and eases to the new one;
   // an area with no work yet shrinks to a stub
@@ -86,17 +85,14 @@ function Candle({ bar, x, base, up, reduce, onHover, delay, on, unit }: { bar: B
     const k = 180, d = 14;
     s.v += (-k * s.x - d * s.v) * Math.min(dt, 1 / 30);
     s.x += s.v * Math.min(dt, 1 / 30);
-    const r = grow.current;
-    r.age += dt;
-    if (r.t < 1 && r.age > delay) r.t = Math.min(1, r.t + dt / 0.7);
-    // ease-out-back: overshoot a touch, like a soft block settling
-    const k1 = 1.4, u = r.t - 1, e = 1 + (k1 + 1) * u * u * u + k1 * u * u;
+    // R105: no rise on load: the still picture before the canvas is a capture of this finished board (public/kline/),
+    // so the swap is a crossfade between two matching frames; the opening (ClayKline) is what grows the board
     const h = hs.current;
     h.x += (h.to - h.x) * (reduce ? 1 : Math.min(1, dt * 9));
     // picked: the candle rises a little off the board
     if (lift.current) lift.current.position.y += ((on ? 0.28 : 0) - lift.current.position.y) * (reduce ? 1 : Math.min(1, dt * 10));
     if (g.current) {
-      const sy = Math.max(0.001, e * h.x) * (1 + s.x);
+      const sy = Math.max(0.001, h.x) * (1 + s.x);
       g.current.scale.set(1 - s.x * 0.5, sy, 1 - s.x * 0.5);
       g.current.visible = sy > 0.02; // a flattened candle would z-fight with the board
     }
@@ -246,7 +242,7 @@ function World({ bars, reduce, onHover, active, dark, onToy, lookAt, unit }: { u
       <RoundedBox args={[9, 0.6, 4.4]} radius={0.28} smoothness={6} position={[0, -0.3, 0]} receiveShadow castShadow>
         <meshStandardMaterial color={dark ? PLATE_DARK : PLATE} roughness={0.9} />
       </RoundedBox>
-      {layout.map((l, i) => <Candle key={l.bar.key} {...l} delay={0.15 + i * 0.09} reduce={reduce} onHover={onHover} on={active?.key === l.bar.key} unit={unit} />)}
+      {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       <Coin position={[compact ? -2.9 : -4.3, compact ? 1.8 : 1.4, compact ? -1.2 : -1.6]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.4, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />

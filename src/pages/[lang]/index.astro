@@ -82,7 +82,9 @@ const description = zh
           <a class="partner" href={href(lang, 'collaboration')}>{zh ? '企業想合作 →' : 'For companies →'}</a>
         </div>
       </div>
-      <div class="visual" data-kline>
+      {/* R105: before three.js the board is a capture of the 3D scene itself (scripts/kline-posters.py), so the swap is a
+          crossfade between matching frames; the CSS clay picture stays for 560–767 px and when the capture fails to load */}
+      <div class="visual" data-kline style={`--pw-l: url(/kline/wide-${zh ? 'zh' : 'en'}-light.webp); --pw-d: url(/kline/wide-${zh ? 'zh' : 'en'}-dark.webp)`}>
         <p class="kline-nudge" data-kline-hint aria-hidden="true" hidden>{zh ? '點一根 K 棒，看那個領域的論文' : 'Pick a candle to see that area’s papers'}</p>
         <ClayCandles bars={areas.map((a) => ({ clay: a.clay, count: perArea(a.key) }))} label={zh ? '黏土做的 K 線模型：每個研究領域一根積木 K 棒，越高代表成果越多，上方漂著金幣' : 'A clay candlestick model: one block per research area, taller for more work, with floating coins'} />
         <ClayKline
@@ -318,7 +320,19 @@ const description = zh
   .visual { position: relative; margin-right: max(-128px, min(0px, calc((var(--page) - 100vw) / 2))); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
   .visual :global(.kline-canvas) { position: absolute; inset: 0; }
   .visual :global(.kline-canvas canvas) { touch-action: pan-y; }
-  .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
+  .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+  /* the capture: only the matching file downloads (a custom property holding url() fetches nothing until used) */
+  @media (min-width: 768px), (max-width: 559px) {
+    .visual { --pc-l: url(/kline/compact-light.webp); --pc-d: url(/kline/compact-dark.webp); --p-l: var(--pw-l); --p-d: var(--pw-d); }
+    .visual :global(.stage) { background: var(--p-l) center / 100% 100% no-repeat; }
+    .visual[data-live] :global(.stage) { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+    .visual :global(.stage > *) { display: none; }
+    :global(:root[data-theme='dark']) .visual :global(.stage) { background-image: var(--p-d); }
+  }
+  @media (max-width: 559px) { .visual { --p-l: var(--pc-l); --p-d: var(--pc-d); } }
+  @media (prefers-color-scheme: dark) and (min-width: 768px), (prefers-color-scheme: dark) and (max-width: 559px) {
+    :global(:root:not([data-theme='light'])) .visual :global(.stage) { background-image: var(--p-d); }
+  }
   .visual :global(.kline-hint) {
     position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%); white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
     font: 500 14px/1.4 var(--f-body); color: var(--ink-2);
@@ -346,9 +360,11 @@ const description = zh
   .visual :global(.kline-n) { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
   .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: var(--cur-paw, pointer); }
   @media (max-width: 559px) {
-    .visual :global(.kline-time) { top: 0; left: 16px; right: 16px; padding: var(--space-2) var(--space-3); grid-template-columns: auto auto 1fr; grid-template-areas: 'play year range'; }
+    /* R105: a small card in the board's empty top-left corner; the full-width bar with the slider covered a coin.
+       Play still walks through every year */
+    .visual :global(.kline-time) { top: 0; left: 16px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); grid-template-columns: auto auto; grid-template-areas: 'play year'; }
     .visual :global(.kline-year b) { font-size: 22px; }
-    .visual :global(.kline-time input) { min-width: 90px; }
+    .visual :global(.kline-time input) { display: none; }
   }
 
   /* phones: the board has no nameplates, so a quiet colour key sits under it (the research-areas section below has the links) */
