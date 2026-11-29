@@ -135,7 +135,7 @@ const description = zh
               <p class="muted">{t(a.blurb, lang)}</p>
             </span>
             <span class="tower" aria-hidden="true">{worksIn(a.key).map((w, i) => <i style={`--i: ${i}`} data-t={`${w.year} · ${w.title}`} data-u={w.url}></i>)}</span>
-            <span class="say" aria-hidden="true"></span>
+            <span class="brick-say" aria-hidden="true"></span>
             <span class="count"><b>{perArea(a.key)}</b> {zh ? '篇' : perArea(a.key) === 1 ? 'work' : 'works'}</span>
           </a>
         </li>
@@ -209,7 +209,7 @@ const description = zh
   if (wall) {
     const fine = matchMedia('(hover: hover) and (pointer: fine)');
     for (const card of wall.querySelectorAll<HTMLAnchorElement>('.area')) {
-      const say = card.querySelector<HTMLElement>('.say')!, tower = card.querySelector<HTMLElement>('.tower')!;
+      const say = card.querySelector<HTMLElement>('.brick-say')!, tower = card.querySelector<HTMLElement>('.tower')!;
       let named: HTMLElement | null = null;
       const name = (b: HTMLElement) => {
         named?.classList.remove('on');
@@ -444,8 +444,8 @@ const description = zh
   /* once built, hover lifts respond at once again */
   .areas.built .tower i { transition: transform var(--dur-base) var(--ease-out); }
   /* naming a brick: the hovered one rises, the count line turns into its title */
-  .say { grid-row: 2; grid-column: 1; align-self: end; font: 500 14px/1.45 var(--f-body); color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; visibility: hidden; }
-  .area.saying .say { visibility: visible; }
+  .brick-say { grid-row: 2; grid-column: 1; align-self: end; font: 500 14px/1.45 var(--f-body); color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; visibility: hidden; }
+  .area.saying .brick-say { visibility: visible; }
   .area.saying .count { visibility: hidden; }
   .area .count { grid-row: 2; grid-column: 1; }
   @media (hover: hover) and (pointer: fine) {
