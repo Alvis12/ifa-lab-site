@@ -73,6 +73,19 @@ def _has(hay, words):
     return all(w in h for w in words)
 
 
+def _kw(rows, a, fields):
+    """Keyword filter that never empties a list by itself: rows with every word, else rows with any word, else all rows
+    (the planner writes "award" for an awards question, or "funding" for 基金)."""
+    kw = _words(a.get("keyword"))
+    if not kw:
+        return rows
+    for test in (all, any):
+        hit = [r for r in rows if test(w in json.dumps(fields(r), ensure_ascii=False).lower() for w in kw)]
+        if hit:
+            return hit
+    return rows
+
+
 def _words(s):
     s = (s or "").strip().lower()
     return [w for w in re.split(r"[\s,，、]+", s) if w] if s else []
@@ -108,10 +121,8 @@ def t_papers(f, a, lang):
         rows = [p for p in rows if any(au in x.lower() for x in p["authors"])]
     ar = str(a.get("area") or "").strip().lower()
     if ar:
-        rows = [p for p in rows if ar in json.dumps(p["area"], ensure_ascii=False).lower()]
-    kw = _words(a.get("keyword"))
-    if kw:
-        rows = [p for p in rows if _has([p["title"], p["tags"], p["plain"], p["finding"]], kw)]
+        rows = [p for p in rows if ar in json.dumps(p["area"], ensure_ascii=False).lower()] or rows
+    rows = _kw(rows, a, lambda p: [p["title"], p["tags"], p["plain"], p["finding"]])
     out = [{"title": p["title"], "year": p["year"], "status": p["status"], "kind": p["kind"], "venue": p["venue"], "authors": p["authors"],
             "area": _bi(p["area"], lang), "summary": _bi(p["plain"], lang), "finding": _bi(p["finding"], lang), "url": f"/{lang}/papers/{p['id']}/"} for p in rows]
     return out, f"/{lang}/research/"
@@ -123,9 +134,7 @@ def t_theses(f, a, lang):
     if y:
         rows = [x for x in rows if x["finished"] == y or x["academicYear"] == y]
     rows = [x for x in rows if _person(x["name"], a.get("member"))]
-    kw = _words(a.get("keyword"))
-    if kw:
-        rows = [x for x in rows if _has([x["title"], x["plain"], x["area"]], kw)]
+    rows = _kw(rows, a, lambda x: [x["title"], x["plain"], x["area"]])
     out = [{"author": _bi(x["name"], lang), "title": _bi(x["title"], lang), "academic_year": x["academicYear"], "finished": x["finished"],
             "area": _bi(x["area"], lang), "summary": _bi(x["plain"], lang), "url": f"/{lang}/members/{x['member']}/"} for x in rows]
     return out, f"/{lang}/members/"
@@ -140,9 +149,7 @@ def t_members(f, a, lang):
     if st in ("graduated", "enrolled"):
         rows = [m for m in rows if m["status"] == st]
     rows = [m for m in rows if _person(m["name"], a.get("name"))]
-    kw = _words(a.get("keyword"))
-    if kw:
-        rows = [m for m in rows if _has([m["headline"], m["education"], m["experience"], m["awards"], m["research"], m["projects"]], kw)]
+    rows = _kw(rows, a, lambda m: [m["headline"], m["education"], m["experience"], m["awards"], m["research"], m["projects"]])
     L = lambda xs: [{k: _bi(v, lang) for k, v in x.items()} if isinstance(x, dict) else _bi(x, lang) for x in (xs or [])]
     out = [{"name": _bi(m["name"], lang), "cohort": m["cohort"], "status": m["status"], "founder": m["founder"], "headline": _bi(m["headline"], lang),
             "education": L(m["education"]), "experience": L(m["experience"]), "awards": L(m["awards"]),
@@ -161,18 +168,14 @@ def t_history(f, a, lang):
     who = (a.get("person") or "").strip().lower()
     if who:
         rows = [e for e in rows if any(who in (n.get("zh", "") + " " + n.get("en", "")).lower() for n in e["who"])]
-    kw = _words(a.get("keyword"))
-    if kw:
-        rows = [e for e in rows if _has([e["text"], e["who"]], kw)]
+    rows = _kw(rows, a, lambda e: [e["text"], e["who"]])
     out = [{"date": e["date"], "kind": e["kind"], "what": _bi(e["text"], lang), "people": [_bi(n, lang) for n in e["who"]]} for e in rows]
     return out, f"/{lang}/history/"
 
 
 def t_courses(f, a, lang):
     rows = f["courses"]
-    kw = _words(a.get("keyword"))
-    if kw:
-        rows = [c for c in rows if _has([c.get("name"), c.get("note"), c.get("code")], kw)]
+    rows = _kw(rows, a, lambda c: [c.get("name"), c.get("note"), c.get("code")])
     out = [{"code": c.get("code"), "level": c.get("level"), "name": _bi(c.get("name"), lang), "note": _bi(c.get("note"), lang)} for c in rows]
     return out, f"/{lang}/advisor/"
 
@@ -193,9 +196,16 @@ TOOLS = {
 }
 TOOL_SPEC = [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, (_, d, p) in TOOLS.items()]
 TOOL_HINT = {
-    "zh-tw": "\n\n你可以呼叫查詢工具（論文、碩士論文、成員、沿革、課程）。問題要的是清單、數量，或帶有年份、期刊、人名、屆別、主題等條件時，先呼叫工具再回答，照工具結果回答，不要漏也不要多；工具結果和網站資料一樣有編號，照編號標出處。工具結果空的就說網站上沒有符合的。",
-    "en": "\n\nYou can call query tools (papers, theses, members, history, courses). When the question asks for a list or a count, or names a year, journal, person, cohort or topic, call a tool first and answer from its rows, leaving none out and adding none; tool results are numbered like the passages, cite them the same way. If a tool returns no rows, say the site lists none that fit.",
+    "zh-tw": "\n\n網站資料最前面幾則是從網站資料庫查出來的清單（論文、碩士論文、成員、沿革、課程），每行一筆。問題要清單或數量時，照這些清單回答：符合問題條件的全部列出，不要漏也不要多，數量照實際列出的筆數；清單裡沒有符合的就說網站上沒有。",
+    "en": "\n\nThe first passages are lists queried from the site's database (papers, theses, members, history, courses), one row per line. When the question asks for a list or a count, answer from these rows: list every row that fits the question, none left out and none added, and count what you list; if no row fits, say the site lists none.",
 }
+
+
+PLAN = ("You choose database queries for questions about IFA Lab (a university research lab). Call the tools whose rows "
+        "would answer the question; use only filters the question states (a year, a journal, a person's name exactly as written, "
+        "a cohort, a topic keyword). If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
+TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課"},
+          "en": {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses"}}
 
 
 def chat(base, body):
@@ -204,54 +214,65 @@ def chat(base, body):
         return json.load(r)["choices"][0]["message"]
 
 
+def lookups(name, base, q, lang):
+    """Stage 1: a short planner prompt picks the queries. Given the long answering prompt with tools, the model never
+    called them, and a forced call made it write fake calls and repeat itself."""
+    f = facts()
+    if not f:
+        return []
+    try:
+        m = chat(base, {"model": name, "max_tokens": 300, "temperature": 0, "tools": TOOL_SPEC,
+                        "messages": [{"role": "system", "content": PLAN}, {"role": "user", "content": q}]})
+    except Exception as e:
+        print(f"plan error: {e}", flush=True)
+        return []
+    out = []
+    for c in (m.get("tool_calls") or [])[:3]:
+        fn = c.get("function", {})
+        tool = TOOLS.get(fn.get("name"))
+        try:
+            args = json.loads(fn.get("arguments") or "{}")
+        except Exception:
+            args = {}
+        if not tool or not isinstance(args, dict):
+            continue
+        rows, url = tool[0](f, args, lang)
+        print(f"tool {fn.get('name')} -> {len(rows)}", flush=True)  # no arguments in logs: they carry the question
+        head = (f"共 {len(rows)} 筆" if lang == "zh-tw" else f"{len(rows)} rows") + "\n"
+        out.append({"title": TITLES[lang][fn["name"]], "section": "", "url": url,
+                    "text": head + "\n".join(json.dumps(r, ensure_ascii=False) for r in rows[:25])[:3500]})
+    return out
+
+
 def answer(q, lang, hits):
     m = running_model()
     if not m:
         warm()
         return {"answer": "", "mode": "warming"}
     name, base = m
-    ctx = "\n\n".join(f"[{i + 1}] {p['title']} › {p['section']}\n{p['text']}" for i, p in enumerate(hits)) or "（沒有找到相關資料）"
-    f = facts()
-    msgs = [
-        {"role": "system", "content": SYS[lang] + (TOOL_HINT[lang] if f else "") + ("\n\n網站資料：\n" if lang == "zh-tw" else "\n\nSite passages:\n") + ctx},
-        {"role": "user", "content": q},
-    ]
-    extra = []  # sources added by tool calls, numbered after the passages
-    base_body = {"model": name, "max_tokens": 900 if name.startswith("gpt-oss") else 700, "temperature": 0.3}
+    extra = lookups(name, base, q, lang)
+    # the query rows come first and the page passages are cut to four: behind six passages the model kept answering
+    # from the page text and dropped rows (a required course, an intern)
+    kept = hits[:4] if extra else hits
+    allp = extra + kept
+    ctx = "\n\n".join(f"[{i + 1}] {p['title']} › {p['section']}\n{p['text']}" for i, p in enumerate(allp)) or "（沒有找到相關資料）"
+    body = {
+        "model": name,
+        "messages": [
+            {"role": "system", "content": SYS[lang] + (TOOL_HINT[lang] if extra else "") + ("\n\n網站資料：\n" if lang == "zh-tw" else "\n\nSite passages:\n") + ctx},
+            {"role": "user", "content": q},
+        ],
+        "max_tokens": 900 if name.startswith("gpt-oss") else 700,
+        "temperature": 0.3,
+    }
     try:
-        for step in range(4):
-            body = dict(base_body, messages=msgs)
-            if f and step < 3:
-                body["tools"] = TOOL_SPEC
-            msg = chat(base, body)
-            calls = msg.get("tool_calls") or []
-            if not calls:
-                break
-            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
-            for c in calls[:3]:
-                fn = c.get("function", {})
-                tool = TOOLS.get(fn.get("name"))
-                try:
-                    args = json.loads(fn.get("arguments") or "{}")
-                except Exception:
-                    args = {}
-                if tool and isinstance(args, dict):
-                    rows, url = tool[0](f, args, lang)
-                    n = len(hits) + len(extra) + 1
-                    title = {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員", "search_history": "沿革", "search_courses": "課程"}[fn["name"]] if lang == "zh-tw" else {"search_papers": "Papers", "search_theses": "Master's theses", "search_members": "Members", "search_history": "History", "search_courses": "Courses"}[fn["name"]]
-                    extra.append({"title": title, "url": url, "text": json.dumps(rows, ensure_ascii=False)[:220]})
-                    content = f"[{n}] " + json.dumps({"count": len(rows), "rows": rows[:25]}, ensure_ascii=False)[:6000]
-                    print(f"tool {fn.get('name')} -> {len(rows)}", flush=True)  # no arguments in logs: they carry the question
-                else:
-                    content = "unknown tool"
-                msgs.append({"role": "tool", "tool_call_id": c.get("id", ""), "content": content})
-        text = (msg.get("content") or "").strip()
+        text = (chat(base, body).get("content") or "").strip()
         text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip()
     except Exception as e:
         print(f"llm error: {e}", flush=True)
         return {"answer": "", "mode": "error"}
-    return {"answer": text, "mode": "llm" if text else "error", "model": name, "extra": extra}
-
+    return {"answer": text, "mode": "llm" if text else "error", "model": name, "kept": len(kept),
+            "extra": [{"title": p["title"], "url": p["url"], "text": p["text"][:220]} for p in extra]}
 
 class H(BaseHTTPRequestHandler):
     def send(self, code, obj):
@@ -265,7 +286,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             m = running_model()
-            return self.send(200, {"ok": True, "model": m[0] if m else None})
+            return self.send(200, {"ok": True, "model": m[0] if m else None, "facts": bool(facts())})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):

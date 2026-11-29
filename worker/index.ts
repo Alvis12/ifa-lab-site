@@ -490,9 +490,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ q, lang, passages: hits.map(({ title, section, text }) => ({ title, section, text })) }),
       });
-      const a = (await r.json()) as { answer?: string; mode?: string; model?: string; extra?: { title: string; url: string; text: string }[] };
+      const a = (await r.json()) as { answer?: string; mode?: string; model?: string; kept?: number; extra?: { title: string; url: string; text: string }[] };
       // rows the model fetched with its query tools (papers, theses, members, history, courses) are numbered after the passages
-      const all = [...sources, ...(a.extra ?? []).filter((x) => typeof x?.url === 'string' && x.url.startsWith('/')).slice(0, 6).map((x) => ({ title: String(x.title).slice(0, 80), url: x.url, text: String(x.text).slice(0, 220) }))];
+      // the service puts the query rows first and keeps `kept` of the passages: number the sources the same way
+      const rows = (a.extra ?? []).filter((x) => typeof x?.url === 'string' && x.url.startsWith('/')).slice(0, 6).map((x) => ({ title: String(x.title).slice(0, 80), url: x.url, text: String(x.text).slice(0, 220) }));
+      const all = rows.length ? [...rows, ...sources.slice(0, a.kept ?? sources.length)] : sources;
       // a member's Chinese name the tools returned is real even when no passage carries it: the member pages' titles do
       const known = ix.ps.filter((p) => p.lang === 'zh-tw' && /^\/zh-tw\/members\/[a-z0-9-]+\/$/.test(p.url)).map((p) => ({ text: p.title }));
       if (a.answer) return json({ answer: cite(realNames(a.answer, [...hits, ...known]), all.length), mode: 'llm', via: 'spark', sources: all });
