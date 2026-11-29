@@ -173,13 +173,22 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             e.viewTransition.finished.finally(() => clear([slab]));
             return;
           }
+          // R106: and back: leaving the research page for the home page it came from, the pressed chip grows back into its card
+          let areaHome = ''; try { areaHome = sessionStorage.getItem('vt-area-home') ?? ''; } catch {}
+          const pressed = document.querySelector('.filter button.chip[aria-pressed="true"][data-area]:not([data-area=""])');
+          if (e.viewTransition && pressed && to && areaHome && new URL(to).pathname === areaHome) {
+            pressed.style.viewTransitionName = 'vt-area';
+            try { sessionStorage.setItem('vt', 'area-back:' + pressed.dataset.area); } catch {}
+            e.viewTransition.finished.finally(() => clear([pressed]));
+            return;
+          }
           if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return;
           // R105: a home research-area card (or a phone legend key) squeezes into that area's chip on the research page
           const area = /\/research\/?$/.test(new URL(to).pathname) && new URL(to).hash.slice(1);
           const card = area && (link.closest('.area') ?? link.closest('.legend a'));
           if (card) {
             card.style.viewTransitionName = 'vt-area';
-            try { sessionStorage.setItem('vt', 'area:' + area); } catch {}
+            try { sessionStorage.setItem('vt', 'area:' + area); sessionStorage.setItem('vt-area-home', location.pathname); } catch {}
             e.viewTransition.finished.finally(() => clear([card]));
             return;
           }
@@ -203,9 +212,22 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             e.viewTransition.finished.finally(() => { clear([b]); b.animate([{ transform: 'scale(1.12, 0.8)' }, { transform: 'scale(0.96, 1.06)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 1.25, 0.3, 1)' }); });
             return;
           }
+          if (keys.startsWith('area-back:')) {
+            // the card or legend key for that area that is on screen (scroll is restored on the way back)
+            const k = CSS.escape(keys.slice(10));
+            const el = [...document.querySelectorAll(`a.area[href$="#${k}"], .legend a[href$="#${k}"]`)].find((x) => { const r = x.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; });
+            if (!el) return;
+            el.style.viewTransitionName = 'vt-area';
+            e.viewTransition.finished.finally(() => clear([el]));
+            return;
+          }
           if (keys.startsWith('area:')) {
-            const chip = document.querySelector(`[data-area="${CSS.escape(keys.slice(5))}"]`);
+            // R106: the chip, not a paper brick that shares data-area and comes first in the page; scrolled to before the
+            // new page is captured, so nothing jumps after the transition
+            const chip = document.querySelector(`.filter button.chip[data-area="${CSS.escape(keys.slice(5))}"]`);
             if (!chip) return;
+            // the same place the browser's own scroll to #key ends at, so it does not move again after the transition
+            (document.getElementById(keys.slice(5)) ?? chip).scrollIntoView({ block: 'start' });
             chip.style.viewTransitionName = 'vt-area';
             e.viewTransition.finished.finally(() => clear([chip]));
             return;
