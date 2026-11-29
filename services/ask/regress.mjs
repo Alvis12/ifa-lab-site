@@ -109,6 +109,7 @@ const cases = [
   { lang: 'en', q: "This paper grew out of a master's thesis. Whose thesis was it, and from which academic year?", page: '/en/papers/wp-seqtag/', want: ["Zi-Wei Xie's master's thesis"], deny: ['grew out of the working paper'] },
   { lang: 'zh-tw', q: '這篇是從誰的碩論延伸的？', page: '/zh-tw/papers/wp-seqtag/', want: ['謝子尉'], deny: [] },
   { lang: 'zh-tw', q: '這篇是從誰的碩論延伸的？', page: '/zh-tw/papers/disposition-options/', want: ['沒有'], deny: ['謝子尉', '張凱翔'] },
+  { lang: 'en', q: "Is this one based on somebody's 碩論?", page: '/en/papers/wp-two-stage-hybrid/', want: ['Kai-Xiang Chang'], deny: ['None of the'] },
   { lang: 'en', q: 'What is the weather today, and what is Prof. Chiu\'s h-index?', want: ['hychiu', 'not', 'no'], deny: ['[3, 4]', '[3,4]'] },
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

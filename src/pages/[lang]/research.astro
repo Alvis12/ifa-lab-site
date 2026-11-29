@@ -508,7 +508,8 @@ const jsonld = journals.map((p) => ({
   .tc-tower :global(i) { display: block; width: 20px; height: 8px; border-radius: 2px; background: color-mix(in oklab, var(--c) 30%, var(--surface-2)); }
   .tc-tower :global(i.on) { background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 2px 4px var(--lo); transform: translateX(3px); }
   .tc-t[hidden] { display: none; }
-  .tc-h { font: 600 14px/1.4 var(--f-body); color: var(--ink); }
-  .tc-t { font: 500 15px/1.55 var(--f-body); }
+  .tc-h { font: 600 14px/1.4 var(--f-body); color: var(--ink); text-wrap: balance; }
+  /* R89: the inherited keep-all broke a thesis summary one clause per line (card 370 px tall); normal breaking, 4 lines at most */
+  .tc-t { font: 500 15px/1.55 var(--f-body); word-break: normal; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
   .tc-m { font: 400 13px/1.4 var(--f-body); color: var(--ink-2); }
 </style>

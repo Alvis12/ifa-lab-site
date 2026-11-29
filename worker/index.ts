@@ -300,7 +300,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   cached ??= loadIndex(env, origin).catch((e) => { cached = null; throw e; });
   const ix = await cached;
   // "this paper" / "這篇" / "他的" asked on a paper or member page means that page
-  const deictic = /這篇|本篇|這份|這位|這個人|(?<!其)他|(?<!其)她|\b(he|she|him|his|her|they|their|this (paper|study|article|person|member))\b/i.test(q);
+  const deictic = /這篇|本篇|這份|這位|這個人|(?<!其)他|(?<!其)她|\b(he|she|him|his|her|they|their|this (paper|study|article|person|member|one|work))\b/i.test(q);
   // "which paper came out first / most recently?": straight from the publication list, sorted by year. Read from the
   // research page's passages, the model picked a 2016 paper as the earliest; the 2014 one sat in another passage (R77)
   const oldest = /最早|最舊|最久|第一篇|\b(earliest|oldest|first (?:journal )?(?:paper|article|publication))\b/i.test(q);
@@ -407,7 +407,8 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // sent it to the model, which told it backwards with the wrong academic year)
   const paperAt = at.match(/^\/(?:zh-tw|en)\/papers\/([a-z0-9-]+)\/$/)?.[1];
   const growsQ = /碩士論文|碩論|thes[ie]s/i.test(q) && /延伸|發展|改寫|來自|源自|有關|關係|變成|\b(grew|based|came|turned|became|relat\w*|from|link\w*)\b/i.test(q);
-  const thisPaper = deictic && !!paperAt && growsQ;
+  // R89: on a paper's page any thesis-and-origin question is about that paper ("Is this one based on somebody's 碩論?")
+  const thisPaper = !!paperAt && growsQ;
   if (thisPaper || (!deictic && growsQ && /工作論文|期刊論文|發表|\b(papers?|published)\b/i.test(q.replace(/碩士論文/g, '')))) {
     const opening = (x: string) => (x.split(':')[0].length < x.length ? x.split(':')[0] : x.split(/\s+/).slice(0, 4).join(' ')).trim().toLowerCase();
     const pageName = (l: string, id: string) => ix.ps.find((x) => x.lang === l && x.url === `/${l}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0];

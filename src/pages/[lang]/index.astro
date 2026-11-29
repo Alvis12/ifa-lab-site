@@ -266,6 +266,8 @@ const description = zh
     .visual { grid-column: 2; grid-row: 1 / span 2; }
     .hero h1 { font-size: min(19.2cqi, 8.4rem); line-height: 1.02; letter-spacing: -0.01em; }
     :global(html:lang(en)) .hero h1 { font-size: min(13.2cqi, 5.6rem); letter-spacing: -0.03em; }
+    /* short windows (1280×720, 1024×768): three lines must leave the facts row on the first screen (R89) */
+    @media (max-height: 820px) { :global(html:lang(en)) .hero h1 { font-size: min(13.2cqi, 5.6rem, 7.4vh); } }
   }
   :global(html:lang(en)) .lede { max-width: 26em; }
   .lede { font-size: 19px; color: var(--ink-2); max-width: 30em; }
