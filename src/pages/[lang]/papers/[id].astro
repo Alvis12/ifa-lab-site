@@ -128,6 +128,20 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
     </div>
 
     <aside class="side">
+      {/* the paper at a glance beside the reading column: where it appeared, and the two things people come to do (read it, cite it) */}
+      <div class="glance clay">
+        <dl>
+          <div><dt>{zh ? '類型' : 'Type'}</dt><dd>{kindLabel}{d.status === 'forthcoming' && (zh ? '（即將刊登）' : ' (forthcoming)')}</dd></div>
+          {d.venue && <div><dt>{zh ? '期刊' : 'Journal'}</dt><dd lang="en"><em>{d.venue}</em></dd></div>}
+          <div><dt>{zh ? '年份' : 'Year'}</dt><dd>{d.year}</dd></div>
+          <div><dt>{zh ? '領域' : 'Area'}</dt><dd><a href={href(lang, `research#${d.area}`)}>{t(area.name, lang)}</a></dd></div>
+        </dl>
+        <div class="glance-act">
+          {d.doi && <a class="btn" href={`https://doi.org/${d.doi}`} target="_blank" rel="noopener">{zh ? '讀論文（DOI）' : 'Read the paper (DOI)'}</a>}
+          {!d.doi && d.url && <a class="btn" href={d.url} target="_blank" rel="noopener">{zh ? '讀全文' : 'Read the full text'}</a>}
+          <button type="button" class="chip copy" data-copy={cite} data-done={zh ? '已複製' : 'Copied'} data-manual={zh ? '已選取，按 Ctrl+C 複製' : 'Selected: press Ctrl+C'} aria-live="polite">{zh ? '複製引用' : 'Copy citation'}</button>
+        </div>
+      </div>
       <nav class="pile clay" aria-labelledby="rel-h">
         <h2 id="rel-h">{zh ? `${t(area.name, lang)}・${sameArea.length} 篇` : `${t(area.name, lang)} · ${sameArea.length}`}</h2>
         {/* one brick per paper in the area, newest on top; this paper is the lit one */}
@@ -157,7 +171,7 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
         b.textContent = '✓ ' + (b.dataset.done ?? label);
       } catch {
         // clipboard blocked: select the text so the visitor can copy it by hand, and say so
-        const el = b.parentElement?.querySelector('p, pre');
+        const el = b.parentElement?.querySelector('p, pre') ?? document.querySelector('[data-copy-src]'); // the side card's button selects the citation below
         if (el) getSelection()?.selectAllChildren(el);
         b.textContent = b.dataset.manual ?? label;
       }
@@ -238,4 +252,14 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   details[open] summary { margin-bottom: var(--space-2); }
   .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
   @media (max-width: 639px) { .cite-box { grid-template-columns: 1fr; } }
+  /* glance card above the related-papers pile; on one-column screens the main column already has these, so it hides */
+  .side { display: grid; gap: var(--space-5); }
+  .glance { display: grid; gap: var(--space-4); padding: var(--space-5); border-radius: var(--r-lg); background: color-mix(in oklab, var(--c) 10%, var(--surface)); }
+  .glance dl { margin: 0; display: grid; gap: var(--space-2); }
+  .glance dl div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
+  .glance dt { font: 600 13px/1.5 var(--f-body); color: var(--ink-2); }
+  .glance dd { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+  .glance-act { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  @media (max-width: 999px) { .glance { display: none; } }
+  @media (min-width: 1000px) { .main .actions { display: none; } }
 </style>
