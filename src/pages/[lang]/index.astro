@@ -453,4 +453,9 @@ const description = zh
   /* touch: the brick that was tapped stays lifted while its title shows; bricks are tap targets of their own */
   .tower i.on { transform: translateY(-6px); filter: brightness(1.08); }
   @media (pointer: coarse) { .tower i { position: relative; } .tower i::after { content: ''; position: absolute; inset: -6px -2px; } }
+  /* the title as clay letters: each line pressed onto a slab in one of the logo's three candle colours (blue, red, green),
+     a stepped extrusion down-right and a soft cast shadow; the ink face keeps full text contrast */
+  .hero h1 span { --x: var(--clay-blue); --d: 0.011em; text-shadow: var(--d) var(--d) 0 var(--x), calc(var(--d) * 2) calc(var(--d) * 2) 0 var(--x), calc(var(--d) * 3) calc(var(--d) * 3) 0 var(--x), calc(var(--d) * 4) calc(var(--d) * 4) 0 color-mix(in oklab, var(--x) 70%, black), 0.1em 0.14em 0.18em var(--lo); }
+  .hero h1 span:nth-child(2) { --x: var(--clay-up); }
+  .hero h1 span:nth-child(3) { --x: var(--clay-down); }
 </style>
