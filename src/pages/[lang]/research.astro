@@ -77,7 +77,7 @@ const jsonld = journals.map((p) => ({
 <Base lang={lang} title={zh ? '研究：論文、國科會計畫與碩士論文' : 'Research: papers, grants and theses'} description={zh ? `中央大學資管系 IFA Lab（邱信瑜老師）的研究，領域有${areas.map((a) => a.name.zh).join('、')}：${journals.length} 篇期刊論文、${working.length} 篇工作論文、${grants.length} 件國科會計畫與 ${theses.length} 篇碩士論文。` : `IFA Lab's ${journals.length} journal papers, ${working.length} working papers, ${grants.length} NSTC grants and ${theses.length} master's theses.`} jsonld={jsonld}>
   <div class="wrap section">
     <div class="section-head">
-      <h1>{zh ? '研究成果' : 'Research'}</h1>
+      <h1 class="clay-h1">{zh ? '研究成果' : 'Research'}</h1>
       <p class="muted">{zh ? `${Math.min(...done.map((w) => w.year))} 年起，${advisor.name.zh}老師與學生的論文、計畫與碩士論文。` : `Papers, grants and theses by ${advisor.name.en} and students since ${Math.min(...done.map((w) => w.year))}.`}</p>
     </div>
 

@@ -39,7 +39,7 @@ const jsonld = people.map((m) => ({
   <div class="wrap section">
     <div class="intro">
       <div class="section-head">
-        <h1>{zh ? '各屆成員' : 'Members by cohort'}</h1>
+        <h1 class="clay-h1">{zh ? '各屆成員' : 'Members by cohort'}</h1>
         <p class="muted">{zh ? `${cohorts.length} 屆 ${everyone.length} 位成員，${everyone.length - grads} 位在學、${grads} 位已畢業。` : `${everyone.length} members in ${cohorts.length} cohorts: ${everyone.length - grads} current, ${grads} graduated.`}</p>
         {/* the roster in words: every name on the first screen, newest cohort first like the cabinet's top shelf */}
         <dl class="roster">

@@ -56,7 +56,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
       </div>
       <div class="who">
         <p class="eyebrow">{t(ui.nav.advisor, lang)}</p>
-        <h1>{t(advisor.name, lang)}</h1>
+        <h1 class="clay-h1">{t(advisor.name, lang)}</h1>
         {zh && <p class="en" lang="en">{advisor.name.en}</p>}
         <p class="muted role">{t(advisor.title, lang)} · {t(lab.dept, lang)}</p>
         <p class="muted role"><a href={advisor.officeUrl} target="_blank" rel="noopener">{t(advisor.office, lang)}</a></p>
