@@ -196,6 +196,14 @@ const description = zh
 </Base>
 
 <script>
+  // the opening (ClayKline) has grown the board to now: the title takes the landing like soft clay, one squash and back
+  addEventListener('kline:landed', () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll<HTMLElement>('.hero h1 span').forEach((s, i) => s.animate(
+      [{ transform: 'none' }, { transform: 'scale(1.025, 0.92)', offset: 0.35 }, { transform: 'scale(0.995, 1.025)', offset: 0.7 }, { transform: 'none' }],
+      { duration: 300, delay: i * 45, easing: 'ease-out' },
+    ));
+  }, { once: true });
   // the six walls get built when they come into view: one brick per paper or thesis, laid bottom-up
   const wall = document.querySelector<HTMLElement>('[data-stack]');
   if (wall && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
@@ -322,8 +330,10 @@ const description = zh
   .visual :global(.kline-play:active) { transform: scale(0.94); }
   .visual :global(.kline-play svg) { width: 16px; height: 16px; fill: currentColor; }
   .visual :global(.kline-year) { grid-area: year; display: grid; line-height: 1.1; }
-  .visual :global(.kline-year b) { font: 600 30px/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 3.2ch; }
+  .visual :global(.kline-year b) { font: 600 30px/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 4.2ch; } /* four tabular digits: the opening counts 2014 → 現在 without moving the card */
   .visual :global(.kline-year small) { font: 500 13px/1.4 var(--f-body); color: var(--ink-2); }
+  /* the opening counts 0 → 23 here: two fixed digit cells, so the words after the number never move */
+  .visual :global(.kline-n) { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
   .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: var(--cur-paw, pointer); }
   @media (max-width: 559px) {
     .visual :global(.kline-time) { top: 0; left: 16px; right: 16px; padding: var(--space-2) var(--space-3); grid-template-columns: auto auto 1fr; grid-template-areas: 'play year range'; }
@@ -492,4 +502,6 @@ const description = zh
   .hero h1 span:nth-child(3) { --x: var(--clay-down); }
   /* small screens: a shallower extrusion, so dense strokes (融、驗) stay open */
   @media (width < 560px) { .hero h1 span { --d: 0.008em; } }
+  /* the opening's squash (script above) presses each line down onto its baseline, from the left where the text starts */
+  .hero h1 span { transform-origin: 0 85%; }
 </style>

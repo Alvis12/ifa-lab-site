@@ -28,6 +28,17 @@ const loadScene = () => import('./KlineScene');
 if (gated()) void loadScene();
 const KlineScene = lazy(loadScene);
 
+/** Opening: the first time a tab shows the home page, the board grows from nothing to now on its own (~2.2 s), then the
+    title gets one clay squash. Not again in that tab (sessionStorage), not with reduced motion, not on 4-core machines. */
+const INTRO_KEY = 'kline-intro';
+const INTRO_MS = 2200;
+function introWanted() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if ((navigator.hardwareConcurrency ?? 8) <= 4) return false;
+  try { return !sessionStorage.getItem(INTRO_KEY); } catch { return false; }
+}
+type Intro = 'off' | 'wait' | 'run' | 'done';
+
 export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wake, text }: Props) {
   const touch = useMedia('(hover: none)');
   const [ok, setOk] = useState(false);
@@ -41,11 +52,23 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   const [say, setSay] = useState<string | null>(null);
   const sayTimer = useRef(0);
   const toyN = useRef({ coin: 0, cat: 0 });
+  const [intro, setIntro] = useState<Intro>('off');
+  const [armed, setArmed] = useState(false); // set once when the opening is due; the effect below must not restart with each phase
+  const [count, setCount] = useState<number | null>(null); // the ticker's number while the opening counts up
+  const skippedAt = useRef(-1e9);
 
   // Touch devices: keep the static clay picture until the first touch/key, so three.js never competes with first load on a phone CPU.
   useEffect(() => {
     let done = false;
-    const start = () => { if (!done) { done = true; setOk(canRun3D()); } };
+    const wantIntro = steps.length > 1 && introWanted();
+    const start = () => {
+      if (done) return;
+      done = true;
+      const can = canRun3D();
+      // the board starts empty (step -1) and the opening grows it; until then nothing else changes
+      if (can && wantIntro) { setStep(-1); setIntro('wait'); setArmed(true); }
+      setOk(can);
+    };
     if (gated()) { start(); return; }
     if (matchMedia('(hover: none)').matches) {
       const evs = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
@@ -57,7 +80,8 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     // so parsing three.js never lands inside page load.
     const evs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'] as const;
     const go = () => { evs.forEach((e) => removeEventListener(e, go)); clearTimeout(timer); start(); };
-    const timer = setTimeout(go, 6000);
+    // a tab's first home page without the loading screen builds it soon after load, so the opening still plays
+    const timer = setTimeout(go, wantIntro ? 1200 : 6000);
     evs.forEach((e) => addEventListener(e, go, { passive: true }));
     return () => { clearTimeout(timer); evs.forEach((e) => removeEventListener(e, go)); };
   }, []);
@@ -68,6 +92,80 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     return () => io.disconnect();
   }, [ok]);
 
+  // Opening: waits until the scene has drawn, the loading screen is gone and the board is at least half on screen
+  // (on phones that means scrolled to), then runs once. A click, key or scroll lands it on "now" at once.
+  useEffect(() => {
+    if (!ok || !armed || !host.current) return;
+    const el = host.current, box = el.closest('[data-kline]') ?? el, root = document.documentElement;
+    let seen = 0, raf = 0, ended = false;
+    // frame meter while waiting: a machine already drawing the scene under 25 fps gets the finished board, no opening
+    const gaps: number[] = [];
+    let meter = 0, mPrev = 0;
+    const measure = (now: number) => { if (mPrev) gaps.push(now - mPrev); if (gaps.length > 12) gaps.shift(); mPrev = now; meter = requestAnimationFrame(measure); };
+    meter = requestAnimationFrame(measure);
+    const tot = (i: number) => (i < 0 ? 0 : Object.values(steps[i].counts).reduce((n, c) => n + c, 0));
+    const N = steps.length;
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'] as const;
+    let below = false; // the board was off the first screen: scrolling is how the visitor got here, so only scrolling away ends it
+    const finish = (played: boolean) => {
+      if (ended) return;
+      ended = true;
+      cancelAnimationFrame(raf); cancelAnimationFrame(meter);
+      evs.forEach((e) => removeEventListener(e, onInput, true));
+      if (!played) skippedAt.current = performance.now();
+      setStep(last); setCount(null); setIntro('done');
+      if (played) dispatchEvent(new CustomEvent('kline:landed'));
+    };
+    const onInput = (e: Event) => {
+      if (below && e.type !== 'pointerdown' && e.type !== 'keydown') {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > innerHeight * 0.25 && r.top < innerHeight * 0.75) return;
+      }
+      finish(false);
+    };
+    const run = () => {
+      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch {}
+      cancelAnimationFrame(meter);
+      const sorted = [...gaps].sort((a, b) => a - b);
+      if (sorted.length >= 6 && sorted[sorted.length >> 1] > 40) return finish(false);
+      below = el.getBoundingClientRect().top + scrollY > innerHeight * 0.6;
+      evs.forEach((e) => addEventListener(e, onInput, { capture: true, passive: true }));
+      setIntro('run');
+      const t0 = performance.now();
+      let prev = t0, slow = 0, k = -2, n = -1;
+      const tick = (now: number) => {
+        // a machine that cannot keep up (two frames over 100 ms) gets the finished board instead of a stutter
+        if (now - prev > 100 && ++slow >= 2) return finish(false);
+        prev = now;
+        const t = (now - t0) / INTRO_MS;
+        if (t >= 1) return finish(true);
+        // one equal slot per year; the number counts up inside the slot while that year's candles grow
+        const i = Math.min(N - 1, Math.floor(t * N)), f = t * N - i;
+        if (i !== k) { k = i; setStep(i); }
+        const m = Math.round(tot(i - 1) + (tot(i) - tot(i - 1)) * (1 - (1 - f) ** 3));
+        if (m !== n) { n = m; setCount(m); }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const check = () => {
+      if (ended || raf || !box.hasAttribute('data-live') || root.hasAttribute('data-gate') || document.visibilityState !== 'visible' || seen < 0.5) return;
+      raf = -1; // started
+      run();
+    };
+    const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio; check(); }, { threshold: [0, 0.5, 0.75, 1] });
+    io.observe(el);
+    const mo = new MutationObserver(check);
+    mo.observe(root, { attributes: true, attributeFilter: ['data-gate'] });
+    mo.observe(box, { attributes: true, attributeFilter: ['data-live'] });
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      io.disconnect(); mo.disconnect(); document.removeEventListener('visibilitychange', check);
+      cancelAnimationFrame(meter);
+      if (!ended) { ended = true; cancelAnimationFrame(raf); evs.forEach((e) => removeEventListener(e, onInput, true)); }
+    };
+  }, [ok, armed, steps, last]);
+
   // Play: one year every 700 ms from the first step to now. Starting at "now" rewinds first.
   useEffect(() => {
     if (!playing) return;
@@ -76,6 +174,8 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     return () => clearTimeout(id);
   }, [playing, step, last, reduce]);
   const togglePlay = () => {
+    // the press that just ended the opening is not also a press of play
+    if (performance.now() - skippedAt.current < 600) return;
     if (playing) { setPlaying(false); return; }
     if (step >= last) setStep(0);
     setPlaying(true);
@@ -89,13 +189,16 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   const atNow = step >= last;
   // what this step added, biggest first: the cat goes to look at the first; the caption names up to two
   const grown = useMemo(() => {
-    if (!steps.length || step === 0) return [];
-    const prev = steps[step - 1].counts, cur = steps[step].counts;
+    if (!steps.length || step < 0) return [];
+    // step 0 grows from an empty board (the opening names what the first year added)
+    const prev = steps[step - 1]?.counts ?? {}, cur = steps[step].counts;
     return bars.map((bar) => ({ bar, n: (cur[bar.key] ?? 0) - (prev[bar.key] ?? 0) })).filter((g) => g.n > 0).sort((a, b) => b.n - a.n);
   }, [bars, steps, step]);
   const grew = grown[0] ?? null;
   const named = grown.slice(0, 2);
-  const added = steps.length && step > 0 ? total - bars.reduce((n, b) => n + (steps[step - 1].counts[b.key] ?? 0), 0) : 0;
+  const added = steps.length && step >= 0 ? total - bars.reduce((n, b) => n + (steps[step - 1]?.counts[b.key] ?? 0), 0) : 0;
+  const busy = playing || intro === 'run';
+  const at = steps[Math.max(0, step)];
 
   const onToy = (what: 'coin' | 'cat') => {
     (what === 'coin' ? coin : meow)();
@@ -110,7 +213,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   if (!ok) return <div ref={host} className="kline-canvas" aria-hidden="true">{touch && wake && <span className="kline-hint">{wake}</span>}</div>;
   const activeNow = active ? shown.find((b) => b.key === active.key) ?? active : null;
   return (
-    <div ref={host} className="kline-canvas">
+    <div ref={host} className="kline-canvas" data-intro={intro}>
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
           <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
@@ -118,18 +221,18 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       </div>
       {steps.length > 1 && text && (
         <div className="kline-time" role="group" aria-label={text.year}>
-          <button type="button" className="kline-play" onClick={togglePlay} aria-label={playing ? text.pause : text.play} aria-pressed={playing}>
-            {playing
+          <button type="button" className="kline-play" onClick={togglePlay} aria-label={busy ? text.pause : text.play} aria-pressed={busy}>
+            {busy
               ? <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1.2" /><rect x="9.5" y="2" width="3.5" height="12" rx="1.2" /></svg>
               : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z" /></svg>}
           </button>
           <span className="kline-year">
-            <b>{steps[step]?.label}</b>
-            <small>{total} {text.total}{text.replay ? <span className="nw" style={{ display: 'block', visibility: atNow && !playing ? 'visible' : 'hidden' }}>{text.replay.replace('{y}', steps[0].label)}</span> : null}</small>
+            <b>{at?.label}</b>
+            <small><span className="kline-n">{count ?? total}</span> {text.total}{text.replay ? <span className="nw" style={{ display: 'block', visibility: atNow && !playing ? 'visible' : 'hidden' }}>{text.replay.replace('{y}', steps[0].label)}</span> : null}</small>
           </span>
           <input
-            type="range" min={0} max={last} step={1} value={step}
-            aria-label={text.year} aria-valuetext={`${steps[step]?.label}, ${total} ${text.total}`}
+            type="range" min={0} max={last} step={1} value={Math.max(0, step)}
+            aria-label={text.year} aria-valuetext={`${at?.label}, ${total} ${text.total}`}
             onChange={(e) => { setPlaying(false); setStep(+e.currentTarget.value); }}
           />
         </div>
@@ -138,7 +241,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       <span className="kline-hint" aria-live="polite" data-sr={!say && activeNow ? '' : undefined}>
         {say ? say
           : activeNow ? (text?.open ? <><b>{activeNow.name}</b> · {text.open}</> : <><b>{activeNow.name}</b> · {activeNow.count} {unit}</>)
-          : !atNow && grew ? <><b>{steps[step].label}</b>{named.map((g) => ` · ${g.bar.name} +${g.n}`).join('')}{added > named.reduce((n, g) => n + g.n, 0) ? ` · ${text?.more ?? '+'}${added - named.reduce((n, g) => n + g.n, 0)}` : ''}</>
+          : !atNow && grew ? <><b>{at.label}</b>{named.map((g) => ` · ${g.bar.name} +${g.n}`).join('')}{added > named.reduce((n, g) => n + g.n, 0) ? ` · ${text?.more ?? '+'}${added - named.reduce((n, g) => n + g.n, 0)}` : ''}</>
           : touch ? hintTouch : hint}
       </span>
     </div>
