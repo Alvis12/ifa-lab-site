@@ -73,6 +73,8 @@ const description = zh
           {/* the third audience, industry partners, gets a quieter door of its own */}
           <a class="partner" href={href(lang, 'collaboration')}>{zh ? '企業想合作 →' : 'For companies →'}</a>
         </div>
+        {/* the lab's name says finance; students who never studied it should not stop here */}
+        <p class="nofin">{zh ? <>不用先會金融：資料分析、AI 和生成式 AI 的題目都歡迎，<a href={href(lang, 'join')}>看學長姐做過什麼</a>。</> : <>No finance background needed: data analysis, AI and generative AI topics are welcome. <a href={href(lang, 'join')}>See what members worked on</a>.</>}</p>
         {/* the record in one quiet line under the buttons, not a second hero */}
         <dl class:list={['facts', { en: !zh }]} aria-label={zh ? '研究成果數量' : 'Output at a glance'}>
           {stats.map((s) => <div><dd><a href={href(lang, `research#${s.to}`)} aria-label={`${s.n} ${s.label}`}>{s.n}</a></dd><dt>{s.label}</dt></div>)}
@@ -382,4 +384,5 @@ const description = zh
     .shelf { grid-template-columns: 1fr; }
                   .advisor { flex-direction: column; align-items: start; }
   }
+  .nofin { margin: 0; font-size: 15px; color: var(--ink-2); max-width: 34em; }
 </style>
