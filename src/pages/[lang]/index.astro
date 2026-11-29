@@ -81,12 +81,6 @@ const description = zh
           {/* the third audience, industry partners, gets a quieter door of its own */}
           <a class="partner" href={href(lang, 'collaboration')}>{zh ? '企業想合作 →' : 'For companies →'}</a>
         </div>
-        {/* the lab's name says finance; students who never studied it should not stop here */}
-        <p class="nofin">{zh ? <>不用先會金融：資料分析、AI 和生成式 AI 的題目都歡迎，<a class="nw" href={href(lang, 'join')}>看學長姐做過什麼</a>。</> : <>No finance background needed: data analysis, AI and generative AI topics are welcome. <a href={href(lang, 'join')}>See what members worked on</a>.</>}</p>
-        {/* the record in one quiet line under the buttons, not a second hero */}
-        <dl class:list={['facts', { en: !zh }]} aria-label={zh ? '研究成果數量' : 'Output at a glance'}>
-          {stats.map((s) => <div><dd><a href={href(lang, `research#${s.to}`)} aria-label={`${s.n} ${s.label}`}>{s.n}</a></dd><dt>{s.label}</dt></div>)}
-        </dl>
       </div>
       <div class="visual" data-kline>
         <p class="kline-nudge" data-kline-hint aria-hidden="true" hidden>{zh ? '點一根 K 棒，看那個領域的論文' : 'Pick a candle to see that area’s papers'}</p>
@@ -115,6 +109,13 @@ const description = zh
       <h2 id="mission-h" class="quote">{zh ? '2023 年 8 月在中央資管成立' : 'Founded in August 2023 at NCU'}</h2>
       {/* facts, not the list of areas: the next section shows the six areas with their counts */}
       <p class="lede">{zh ? `目前 ${memberCount - gradCount} 位在學、${gradCount} 位已畢業，每週 meeting 一次。` : `${memberCount - gradCount} current members and ${gradCount} graduates; we meet once a week.`}</p>
+      {/* R94: the record and the no-finance note left the first screen, which now makes one claim; they answer
+        'is this lab active, and is it for me?' right under the founding line */}
+      <dl class:list={['facts', { en: !zh }]} aria-label={zh ? '研究成果數量' : 'Output at a glance'}>
+        {stats.map((s) => <div><dd><a href={href(lang, `research#${s.to}`)} aria-label={`${s.n} ${s.label}`}>{s.n}</a></dd><dt>{s.label}</dt></div>)}
+      </dl>
+      {/* the lab's name says finance; students who never studied it should not stop here */}
+      <p class="nofin">{zh ? <>不用先會金融：資料分析、AI 和生成式 AI 的題目都歡迎，<a class="nw" href={href(lang, 'join')}>看學長姐做過什麼</a>。</> : <>No finance background needed: data analysis, AI and generative AI topics are welcome. <a href={href(lang, 'join')}>See what members worked on</a>.</>}</p>
     </div>
     <a class="advisor clay" href={href(lang, 'advisor')}>
       <Image class="advisor-photo" src={advisorPhoto} alt="" width={128} height={128} densities={[1, 2]} format="webp" />
@@ -453,9 +454,6 @@ const description = zh
     /* the partner link was a 52-px row of its own, pushing the figures off the first screen */
     .cta .partner { min-height: 44px; font-size: 16px; }
     .cta { row-gap: 0; }
-    /* the figures sit under the buttons, so the first screen answers 'is this lab active?' (below the board they
-       ended at y≈906–968 on an 844-px phone) */
-    .copy > .facts { order: 0; }
     /* all five figures on one row (4 + 1 left the member count alone on a second line) */
     @media (min-width: 360px) { .facts, .facts.en { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: var(--space-2); } }
     .legend { order: 1; }

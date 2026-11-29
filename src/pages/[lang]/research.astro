@@ -308,7 +308,7 @@ const jsonld = journals.map((p) => ({
     const r = row.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, m = 8;
     // R93: try below, above, then beside the row; the first spot that covers neither the row nor any heading's text wins,
     // otherwise the one that covers the least heading
-    const heads = [...document.querySelectorAll<HTMLElement>('main h2')].map((x) => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); }).filter((q) => q.bottom > 0 && q.top < vh);
+    const heads = [...document.querySelectorAll<HTMLElement>('main h2')].map((x) => { const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); return { left: q.left - 8, right: q.right + 8, top: q.top - 8, bottom: q.bottom + 8 }; }).filter((q) => q.bottom > 0 && q.top < vh); // 8px of air round each heading's text (R94: the card sat flush on one)
     const cxp = Math.min(Math.max(px + 18, m), vw - w - m);
     const midY = Math.min(Math.max(r.top + r.height / 2 - h / 2, m), vh - h - m);
     const spots: [number, number][] = [[cxp, r.bottom + 10], [cxp, r.top - 10 - h]];

@@ -102,7 +102,9 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     let seen = 0, raf = 0, ended = false;
     // R92: on a touch screen the board must be mostly in view (a tall phone shows ~70 % of it at the bottom of the first
     // screen, and it played there before any scroll, half out of sight)
-    const need = matchMedia('(hover: none)').matches ? 0.75 : 0.5;
+    // R94: but one swipe that leaves 72 % in view must start it: once the visitor has scrolled, 60 % is enough
+    const touch = matchMedia('(hover: none)').matches;
+    const need = () => (!touch ? 0.5 : scrollY > 0 ? 0.6 : 0.75);
     // frame meter while waiting: a machine already drawing the scene under 25 fps gets the finished board, no opening
     const gaps: number[] = [];
     let meter = 0, mPrev = 0;
@@ -157,11 +159,11 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
       raf = requestAnimationFrame(tick);
     };
     const check = () => {
-      if (ended || raf || !box.hasAttribute('data-live') || root.hasAttribute('data-gate') || document.visibilityState !== 'visible' || seen < need) return;
+      if (ended || raf || !box.hasAttribute('data-live') || root.hasAttribute('data-gate') || document.visibilityState !== 'visible' || seen < need()) return;
       raf = -1; // started
       run();
     };
-    const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio; check(); }, { threshold: [0, 0.5, 0.75, 1] });
+    const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio; check(); }, { threshold: [0, 0.5, 0.6, 0.75, 1] });
     io.observe(el);
     const mo = new MutationObserver(check);
     mo.observe(root, { attributes: true, attributeFilter: ['data-gate'] });
