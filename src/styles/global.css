@@ -186,26 +186,43 @@ a.clay:active { transform: translateY(1px) scale(0.985, 0.97); transition-durati
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; margin: 0; list-style: none; }
 .tags li { font-size: 14px; padding: 6px 12px; border-radius: var(--r-full); background: var(--surface-2); }
 
-/* empty, never painted: only its view-transition group draws (the page-change candles below) */
-.vt-curtain { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* empty, never painted: only their view-transition groups draw (the page-change bars below) */
+.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: grid; grid-template-columns: repeat(6, 1fr); }
 /* Page-to-page: the old page settles away, the new one rises in; the header and K 喵 (view-transition-name: lab-cat) stay put or hop to their new spot. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  /* R109 (blind jury: "no recognisable transition"): six clay candles in the area colours rise from the bottom and cover
-     the old page, the page changes behind them, and they carry on up and off the top. Mid-way frames show bricks, never
-     half a heading (round 3: a mask over the new page cut text) or an empty screen (round 4: the old page faded first).
-     The candles are the background of the transition group of .vt-curtain (Base.astro), an empty fixed layer. */
-  .vt-curtain { view-transition-name: vt-curtain; }
-  ::view-transition-group(vt-curtain) {
-    z-index: 1; animation: 520ms linear both vt-candles;
-    background-image: linear-gradient(var(--clay-blue) 0 0), linear-gradient(var(--clay-up) 0 0), linear-gradient(var(--clay-sun) 0 0),
-      linear-gradient(var(--clay-down) 0 0), linear-gradient(var(--clay-pink) 0 0), linear-gradient(var(--clay-violet) 0 0);
-    background-repeat: no-repeat;
+  /* R109 page change, rebuilt the way stripe transitions are made (owner, 11/30: the first try was fast and juddered):
+     six clay bars in the area colours, each its own layer moved only by translate (the compositor moves it; the old try
+     animated background-size, a full-screen repaint every frame), one smooth in-out curve, a 30-60 ms stagger for the wave.
+     They rise and cover (440 ms), hold together (the page swaps behind them at 620 ms), then carry on up and off.
+     The bars are the transition groups of empty fixed columns (.vt-bars, Base.astro); 1.25 s in all. */
+  .vt-bars i:nth-child(1) { view-transition-name: vt-bar-1; }
+  .vt-bars i:nth-child(2) { view-transition-name: vt-bar-2; }
+  .vt-bars i:nth-child(3) { view-transition-name: vt-bar-3; }
+  .vt-bars i:nth-child(4) { view-transition-name: vt-bar-4; }
+  .vt-bars i:nth-child(5) { view-transition-name: vt-bar-5; }
+  .vt-bars i:nth-child(6) { view-transition-name: vt-bar-6; }
+  ::view-transition-group(vt-bar-1), ::view-transition-group(vt-bar-2), ::view-transition-group(vt-bar-3),
+  ::view-transition-group(vt-bar-4), ::view-transition-group(vt-bar-5), ::view-transition-group(vt-bar-6) {
+    z-index: 10; animation: 1100ms both vt-bar;
+    /* a touch of clay: the right side of each bar in shade */
+    box-shadow: inset -10px 0 0 rgb(0 0 0 / 0.1);
   }
-  ::view-transition-new(vt-curtain), ::view-transition-old(vt-curtain) { display: none; }
-  ::view-transition-group(site-header), ::view-transition-group(lab-cat) { z-index: 3; }
-  ::view-transition-old(root) { animation: 520ms linear both vt-hold-out; }
-  ::view-transition-new(root) { animation: 520ms linear both vt-hold-in; }
+  ::view-transition-group(vt-bar-1) { background: var(--clay-blue); }
+  ::view-transition-group(vt-bar-2) { background: var(--clay-up); animation-delay: 60ms; }
+  ::view-transition-group(vt-bar-3) { background: var(--clay-sun); animation-delay: 30ms; }
+  ::view-transition-group(vt-bar-4) { background: var(--clay-down); animation-delay: 90ms; }
+  ::view-transition-group(vt-bar-5) { background: var(--clay-pink); animation-delay: 150ms; }
+  ::view-transition-group(vt-bar-6) { background: var(--clay-violet); animation-delay: 120ms; }
+  /* Life cycle (owner, 11/30: nothing may render over the transition). The bars are the top layer; everything else,
+     header, K-meow and the shared elements (z-index 2) included, sits under them:
+       0 ms        the old page, header and K-meow freeze as one picture
+       0-590 ms    the bars rise and cover all of it
+       620 ms      everything swaps to the new page behind them (shared elements have already moved, 380-560 ms)
+       660-1250 ms the bars leave upward over the finished new page
+       after       the page's own entrances (3D islands wait for window.__revealed, Base.astro) */
+  ::view-transition-old(root) { animation: 1250ms linear both vt-hold-out; }
+  ::view-transition-new(root) { animation: 1250ms linear both vt-hold-in; }
   /* the brick becoming the paper's slab: a springy grow, the clay snapshot stretched to the slab's shape */
   ::view-transition-group(vt-slab) { animation-duration: 560ms; animation-timing-function: cubic-bezier(0.2, 1.25, 0.3, 1); z-index: 2; }
   ::view-transition-old(vt-slab), ::view-transition-new(vt-slab) { width: 100%; height: 100%; object-fit: fill; }
@@ -233,18 +250,15 @@ html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(roo
 html.theme-vt::view-transition-new(root) { z-index: 1; }
 html.theme-vt * { view-transition-name: none !important; }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes vt-candles {
-  /* up from the bottom, each candle at its own pace (ease-out by hand: the group runs linear) */
-  0% { background-size: 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%; background-position: 0 100%, 20% 100%, 40% 100%, 60% 100%, 80% 100%, 100% 100%; }
-  18% { background-size: 16.9% 70%, 16.9% 44%, 16.9% 86%, 16.9% 36%, 16.9% 62%, 16.9% 52%; background-position: 0 100%, 20% 100%, 40% 100%, 60% 100%, 80% 100%, 100% 100%; }
-  42% { background-size: 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%; background-position: 0 100%, 20% 100%, 40% 100%, 60% 100%, 80% 100%, 100% 100%; }
-  /* full cover: the page swaps underneath; from here the candles are held at the top and leave upward */
-  42.1% { background-size: 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%, 16.9% 100%; background-position: 0 0, 20% 0, 40% 0, 60% 0, 80% 0, 100% 0; }
-  70% { background-size: 16.9% 30%, 16.9% 58%, 16.9% 16%, 16.9% 66%, 16.9% 40%, 16.9% 48%; background-position: 0 0, 20% 0, 40% 0, 60% 0, 80% 0, 100% 0; }
-  100% { background-size: 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%, 16.9% 0%; background-position: 0 0, 20% 0, 40% 0, 60% 0, 80% 0, 100% 0; }
+@keyframes vt-bar {
+  0% { translate: 0 100%; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  40% { translate: 0 0; }
+  60% { translate: 0 0; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  100% { translate: 0 -100%; }
 }
-@keyframes vt-hold-out { 0%, 42% { opacity: 1; } 42.1%, 100% { opacity: 0; } }
-@keyframes vt-hold-in { 0%, 42% { opacity: 0; } 42.1%, 100% { opacity: 1; } }
+/* the page swaps at 620 ms, when every bar is up (bar k covers from its delay + 440 to its delay + 660 ms) */
+@keyframes vt-hold-out { 0%, 49.6% { opacity: 1; } 49.7%, 100% { opacity: 0; } }
+@keyframes vt-hold-in { 0%, 49.6% { opacity: 0; } 49.7%, 100% { opacity: 1; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* Section headings rise line by line out of a mask, once, as they scroll in (script at the end of Base.astro).

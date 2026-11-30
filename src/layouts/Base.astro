@@ -256,8 +256,8 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
   </head>
   <body>
     {gate && <Gate lang={lang} />}
-    {/* the page-change candles hang off this empty layer (global.css, vt-curtain) */}
-    <div class="vt-curtain" aria-hidden="true"></div>
+    {/* the page-change bars hang off these empty columns (global.css, vt-bar) */}
+    <div class="vt-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <a class="skip" href="#main">{t(ui.skip, lang)}</a>
     <Header lang={lang} />
     <main id="main" tabindex="-1">
