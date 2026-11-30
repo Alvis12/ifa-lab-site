@@ -190,8 +190,9 @@ a.clay:active { transform: translateY(1px) scale(0.985, 0.97); transition-durati
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   /* R109 (blind jury: "no recognisable transition"): the new page grows up through six candles of uneven height that
-     land one after another, like the K-line board; the old page sinks back under them */
-  ::view-transition-old(root) { animation: 440ms var(--ease-out) both vt-sink; }
+     land one after another, like the K-line board. The old page is gone within 160 ms (blind jury round 3: when it lingered,
+     mid-way frames were a collage of both pages with headings cut in half), so the candles rise over a clean ground */
+  ::view-transition-old(root) { animation: 160ms var(--ease-out) both vt-out; }
   ::view-transition-new(root) {
     mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0), linear-gradient(#000 0 0);
     mask-repeat: no-repeat;
@@ -225,7 +226,6 @@ html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(roo
 html.theme-vt::view-transition-new(root) { z-index: 1; }
 html.theme-vt * { view-transition-name: none !important; }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes vt-sink { to { opacity: 0.4; scale: 0.985; } }
 @keyframes vt-candles {
   0% { mask-size: 17% 0%, 17% 0%, 17% 0%, 17% 0%, 17% 0%, 17% 0%; }
   35% { mask-size: 17% 72%, 17% 34%, 17% 88%, 17% 18%, 17% 58%, 17% 42%; }

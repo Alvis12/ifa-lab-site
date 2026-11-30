@@ -85,7 +85,7 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
         <ol class="recent">{recent.map((p) => <li><span class="yr" style={`--c: var(--clay-${clayOf(p.data.area)})`} title={areaOf(p.data.area)}><b class="mono">{p.data.year}</b><span class="visually-hidden">{areaOf(p.data.area)}</span>{p.data.year > new Date().getFullYear() && <small>{zh ? '即將刊登' : 'forthcoming'}</small>}</span><span class="pt"><a href={href(lang, `papers/${p.id}`)} lang="en">{p.data.title}</a><span class="venue" lang="en">{p.data.authors.length > 2 ? `${p.data.authors[0]} et al.` : p.data.authors.join(' & ')}{p.data.venue && <em>{p.data.venue}</em>}</span></span></li>)}</ol>
         <p><a class="btn secondary all" href={href(lang, 'research')}>{zh ? '全部論文與研究計畫 →' : 'All papers and grants →'}</a></p></section>
       <section class="sec course-sec" id="course-list"><h2>{zh ? '老師開的課' : 'Prof. Chiu’s courses'}</h2>
-        <p class="muted small">{zh ? '114-2 與 115-1 學期。' : 'Spring and fall 2026.'}</p>
+        <p class="muted small">{zh ? '115-1 與 115-2 學期。' : 'Fall 2026 and spring 2027.'}</p>
         {(['ug', 'grad'] as const).map((lv) => (
           <div class="courses">
             <h3>{lv === 'ug' ? (zh ? '大學部' : 'Undergraduate') : (zh ? '研究所' : 'Graduate')}</h3>
