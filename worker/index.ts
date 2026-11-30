@@ -319,6 +319,32 @@ async function ask(req: Request, env: Env): Promise<Response> {
       : `首頁的 K 線是用黏土積木排出的研究成果：每一根 K 棒是一個研究領域，越高代表那個領域的論文和碩士論文越多。現在是${list}。按左上角的播放鍵，K 棒會一年一年長高；點一根 K 棒，會帶你去看那個領域的論文 [1]。`;
     return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Research by area' : '各領域的研究成果', url: `/${lang}/research/`, text: '' }] });
   }
+  // R113: a paper named by its title and asked where it is (which area, which "tower" on the research page, where to
+  // find it). The model answered "the site does not say" about a paper listed on the very page, and K-meow's
+  // "show me where" went to the generic list heading. Answered from the data; the first source is the paper's own
+  // place in the research list, so "show me where" lands on it
+  {
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nq = norm(q);
+    type PW = { id: string; kind: string; year: number; status?: string; title: string; venue?: string; area: string };
+    const named = (pubs as PW[]).filter((p) => {
+      const t = norm(p.title), head = norm(p.title.split(':')[0]);
+      return nq.includes(t) || (head.length >= 14 && nq.includes(head)) || (t.length >= 24 && nq.includes(t.slice(0, 24)));
+    });
+    if (named.length === 1 && /哪|在哪|塔|位置|找|放在|領域|分類|where|which|find|locat|area|categor|tower/i.test(q)) {
+      const p = named[0];
+      const kindZh = p.kind === 'journal' ? '期刊論文' : '工作論文', kindEn = p.kind === 'journal' ? 'journal papers' : 'working papers';
+      const venueZh = p.venue ? `，${p.status === 'forthcoming' ? '即將刊在' : '刊在'} ${p.venue}` : '';
+      const venueEn = p.venue ? ` (${p.venue}, ${p.year}${p.status === 'forthcoming' ? ', forthcoming' : ''})` : ` (${p.year})`;
+      const answer = isEn
+        ? `"${p.title}"${venueEn} is in the ${aName(p.area)} area: on the research page it is one of the ${kindEn}, and one brick in the ${aName(p.area)} tower of the chart [1]. Its own page has the abstract and the citation [2].`
+        : `〈${p.title}〉是${aName(p.area)}領域的${kindZh}（${p.year} 年${venueZh}）：在研究頁的「${kindZh}」清單裡，也是圖上「${aName(p.area)}」那座塔的一塊磚 [1]。它自己的頁面有摘要和引用格式 [2]。`;
+      return json({ answer, mode: 'page', sources: [
+        { title: isEn ? `Research · ${p.title}` : `研究成果 · ${p.title}`, url: `/${lang}/research/#${p.id}`, text: `${aName(p.area)} · ${p.year}` },
+        { title: p.title, url: `/${lang}/papers/${p.id}/`, text: `${p.year}${p.venue ? ` · ${p.venue}` : ''}` },
+      ] });
+    }
+  }
   // which area has the most papers: say both wholes, so it agrees with the share answers
   if (!deictic && /(哪個|哪一個|哪類|什麼).{0,6}(領域|方向|主題)|\bwhich\b.{0,20}\b(area|field|topic)s?\b/i.test(q) && /最多|最常|most/i.test(q)) {
     const J = PS.filter((x) => x.kind === 'journal'), W = PS.filter((x) => x.kind === 'working');

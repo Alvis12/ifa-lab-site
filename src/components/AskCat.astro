@@ -95,7 +95,8 @@ const T = {
       if (!target.matches('a, button, input, [tabindex]')) target.tabIndex = -1;
       target.focus({ preventScroll: true });
     };
-    target.scrollIntoView({ behavior: calm ? 'instant' : 'smooth', block: 'start' });
+    dispatchEvent(new CustomEvent('kmeow:reveal', { detail: target })); // a page that filters its list shows this item again
+    target.scrollIntoView({ behavior: calm ? 'instant' : 'smooth', block: target.matches('li') ? 'center' : 'start' });
     addEventListener('scrollend', arrive, { once: true });
     setTimeout(arrive, calm ? 50 : 1200); // no scroll needed (already there), or no scrollend in this browser
   }
@@ -281,7 +282,7 @@ const T = {
           log.append(answerNode(text, ordered));
           if (ordered.length) log.append(sourcesNode(ordered, false));
           // the first source with a place on its page gets a button: K-meow takes you there
-          const to = ordered.find((s) => s.url.includes('#'));
+          const to = ordered.find((s) => s.url.includes('#') && !/#[a-z]-h$/.test(s.url)) ?? ordered.find((s) => s.url.includes('#'));
           if (to) { const g = el('a', 'go', `${T.go} →`) as HTMLAnchorElement; g.href = to.url; log.append(g); }
         }
         else if (!src.length) log.append(el('p', 'a', T.none));

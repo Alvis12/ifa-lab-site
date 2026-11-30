@@ -278,6 +278,8 @@ const jsonld = journals.map((p) => ({
     history.replaceState(null, '', area ? `#${area}` : location.pathname);
   });
   find?.addEventListener('input', () => apply(current));
+  // R113 K-meow shows the way to one paper (AskCat): a filtered-out row is shown again first
+  addEventListener('kmeow:reveal', (e) => { const el = (e as CustomEvent).detail as HTMLElement; if (el?.closest('[hidden]')) apply(''); });
   const fromHash = location.hash.slice(1);
   if (buttons.some((b) => b.dataset.area === fromHash && fromHash)) apply(fromHash, true);
 
