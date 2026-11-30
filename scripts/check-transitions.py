@@ -18,7 +18,7 @@ try { sessionStorage.setItem('gate-seen', '1'); sessionStorage.setItem('kline-in
 addEventListener('pagereveal', (e) => {
   const vt = e.viewTransition;
   const put = (r) => { const log = JSON.parse(sessionStorage.getItem('vt-log') || '[]'); log.push(r); sessionStorage.setItem('vt-log', JSON.stringify(log)); };
-  if (!vt) { if (performance.getEntriesByType('navigation')[0]?.type !== 'reload' && document.referrer) put({ path: location.pathname, bars: 0, above: [], xs: [], none: true }); return; }
+  if (!vt) { if (performance.getEntriesByType('navigation')[0]?.type !== 'reload' && document.referrer) put({ path: location.pathname, bars: 0, above: [], xs: [], none: Math.round(performance.now()) }); return; }
   const xs = new Set(); let on = true;
   const tick = () => { const m = document.querySelector('main'); if (m) xs.add(Math.round(m.getBoundingClientRect().left)); if (on) requestAnimationFrame(tick); };
   tick();
@@ -97,7 +97,7 @@ def main():
             fails.append(f"{tag}: the transition was skipped ({r['skipped']})")
             continue
         if r.get('none'):
-            fails.append(f'{tag}: no view transition at all')
+            fails.append(f"{tag}: no view transition at all (revealed {r['none']} ms after the navigation started)")
             continue
         if bool(r['bars']) != want:
             fails.append(f"{tag}: bars {'missing' if want else 'should not run'}")
