@@ -77,8 +77,13 @@ const T = {
       target.classList.remove('kmeow-here'); void target.offsetWidth; target.classList.add('kmeow-here');
       setTimeout(() => target.classList.remove('kmeow-here'), 2800);
       // the end of the spot's first line of text: K-meow lands just after it
+      // R114: the whole first line, not its first text piece: Chinese headings are cut into word pieces (<wbr>), and the
+      // cat landed on the middle of 「學長姐畢業後去哪裡」, hiding the words it pointed at
       const rg = document.createRange(); rg.selectNodeContents(target);
-      const line = [...rg.getClientRects()].find((q) => q.width > 0) ?? target.getBoundingClientRect();
+      const rects = [...rg.getClientRects()].filter((q) => q.width > 0);
+      const first = rects[0] ?? target.getBoundingClientRect();
+      const row = rects.filter((q) => Math.abs(q.top - first.top) < first.height / 2);
+      const line = { right: Math.max(first.right, ...row.map((q) => q.right)), top: first.top, height: first.height };
       const x = Math.min(line.right + 12, innerWidth - 150), y = line.top + line.height / 2;
       // desktop: the climbing cat (ScrollCat) leaps there; elsewhere K-meow's paw stamps the spot
       if (!dispatchEvent(new CustomEvent('kmeow:point', { cancelable: true, detail: { x, y, say: T.here } }))) { focusOn(); return; }
@@ -172,6 +177,16 @@ const T = {
     // the opening line was rendered on the server, outside <main>, so the page-wide <wbr> pass never reached it
     const intro = dlg.querySelector<HTMLElement>('.intro');
     if (intro && lang !== 'en') { const t = intro.textContent ?? ''; intro.textContent = ''; put(intro, t); }
+    // R114: the conversation follows you to the next page ("show me where" opened another page and the chat was gone).
+    // Kept for this tab only, the last 16 entries; it is the panel's own markup, built from text nodes above
+    const KEEP = `kmeow-log-${lang}`;
+    const keep = () => {
+      try { sessionStorage.setItem(KEEP, [...log.children].filter((n) => !n.matches('.intro, .chips, .wait')).slice(-16).map((n) => n.outerHTML).join('')); } catch {}
+    };
+    try {
+      const kept = sessionStorage.getItem(KEEP);
+      if (kept) { dlg.querySelector('.chips')?.remove(); log.insertAdjacentHTML('beforeend', kept); }
+    } catch {}
     /** The answer as text, with [n] turned into links to source n. */
     function answerNode(text: string, src: Src[]) {
       const p = el('div', 'a');
@@ -270,11 +285,16 @@ const T = {
           // number the sources in the order the answer first cites them (the model's own numbers ran 3, 5, 1)
           const marked = [...new Set([...d.answer.matchAll(/\[(\d+)\]/g)].map((m: RegExpMatchArray) => +m[1]))].filter((n) => src[n - 1]);
           // the model sometimes answers without any [n]: then the best-ranked passage is the answer's source, not none
-          const cited = marked.length ? marked : src.length ? [1] : [];
+          // R114: ...but not when it declines ("I can only answer about IFA Lab"): a source under a refusal reads as if
+          // the page said so
+          const declined = /只能回答|無法回答|沒辦法回答|不在.{0,8}範圍|網站上沒有(提到|這方面)|找不到(相關|這方面)|\b(can only|cannot|can't|unable to) (answer|help)|not (covered|mentioned) on (the|this) site/i.test(d.answer);
+          const cited = marked.length ? marked : src.length && !declined ? [1] : [];
           const pageOf = (u: string) => u.split('#')[0];
           const pages = [...new Set(cited.map((n) => pageOf(src[n - 1].url)))];
           const renum = new Map(cited.map((n) => [n, pages.indexOf(pageOf(src[n - 1].url)) + 1]));
-          const text = d.answer.replace(/\[(\d+)\]/g, (m: string, n: string) => (renum.has(+n) ? `[${renum.get(+n)}]` : m)).replace(/(\[(\d+)\])(\s*\[\2\])+/g, '$1');
+          // after renumbering two passages of one page share a number: a run of marks ("[1][1]", "[1]、[2]、[1]") keeps each once
+          const text = d.answer.replace(/\[(\d+)\]/g, (m: string, n: string) => (renum.has(+n) ? `[${renum.get(+n)}]` : m))
+            .replace(/\[\d+\](?:[\s,，、]*\[\d+\])+/g, (run: string) => [...new Set(run.match(/\d+/g))].map((n) => `[${n}]`).join(''));
           const ordered = pages.map((u, i) => {
             const s = src[cited.find((n) => pageOf(src[n - 1].url) === u)! - 1];
             return { ...s, title: cited.filter((n) => pageOf(src[n - 1].url) === u).length > 1 ? s.title.split(' · ')[0] : s.title, n: i + 1 };
@@ -291,6 +311,7 @@ const T = {
         stop(); wait.remove();
         log.append(el('p', 'a', T.error));
       }
+      keep();
       busy = false;
       send.disabled = false;
       log.lastElementChild?.scrollIntoView({ block: 'nearest' });

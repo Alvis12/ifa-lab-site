@@ -668,7 +668,24 @@ async function ask(req: Request, env: Env): Promise<Response> {
       const answer = en
         ? `${all ? `Prof. Chiu teaches ${cs.length} courses: ${cs.map((c) => `${c.name.en} (${c.code})`).join(', ')} [1]. ` : ''}${eng.length} of ${all ? 'them' : 'his courses'} ${eng.length === 1 ? 'is' : 'are'} marked as taught in English: ${eng.map(item).join('; ')} [1]. The course list does not mark the others as taught in English.`
         : `${all ? `邱老師開的課有 ${cs.length} 門：${cs.map((c) => `${c.name.zh}（${c.code}）`).join('、')}[1]。` : ''}${all ? '其中' : '邱老師的課裡'}標明英語授課的有 ${eng.length} 門：${eng.map(item).join('；')}[1]。其他課在課程清單上沒有標英語授課。`;
-      return json({ answer, mode: 'page', sources: [{ title: en ? 'Advisor · Courses' : '指導老師 · 開的課', url: `/${lang}/advisor/`, text: eng.map((c) => `${c.code} ${c.name[L]}`).join(', ') }] });
+      return json({ answer, mode: 'page', sources: [{ title: en ? 'Advisor · Courses' : '指導老師 · 開的課', url: `/${lang}/advisor/#course-list`, text: eng.map((c) => `${c.code} ${c.name[L]}`).join(', ') }] });
+    }
+  }
+  // R114: "which courses does the professor teach?" straight from the course list, so "show me where" lands on it (the
+  // model's answer cited the advisor page's top, and K-meow offered no way there)
+  if (!/英語|英文|全英|\bin english\b|\benglish[- ]taught\b|\bEMI\b/i.test(q) && /老師|教授|邱|\bprof\w*|\bchiu\b|\badvisor\b|\bhe\b/i.test(q)
+    && /開(了)?(哪些|什麼|幾門)課|教(哪些|什麼|幾門)課|哪些課|課程有哪些|開的課|\b(which|what) (courses|classes)\b|\bcourses\b.*\bteach|\bteach\w*\b.*\bcourses\b/i.test(q)) {
+    let facts: Facts | null = null;
+    try { facts = await loadFacts(env, origin); } catch { /* fall through to the model */ }
+    if (facts?.courses?.length) {
+      const L = isEn ? 'en' : 'zh';
+      const lv = (k: string) => facts!.courses.filter((c) => c.level === k);
+      const show = (c: Facts['courses'][number]) => (isEn ? `${c.name.en} (${c.code}, ${c.note.en})` : `${c.name.zh}（${c.code}，${c.note.zh}）`);
+      const ug = lv('ug'), grad = lv('grad');
+      const answer = isEn
+        ? `Prof. Chiu teaches ${facts.courses.length} courses [1].${ug.length ? ` Undergraduate: ${ug.map(show).join('; ')}.` : ''}${grad.length ? ` Graduate: ${grad.map(show).join('; ')}.` : ''}`
+        : `邱老師開的課有 ${facts.courses.length} 門 [1]。${ug.length ? `大學部：${ug.map(show).join('；')}。` : ''}${grad.length ? `研究所：${grad.map(show).join('；')}。` : ''}`;
+      return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Advisor · Courses' : '指導老師 · 開的課', url: `/${lang}/advisor/#course-list`, text: facts.courses.map((c) => `${c.code} ${c.name[L]}`).join(', ') }] });
     }
   }
   // R88: "has the lab published on <topic>?" for the topics whose papers the site tags: the papers themselves, with
