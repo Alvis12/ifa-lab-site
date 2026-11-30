@@ -62,6 +62,9 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
   );
 }
 
+/** R110 knead: true while the visitor pulls a candle out of the board (other candles then ignore the pointer). */
+let kneading = false;
+
 /** One candle = one research area. Body height grows with the number of works in that area. */
 function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { bar: Bar; x: number; base: number; up: boolean; reduce: boolean; onHover: (b: Bar | null) => void; onPick: (b: Bar, at: Vector3) => void; on: boolean; tag: boolean; unit: string }) {
   const g = useRef<Group>(null);
@@ -109,8 +112,9 @@ function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { 
       <group ref={lift}>
       <group
         ref={g}
-        onPointerOver={(e) => { e.stopPropagation(); onHover(bar); document.body.style.cursor = 'var(--cur-paw, pointer)'; poke(e); }}
+        onPointerOver={(e) => { e.stopPropagation(); if (kneading) return; onHover(bar); document.body.style.cursor = 'var(--cur-paw, pointer)'; poke(e); }}
         onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}
+        onPointerDown={(e) => e.stopPropagation()} // R110: a press on a candle is not a press on the board behind it (knead)
         onClick={(e) => { e.stopPropagation(); onPick(bar, (g.current ?? e.eventObject).localToWorld(new Vector3(0, bodyH / 2 + 0.35, 0))); }}
       >
         <mesh position={[0, bodyH / 2 + 0.35, 0]} castShadow>
@@ -121,6 +125,39 @@ function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { 
           <meshStandardMaterial color={color} roughness={0.85} emissive={color} emissiveIntensity={on ? 0.35 : 0} />
         </RoundedBox>
       </group>
+      </group>
+    </group>
+  );
+}
+
+/** R110 "knead your own candle": a lump of grey clay pulled up out of the board where the visitor pressed. Its height
+    follows the pointer (desktop) or grows a step per tap (touch); it wobbles like clay on every change and takes the
+    colour of the area the visitor picks. */
+export type Mine = { x: number; z: number; clay: string | null };
+function MineCandle({ m, h, reduce }: { m: Mine; h: { current: { to: number } }; reduce: boolean }) {
+  const g = useRef<Group>(null);
+  const s = useRef({ y: 0.001, v: 0 });
+  const color = m.clay ? (CLAY as Record<string, string>)[m.clay] ?? CLAY.grey : CLAY.grey;
+  useFrame((_, dt) => {
+    const st = s.current, to = Math.max(0.001, h.current.to), k = Math.min(dt, 1 / 30);
+    if (reduce) { st.y = to; st.v = 0; }
+    else { st.v += (-(st.y - to) * 160 - st.v * 11) * k; st.y += st.v * k; } // a soft spring: overshoots a little, like clay
+    if (g.current) {
+      const y = Math.max(0.001, st.y), bulge = Math.min(0.25, Math.abs(st.v) * 0.04);
+      g.current.scale.set(1 + bulge, y, 1 + bulge);
+      g.current.visible = y > 0.02;
+    }
+  });
+  return (
+    <group position={[m.x, 0, m.z]}>
+      <group ref={g}>
+        <mesh position={[0, 0.5, 0]} castShadow>
+          <capsuleGeometry args={[0.07, 1.4, 4, 12]} />
+          <meshStandardMaterial color={color} roughness={0.92} />
+        </mesh>
+        <RoundedBox args={[0.7, 1, 0.7]} radius={0.2} smoothness={5} position={[0, 0.5, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={color} roughness={0.92} />
+        </RoundedBox>
       </group>
     </group>
   );
@@ -143,6 +180,7 @@ function Coin({ position, phase, reduce, onFlip }: { position: [number, number, 
     <mesh
       ref={m} position={position} rotation={[Math.PI / 2.4, 0, 0]} castShadow
       onClick={(e) => { e.stopPropagation(); if (flip.current >= 1) flip.current = 0; onFlip(); }}
+      onPointerDown={(e) => e.stopPropagation()}
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
@@ -186,6 +224,7 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
     <group
       ref={body} position={[home.x, 0, home.z]} rotation={[0, -0.5, 0]} scale={0.72}
       onClick={(e) => { e.stopPropagation(); if (hop.current >= 1) hop.current = 0; onPet(); }}
+      onPointerDown={(e) => e.stopPropagation()}
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
@@ -216,13 +255,48 @@ function Lens() {
 /** R110 dive: the camera flies into the clicked candle; ClayKline floods the frame with its colour and opens the research page. */
 const LOOK = new Vector3(0.35, 1.1, 0);
 
-function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, unit }: { unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null }) {
+function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, unit, mineClay, onMine }: { unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null; mineClay: string | null; onMine: (made: boolean) => void }) {
   const compact = useThree((st) => st.size.width) < 560;
   const world = useRef<Group>(null);
   const target = useRef({ x: 0, y: 0 });
   const camera = useThree((st) => st.camera);
   const dive = useRef<{ t0: number; from: Vector3; to: Vector3; at: Vector3 } | null>(null);
   const [diving, setDiving] = useState(false); // the floating tag would fly into the lens with the camera
+  // R110 knead: where the visitor's own candle stands, and how tall it should be
+  const [mine, setMine] = useState<{ x: number; z: number } | null>(null);
+  const mineH = useRef({ to: 0 });
+  const pull = useRef<{ y: number } | null>(null);
+  const knead = (e: ThreeEvent<PointerEvent>) => {
+    if (dive.current || !world.current) return;
+    e.stopPropagation();
+    const p = world.current.worldToLocal(e.point.clone());
+    const x = Math.min(4.05, Math.max(-4.05, p.x)), z = Math.min(1.75, Math.max(-1.75, p.z));
+    const same = mine && Math.hypot(mine.x - x, mine.z - z) < 0.8;
+    if (e.nativeEvent.pointerType !== 'mouse') {
+      // touch: a swipe here must still scroll the page, so each tap kneads it one step taller instead of a pull
+      if (!same) { setMine({ x, z }); mineH.current.to = 0.8; } else mineH.current.to = Math.min(3.2, mineH.current.to + 0.6);
+      onMine(true);
+      return;
+    }
+    if (!same) { setMine({ x, z }); mineH.current.to = 0.18; }
+    const h0 = same ? mineH.current.to : 0.18;
+    pull.current = { y: e.nativeEvent.clientY };
+    kneading = true;
+    onHover(null);
+    document.body.style.cursor = 'var(--cur-grab, grabbing)';
+    const move = (ev: PointerEvent) => { if (pull.current) mineH.current.to = Math.min(3.2, Math.max(0.18, h0 + (pull.current.y - ev.clientY) / 80)); };
+    const up = () => {
+      removeEventListener('pointermove', move);
+      pull.current = null;
+      kneading = false;
+      document.body.style.cursor = '';
+      // too small to count: it sinks back into the board
+      if (mineH.current.to < 0.45) { mineH.current.to = 0; setTimeout(() => setMine(null), 400); onMine(false); }
+      else onMine(true);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up, { once: true });
+  };
   // back from the back-forward cache: the camera returns to where it was before the dive
   useEffect(() => {
     const back = (e: PageTransitionEvent) => {
@@ -266,7 +340,7 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       camera.lookAt(LOOK.clone().lerp(d.at, Math.min(1, e * 1.6)));
       return; // the board holds still under the dive (no pointer sway)
     }
-    if (!world.current || reduce) return;
+    if (!world.current || reduce || pull.current) return; // and while a candle is being pulled out of it
     target.current.x += (pointer.x * 0.35 - target.current.x) * 0.05;
     target.current.y += (-pointer.y * 0.08 - target.current.y) * 0.05;
     world.current.rotation.y = target.current.x;
@@ -275,20 +349,27 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
 
   return (
     <group ref={world}>
-      <RoundedBox args={[9, 0.6, 4.4]} radius={0.28} smoothness={6} position={[0, -0.3, 0]} receiveShadow castShadow>
-        <meshStandardMaterial color={dark ? PLATE_DARK : PLATE} roughness={0.9} />
-      </RoundedBox>
+      <group
+        onPointerDown={knead}
+        onPointerOver={() => { if (!pull.current) document.body.style.cursor = 'var(--cur-grab, grab)'; }}
+        onPointerOut={() => { if (!pull.current) document.body.style.cursor = ''; }}
+      >
+        <RoundedBox args={[9, 0.6, 4.4]} radius={0.28} smoothness={6} position={[0, -0.3, 0]} receiveShadow castShadow>
+          <meshStandardMaterial color={dark ? PLATE_DARK : PLATE} roughness={0.9} />
+        </RoundedBox>
+      </group>
+      {mine && <MineCandle m={{ ...mine, clay: mineClay }} h={mineH} reduce={reduce} />}
       {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       <Coin position={[compact ? -2.9 : -4.3, compact ? 1.8 : 1.4, compact ? -1.2 : -1.6]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.4, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 2.6 : 3.0, compact ? 2.7 : 3.45, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />
-      <Cat onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : null; })()} />
+      <Cat onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} />
     </group>
   );
 }
 
-export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '' }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null }) {
+export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '', mineClay = null, onMine = () => {} }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null; mineClay?: string | null; onMine?: (made: boolean) => void }) {
   const dark = useDark();
   return (
     <Canvas
@@ -317,7 +398,7 @@ export default function KlineScene({ bars, visible, reduce, active, onHover, onD
         shadow-camera-bottom={-8}
       />
       <Lens />
-      <World bars={bars} reduce={reduce} onHover={onHover} onDive={onDive} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
+      <World bars={bars} reduce={reduce} onHover={onHover} onDive={onDive} mineClay={mineClay} onMine={onMine} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
     </Canvas>
   );
 }

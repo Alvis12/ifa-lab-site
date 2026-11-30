@@ -90,14 +90,14 @@ const description = zh
         <ClayKline
           client:visible
           bars={areas.map((a) => ({ key: a.key, label: zh ? a.name.zh : boardEn[a.key], name: t(a.name, lang), count: perArea(a.key), href: href(lang, `research#${a.key}`), clay: a.clay }))}
-          hint=""
-          hintTouch=""
+          hint={zh ? '按住板子空白處往上拉，捏一根你的 K 棒' : 'Press an empty spot on the board and pull up: knead a candle of your own'}
+          hintTouch={zh ? '點板子空白處，捏一根你的 K 棒（再點會長高）' : 'Tap an empty spot on the board to knead a candle (tap again to grow it)'}
           unit={zh ? '篇' : 'works'}
           wake={zh ? '點一下，讓 K 棒動起來' : 'Tap to bring the candles to life'}
           steps={steps}
           text={zh
-            ? { play: '播放實驗室的成長', pause: '暫停', year: '年份', total: '篇累積', replay: '', open: '', more: '其他 +', coin: ['叮！研究經費 +1（假的）', '金幣翻面了，論文還是要自己寫。', '再點也不會變成國科會計畫喔。'], cat: ['喵！我是 K 喵。', '按左上角的播放鍵，看 K 棒一年一年長高。', '滑過或點一下 K 棒，我就跑過去看。'] }
-            : { play: 'Play the lab’s growth', pause: 'Pause', year: 'Year', total: 'works so far', replay: '', open: '', more: 'others +', coin: ['Ding! Funding +1 (not really).', 'The coin flipped. The paper still needs writing.', 'Clicking will not turn it into a grant.'], cat: ['Meow! I am K-meow.', 'Press play, top left, to watch the candles grow year by year.', 'Point at or tap a candle and I will go look.'] }}
+            ? { play: '播放實驗室的成長', pause: '暫停', year: '年份', total: '篇累積', replay: '', open: '', more: '其他 +', coin: ['叮！研究經費 +1（假的）', '金幣翻面了，論文還是要自己寫。', '再點也不會變成國科會計畫喔。'], cat: ['喵！我是 K 喵。', '按左上角的播放鍵，看 K 棒一年一年長高。', '滑過或點一下 K 棒，我就跑過去看。'], mine: { ask: '你捏的這根 K 棒，想研究什麼？', go: '帶著它來加入我們', join: href(lang, 'join') } }
+            : { play: 'Play the lab’s growth', pause: 'Pause', year: 'Year', total: 'works so far', replay: '', open: '', more: 'others +', coin: ['Ding! Funding +1 (not really).', 'The coin flipped. The paper still needs writing.', 'Clicking will not turn it into a grant.'], cat: ['Meow! I am K-meow.', 'Press play, top left, to watch the candles grow year by year.', 'Point at or tap a candle and I will go look.'], mine: { ask: 'Your candle: what would you research?', go: 'Bring it to the lab', join: href(lang, 'join') } }}
         />
       </div>
       <ul class="legend" aria-label={zh ? '六個研究領域' : 'Six research areas'}>
@@ -341,6 +341,34 @@ const description = zh
     background: var(--surface); padding: 8px 16px; border-radius: var(--r-full); box-shadow: 4px 6px 14px var(--lo);
   }
   .visual :global(.kline-hint b) { color: var(--ink); }
+  /* R110 knead: the visitor's own candle asks for its area, then offers the way to the join page */
+  .visual :global(.kline-mine) {
+    position: absolute; right: 2%; top: 4%; z-index: 3; width: min(300px, 92%); display: grid; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
+    box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
+    font: 500 14px/1.4 var(--f-body);
+  }
+  .visual :global(.kline-mine p) { margin: 0; font-weight: 600; }
+  .visual :global(.kline-mine-areas) { display: flex; flex-wrap: wrap; gap: 6px; }
+  .visual :global(.kline-mine-areas button) {
+    min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-full); cursor: var(--cur-paw, pointer);
+    font: 500 13px/1 var(--f-body); color: var(--ink); background: color-mix(in oklab, var(--c) 22%, var(--surface));
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c) 55%, transparent);
+  }
+  .visual :global(.kline-mine-areas button[aria-pressed='true']) { background: var(--c); color: #fff; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15); }
+  /* phones: a slim strip over the empty top of the board, the areas (and, once one is picked, the way on, first) in one
+     swipeable row, so the candle in the middle stays in view */
+  @media (max-width: 559px) {
+    .visual :global(.kline-mine) { top: 6px; left: 6px; right: 6px; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
+    .visual :global(.kline-mine-areas) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .visual :global(.kline-mine-areas > *) { flex: none; }
+    .visual :global(.kline-mine-go) { order: -1; min-height: 36px; font-size: 13px; padding: 0 12px; }
+  }
+  .visual :global(.kline-mine-go) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .visual :global(.kline-mine) { animation: kline-mine-in 260ms var(--ease-out) both; }
+    @keyframes kline-mine-in { from { opacity: 0; translate: 0 -8px; } }
+  }
   .visual :global(.kline-hint[data-sr]) { clip-path: inset(50%); }
   /* timeline: a clay ticker in the empty top-left of the scene */
   .visual :global(.kline-time) {

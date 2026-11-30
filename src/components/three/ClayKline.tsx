@@ -19,7 +19,7 @@ type Props = {
   /** Touch screens, before the scene starts: how to wake it. */
   wake?: string;
   /** UI strings for the timeline and the toys. */
-  text?: { play: string; pause: string; year: string; total: string; more?: string; replay?: string; open?: string; coin: string[]; cat: string[] };
+  text?: { play: string; pause: string; year: string; total: string; more?: string; replay?: string; open?: string; coin: string[]; cat: string[]; mine?: { ask: string; go: string; join: string } };
 };
 
 // three.js (~240 KB gzip) is only fetched and parsed when the scene is about to show.
@@ -259,6 +259,13 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     return () => removeEventListener('pageshow', back);
   }, []);
 
+  // R110 knead: the visitor pulled a candle of their own out of the board; they pick its area, and it can come along to
+  // the join page's "your brick"
+  const [mine, setMine] = useState(false);
+  const [mineKey, setMineKey] = useState<string | null>(null);
+  const onMine = (made: boolean) => { setMine(made); if (!made) setMineKey(null); };
+  const mineBar = bars.find((b) => b.key === mineKey) ?? null;
+
   const onToy = (what: 'coin' | 'cat') => {
     (what === 'coin' ? coin : meow)();
     const lines = text?.[what] ?? [];
@@ -275,7 +282,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     <div ref={host} className="kline-canvas" data-intro={intro}>
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
-          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
+          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} mineClay={mineBar?.clay ?? null} onMine={onMine} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
         </Suspense>
       </div>
       {steps.length > 1 && text && (
@@ -294,6 +301,17 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
             aria-label={text.year} aria-valuetext={`${at?.label}, ${total} ${text.total}`}
             onChange={(e) => { setPlaying(false); setStep(+e.currentTarget.value); }}
           />
+        </div>
+      )}
+      {mine && text?.mine && (
+        <div className="kline-mine" role="group" aria-label={text.mine.ask}>
+          <p>{text.mine.ask}</p>
+          <div className="kline-mine-areas">
+            {bars.map((b) => (
+              <button key={b.key} type="button" aria-pressed={mineKey === b.key} style={{ ['--c' as string]: `var(--clay-${b.clay})` }} onClick={() => setMineKey(b.key)}>{b.name}</button>
+            ))}
+            {mineBar && <a className="kline-mine-go" href={`${text.mine.join}?area=${encodeURIComponent(mineBar.key)}#yours-h`}>{text.mine.go} →</a>}
+          </div>
         </div>
       )}
       {/* the hovered candle already wears its own 3D label: the capsule then only speaks to screen readers */}

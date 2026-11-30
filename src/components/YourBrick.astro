@@ -67,7 +67,7 @@ const T = {
       const n = (form.elements.namedItem('n') as HTMLInputElement).value.trim();
       const picked = [...form.querySelectorAll<HTMLInputElement>('input[name="a"]:checked')];
       you.style.setProperty('--c', `var(--clay-${picked[0]?.dataset.clay ?? 'grey'})`);
-      you.classList.toggle('named', !!n);
+      you.classList.toggle('named', !!n || (box.hasAttribute('data-kneaded') && picked.length > 0));
       name.textContent = n || T.you;
       const who = n || T.you, area = picked.length ? picked.map((p) => p.dataset.label).join(T.join) : T.noArea;
       const subject = n ? T.subject.replace('{n}', n) : T.subjectAnon;
@@ -75,6 +75,10 @@ const T = {
       clearTimeout(timer);
       timer = window.setTimeout(() => { live.textContent = T.live.replace('{n}', who).replace('{c}', box.dataset.next ?? ''); }, 600);
     };
+    // R110: a candle kneaded on the home page arrives with its area (?area=key) already ticked
+    const want = new URLSearchParams(location.search).get('area');
+    const box1 = want ? form.querySelector<HTMLInputElement>(`input[name="a"][value="${CSS.escape(want)}"]`) : null;
+    if (box1) { box1.checked = true; box.setAttribute('data-kneaded', ''); }
     form.addEventListener('input', draw);
     form.addEventListener('submit', (e) => e.preventDefault());
     draw();
