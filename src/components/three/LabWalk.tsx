@@ -73,16 +73,9 @@ export default function LabWalk({ steps, crew, text }: { steps: WalkStep[]; crew
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, [ok, N, segs]);
 
-  if (!ok || reduce) return <div ref={host} className="walk-canvas" aria-hidden="true" />;
   const s = steps[idx];
-  return (
-    <div ref={host} className="walk-canvas">
-      <div className="walk-3d" aria-hidden="true">
-        <Suspense fallback={null}>
-          <WalkScene T={T} reveal={reveal} steps={steps} crew={crew} joinOf={joinOf} reduce={reduce} visible={visible} small={small} onPick={setPick} next={text.next} />
-        </Suspense>
-      </div>
-      {/* decorative for screen readers: the page's text list carries the same content */}
+  // decorative for screen readers: the page's text list carries the same content
+  const card = (
       <div className="walk-card" aria-hidden="true">
         {text.eyebrow && !end && idx === 0 && <p className="eyebrow">{text.eyebrow}</p>}
         {end ? <>
@@ -99,6 +92,18 @@ export default function LabWalk({ steps, crew, text }: { steps: WalkStep[]; crew
         {/* inside the card, so it never sits on top of the scene */}
         {!end && idx === 0 && <a className="walk-skip" href={text.skipHref} tabIndex={-1}>{text.skip}</a>}
       </div>
+  );
+  // R114: the first year's card is in the page's HTML and shows at once; the 3D comes in behind it when ready (on a
+  // throttled phone the card waited ~6 s for the scene's script, and it was the page's largest text)
+  if (!ok || reduce) return <div ref={host} className="walk-canvas" aria-hidden="true">{card}</div>;
+  return (
+    <div ref={host} className="walk-canvas">
+      <div className="walk-3d" aria-hidden="true">
+        <Suspense fallback={null}>
+          <WalkScene T={T} reveal={reveal} steps={steps} crew={crew} joinOf={joinOf} reduce={reduce} visible={visible} small={small} onPick={setPick} next={text.next} />
+        </Suspense>
+      </div>
+      {card}
       {/* it looks like a button, so it is one: one step down (pointer only; keyboard users have the skip link) */}
       <button type="button" className="walk-hint" aria-hidden="true" tabIndex={-1} data-off={scrolled ? '' : undefined}
         onClick={() => window.scrollBy({ top: window.innerHeight * 0.9, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{text.hint}</button>
