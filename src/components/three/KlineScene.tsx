@@ -1,8 +1,8 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CanvasTexture, Color, SRGBColorSpace, type Group, type Mesh, type PerspectiveCamera } from 'three';
+import { CanvasTexture, Color, SRGBColorSpace, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
 import { RoundedBox, TagSprite, useDark, CLAY } from './util';
-import type { Bar } from './ClayKline';
+import { DIVE_MS, type Bar } from './ClayKline';
 
 /** Clay palette (light values; the scene keeps one look in both themes, like a physical toy). */
 const UP = CLAY.up;
@@ -63,7 +63,7 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
 }
 
 /** One candle = one research area. Body height grows with the number of works in that area. */
-function Candle({ bar, x, base, up, reduce, onHover, on, unit }: { bar: Bar; x: number; base: number; up: boolean; reduce: boolean; onHover: (b: Bar | null) => void; on: boolean; unit: string }) {
+function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { bar: Bar; x: number; base: number; up: boolean; reduce: boolean; onHover: (b: Bar | null) => void; onPick: (b: Bar, at: Vector3) => void; on: boolean; tag: boolean; unit: string }) {
   const g = useRef<Group>(null);
   const lift = useRef<Group>(null);
   const squish = useRef({ v: 0, x: 0 }); // spring state for the press-and-bounce
@@ -105,13 +105,13 @@ function Candle({ bar, x, base, up, reduce, onHover, on, unit }: { bar: Bar; x: 
 
   return (
     <group position={[x, base, 0]}>
-      {on && <TagSprite text={`${bar.name} · ${bar.count} ${unit}`} position={[0, bodyH + 1.2, 0.9]} height={0.46} />}
+      {on && tag && <TagSprite text={`${bar.name} · ${bar.count} ${unit}`} position={[0, bodyH + 1.2, 0.9]} height={0.46} />}
       <group ref={lift}>
       <group
         ref={g}
         onPointerOver={(e) => { e.stopPropagation(); onHover(bar); document.body.style.cursor = 'var(--cur-paw, pointer)'; poke(e); }}
         onPointerOut={() => { onHover(null); document.body.style.cursor = ''; }}
-        onClick={(e) => { e.stopPropagation(); window.location.href = bar.href; }}
+        onClick={(e) => { e.stopPropagation(); onPick(bar, (g.current ?? e.eventObject).localToWorld(new Vector3(0, bodyH / 2 + 0.35, 0))); }}
       >
         <mesh position={[0, bodyH / 2 + 0.35, 0]} castShadow>
           <capsuleGeometry args={[0.07, bodyH + 0.55, 4, 12]} />
@@ -213,10 +213,37 @@ function Lens() {
   return null;
 }
 
-function World({ bars, reduce, onHover, active, dark, onToy, lookAt, unit }: { unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null }) {
+/** R110 dive: the camera flies into the clicked candle; ClayKline floods the frame with its colour and opens the research page. */
+const LOOK = new Vector3(0.35, 1.1, 0);
+
+function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, unit }: { unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null }) {
   const compact = useThree((st) => st.size.width) < 560;
   const world = useRef<Group>(null);
   const target = useRef({ x: 0, y: 0 });
+  const camera = useThree((st) => st.camera);
+  const dive = useRef<{ t0: number; from: Vector3; to: Vector3; at: Vector3 } | null>(null);
+  const [diving, setDiving] = useState(false); // the floating tag would fly into the lens with the camera
+  // back from the back-forward cache: the camera returns to where it was before the dive
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      const d = dive.current;
+      if (!e.persisted || !d) return;
+      dive.current = null;
+      setDiving(false);
+      camera.position.copy(d.from);
+      camera.lookAt(LOOK);
+    };
+    addEventListener('pageshow', back);
+    return () => removeEventListener('pageshow', back);
+  }, [camera]);
+  const pick = (b: Bar, at: Vector3) => {
+    if (dive.current) return;
+    const ndc = at.clone().project(camera);
+    // stop just outside the candle's face, on the line from the camera to its centre
+    const to = at.clone().add(camera.position.clone().sub(at).normalize().multiplyScalar(0.5));
+    if (!reduce) { dive.current = { t0: performance.now(), from: camera.position.clone(), to, at }; setDiving(true); }
+    onDive(b, { x: (ndc.x + 1) / 2, y: (1 - ndc.y) / 2 });
+  };
 
   // Rising trend: each candle opens near the previous close; colour follows the step direction.
   const layout = useMemo(() => {
@@ -230,6 +257,15 @@ function World({ bars, reduce, onHover, active, dark, onToy, lookAt, unit }: { u
   }, [bars]);
 
   useFrame(({ pointer }) => {
+    const d = dive.current;
+    if (d) {
+      // ease in-out cubic: a short wind-up, then the rush into the clay
+      const t = Math.min(1, (performance.now() - d.t0) / DIVE_MS);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      camera.position.lerpVectors(d.from, d.to, e);
+      camera.lookAt(LOOK.clone().lerp(d.at, Math.min(1, e * 1.6)));
+      return; // the board holds still under the dive (no pointer sway)
+    }
     if (!world.current || reduce) return;
     target.current.x += (pointer.x * 0.35 - target.current.x) * 0.05;
     target.current.y += (-pointer.y * 0.08 - target.current.y) * 0.05;
@@ -242,7 +278,7 @@ function World({ bars, reduce, onHover, active, dark, onToy, lookAt, unit }: { u
       <RoundedBox args={[9, 0.6, 4.4]} radius={0.28} smoothness={6} position={[0, -0.3, 0]} receiveShadow castShadow>
         <meshStandardMaterial color={dark ? PLATE_DARK : PLATE} roughness={0.9} />
       </RoundedBox>
-      {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} on={active?.key === l.bar.key} unit={unit} />)}
+      {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       <Coin position={[compact ? -2.9 : -4.3, compact ? 1.8 : 1.4, compact ? -1.2 : -1.6]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.4, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
@@ -252,7 +288,7 @@ function World({ bars, reduce, onHover, active, dark, onToy, lookAt, unit }: { u
   );
 }
 
-export default function KlineScene({ bars, visible, reduce, active, onHover, onToy, lookAt = null, unit = '' }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null }) {
+export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '' }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null }) {
   const dark = useDark();
   return (
     <Canvas
@@ -281,7 +317,7 @@ export default function KlineScene({ bars, visible, reduce, active, onHover, onT
         shadow-camera-bottom={-8}
       />
       <Lens />
-      <World bars={bars} reduce={reduce} onHover={onHover} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
+      <World bars={bars} reduce={reduce} onHover={onHover} onDive={onDive} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
     </Canvas>
   );
 }

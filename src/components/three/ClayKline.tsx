@@ -32,6 +32,8 @@ const KlineScene = lazy(loadScene);
     title gets one clay squash. Not again in that tab (sessionStorage), not with reduced motion, not on 4-core machines. */
 const INTRO_KEY = 'kline-intro';
 const INTRO_MS = 2200;
+/** R110: how long the camera takes to fly into a clicked candle before the research page opens. */
+export const DIVE_MS = 640;
 function introWanted() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   if ((navigator.hardwareConcurrency ?? 8) <= 4) return false;
@@ -219,6 +221,44 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   const busy = playing || intro === 'run';
   const at = steps[Math.max(0, step)];
 
+  // R110: the research page for the candle under the pointer renders in the background, so the dive lands on a ready page
+  const warm = useRef(new Set<string>());
+  useEffect(() => {
+    if (!active || warm.current.has(active.href) || !HTMLScriptElement.supports?.('speculationrules')) return;
+    warm.current.add(active.href);
+    const s = document.createElement('script');
+    s.type = 'speculationrules';
+    s.textContent = JSON.stringify({ prerender: [{ urls: [active.href] }] });
+    document.head.append(s);
+  }, [active]);
+
+  // R110 dive: the camera flies into the candle (KlineScene), its colour floods the screen from the candle outwards, then
+  // the research page opens with that area picked; the colour squeezes into the area's chip (Base.astro, vt-dive)
+  const onDive = (bar: Bar, at: { x: number; y: number }) => {
+    const el = host.current;
+    if (!el || reduce) { location.href = bar.href; return; }
+    const flood = document.createElement('div');
+    flood.className = 'kline-dive';
+    flood.style.background = `var(--clay-${bar.clay}, var(--clay-grey))`;
+    document.body.append(flood);
+    el.dataset.diving = '';
+    const r = el.getBoundingClientRect();
+    const c = `${(r.left + at.x * r.width).toFixed(0)}px ${(r.top + at.y * r.height).toFixed(0)}px`;
+    flood.animate([{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight).toFixed(0)}px at ${c})` }],
+      { duration: DIVE_MS * 0.55, delay: DIVE_MS * 0.45, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    setTimeout(() => { flood.dataset.vtDive = bar.href; location.href = bar.href; }, DIVE_MS);
+  };
+  // coming back from the back-forward cache: the screen is the board again, not the colour it dived into
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      document.querySelectorAll('.kline-dive').forEach((n) => n.remove());
+      if (host.current) delete host.current.dataset.diving;
+    };
+    addEventListener('pageshow', back);
+    return () => removeEventListener('pageshow', back);
+  }, []);
+
   const onToy = (what: 'coin' | 'cat') => {
     (what === 'coin' ? coin : meow)();
     const lines = text?.[what] ?? [];
@@ -235,7 +275,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     <div ref={host} className="kline-canvas" data-intro={intro}>
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
-          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
+          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
         </Suspense>
       </div>
       {steps.length > 1 && text && (

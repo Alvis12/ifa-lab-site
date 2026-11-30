@@ -320,6 +320,8 @@ const description = zh
   .visual { position: relative; margin-right: max(-128px, min(0px, calc((var(--page) - 100vw) / 2))); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
   .visual :global(.kline-canvas) { position: absolute; inset: 0; }
   .visual :global(.kline-canvas canvas) { touch-action: pan-y; }
+  /* R110: diving into a candle: the year control and the caption step aside so only the board flies at the camera */
+  .visual :global(.kline-canvas[data-diving] > :not(:first-child)) { opacity: 0; transition: opacity 160ms var(--ease-out); }
   .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
   /* the capture: only the matching file downloads (a custom property holding url() fetches nothing until used) */
   @media (min-width: 768px), (max-width: 559px) {
