@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CanvasTexture, Color, SRGBColorSpace, Vector3, type Group, type Mesh, type PerspectiveCamera } from 'three';
+import { CanvasTexture, Color, SRGBColorSpace, Vector3, type DirectionalLight, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PerspectiveCamera, type PointLight, type Sprite } from 'three';
 import { RoundedBox, TagSprite, useDark, CLAY } from './util';
 import { DIVE_MS, type Bar } from './ClayKline';
 
@@ -24,7 +24,7 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
     const c = document.createElement('canvas');
     c.width = 512; c.height = 280;
     const g = c.getContext('2d')!;
-    g.fillStyle = '#1d2633';
+    g.fillStyle = dark && !on ? '#eef3ff' : '#1d2633'; // R111 night: pale letters on a dark plate, like a lit stall sign
     g.font = '400 120px Huninn, Fredoka, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     // long names: CJK splits in half, Latin splits at a space; a single long word shrinks to fit instead
@@ -48,7 +48,7 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
   }, [text, dark, fontReady, on]);
   useEffect(() => () => tex.dispose(), [tex]);
   // the plate wears a pale coat of its area colour, so board, legend and cards all speak one colour code
-  const tint = useMemo(() => '#' + new Color(fill).lerp(new Color(dark ? '#3a4558' : '#ffffff'), dark ? 0.3 : 0.5).getHexString(), [fill, dark]);
+  const tint = useMemo(() => '#' + new Color(fill).lerp(new Color(dark ? '#1c2334' : '#ffffff'), dark ? 0.55 : 0.5).getHexString(), [fill, dark]);
   return (
     <group position={[x, on ? 0.18 : 0, 0.82]} rotation={[on ? -0.45 : -0.62, 0, 0]}>
       <RoundedBox args={[1.14, 0.62, 0.12]} radius={0.05} smoothness={3} position={[0, 0.31, 0]} castShadow receiveShadow>
@@ -61,6 +61,11 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
     </group>
   );
 }
+
+/** R111 night market: 0 by day, 1 at night (dark theme), eased between so a theme switch dims the board like dusk.
+    Candles glow from inside like lanterns, the coins become lamps that light the board, the cat curls up asleep. */
+const nite = { v: -1 };
+const NIGHT_GLOW = 0.5;
 
 /** R110 knead: true while the visitor pulls a candle out of the board (other candles then ignore the pointer). */
 let kneading = false;
@@ -81,8 +86,11 @@ function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { 
   }
   hs.current.to = bar.count === 0 ? 0.001 : 1; // no work yet: the candle is not on the board
   const color = (CLAY as Record<string, string>)[bar.clay] ?? (up ? UP : DOWN); // area colour, same as the cards below
+  const mats = useRef<(MeshStandardMaterial | null)[]>([]);
 
   useFrame((_, dt) => {
+    const glow = Math.max(on ? 0.35 : 0, nite.v * (on ? 0.9 : NIGHT_GLOW));
+    for (const m of mats.current) if (m) m.emissiveIntensity = glow;
     const s = squish.current;
     // critically-damped-ish spring back to 0
     const k = 180, d = 14;
@@ -119,10 +127,10 @@ function Candle({ bar, x, base, up, reduce, onHover, onPick, on, tag, unit }: { 
       >
         <mesh position={[0, bodyH / 2 + 0.35, 0]} castShadow>
           <capsuleGeometry args={[0.07, bodyH + 0.55, 4, 12]} />
-          <meshStandardMaterial color={color} roughness={0.85} emissive={color} emissiveIntensity={on ? 0.35 : 0} />
+          <meshStandardMaterial ref={(m) => { mats.current[0] = m; }} color={color} roughness={0.85} emissive={color} emissiveIntensity={0} />
         </mesh>
         <RoundedBox args={[0.7, bodyH, 0.7]} radius={0.2} smoothness={5} position={[0, bodyH / 2 + 0.35, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={color} roughness={0.85} emissive={color} emissiveIntensity={on ? 0.35 : 0} />
+          <meshStandardMaterial ref={(m) => { mats.current[1] = m; }} color={color} roughness={0.85} emissive={color} emissiveIntensity={0} />
         </RoundedBox>
       </group>
       </group>
@@ -138,7 +146,9 @@ function MineCandle({ m, h, reduce }: { m: Mine; h: { current: { to: number } };
   const g = useRef<Group>(null);
   const s = useRef({ y: 0.001, v: 0 });
   const color = m.clay ? (CLAY as Record<string, string>)[m.clay] ?? CLAY.grey : CLAY.grey;
+  const mats = useRef<(MeshStandardMaterial | null)[]>([]);
   useFrame((_, dt) => {
+    for (const q of mats.current) if (q) q.emissiveIntensity = nite.v * NIGHT_GLOW;
     const st = s.current, to = Math.max(0.001, h.current.to), k = Math.min(dt, 1 / 30);
     if (reduce) { st.y = to; st.v = 0; }
     else { st.v += (-(st.y - to) * 160 - st.v * 11) * k; st.y += st.v * k; } // a soft spring: overshoots a little, like clay
@@ -153,10 +163,10 @@ function MineCandle({ m, h, reduce }: { m: Mine; h: { current: { to: number } };
       <group ref={g}>
         <mesh position={[0, 0.5, 0]} castShadow>
           <capsuleGeometry args={[0.07, 1.4, 4, 12]} />
-          <meshStandardMaterial color={color} roughness={0.92} />
+          <meshStandardMaterial ref={(q) => { mats.current[0] = q; }} color={color} emissive={color} emissiveIntensity={0} roughness={0.92} />
         </mesh>
         <RoundedBox args={[0.7, 1, 0.7]} radius={0.2} smoothness={5} position={[0, 0.5, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={color} roughness={0.92} />
+          <meshStandardMaterial ref={(q) => { mats.current[1] = q; }} color={color} emissive={color} emissiveIntensity={0} roughness={0.92} />
         </RoundedBox>
       </group>
     </group>
@@ -166,7 +176,12 @@ function MineCandle({ m, h, reduce }: { m: Mine; h: { current: { to: number } };
 function Coin({ position, phase, reduce, onFlip }: { position: [number, number, number]; phase: number; reduce: boolean; onFlip: () => void }) {
   const m = useRef<Mesh>(null);
   const flip = useRef(1); // 0→1 over one flip
+  const mat = useRef<MeshStandardMaterial>(null);
+  const lamp = useRef<PointLight>(null);
   useFrame(({ clock }, dt) => {
+    // night: the coin is a lamp; its light stays in the scene by day at 0 (adding a light later recompiles every shader)
+    if (mat.current) mat.current.emissiveIntensity = nite.v * 0.5;
+    if (lamp.current) lamp.current.intensity = nite.v * 7 * (reduce ? 1 : 0.92 + Math.sin(clock.getElapsedTime() * 3.1 + phase * 2) * 0.08);
     if (!m.current || reduce) return;
     const t = clock.getElapsedTime();
     const f = flip.current;
@@ -185,17 +200,63 @@ function Coin({ position, phase, reduce, onFlip }: { position: [number, number, 
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
       <cylinderGeometry args={[0.38, 0.38, 0.14, 40]} />
-      <meshStandardMaterial color={SUN} roughness={0.75} />
+      <meshStandardMaterial ref={mat} color={SUN} roughness={0.75} emissive={SUN} emissiveIntensity={0} />
+      <pointLight ref={lamp} color="#ffc768" intensity={0} distance={6} decay={1.6} />
     </mesh>
   );
 }
 
 /** The advisor's cat, because of course. */
+/** A small pale "z" drawn once, for the sleeping cat. */
+function useZ() {
+  const t = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    g.font = '700 52px system-ui, sans-serif'; g.fillStyle = '#dfe7ff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('z', 32, 34);
+    const x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; return x;
+  }, []);
+  useEffect(() => () => t.dispose(), [t]);
+  return t;
+}
+
 function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: number | null; dark: boolean; onPet: () => void }) {
   const tail = useRef<Mesh>(null);
   const hop = useRef(1);
-  const head = useRef<Mesh>(null);
+  const head = useRef<Group>(null);
   const body = useRef<Group>(null);
+  const trunk = useRef<Mesh>(null);
+  const eyes = useRef<(Mesh | null)[]>([]);
+  const zs = useRef<(Sprite | null)[]>([]);
+  const zTex = useZ();
+  // R111 night: asleep at home in the dark; a pet (or a hovered candle) wakes it for a while
+  const zz = useRef(0);
+  const wake = useRef(0);
+  const pose = (t: number, k: number) => {
+    const z = zz.current;
+    if (head.current) {
+      head.current.position.set(0.55 + z * 0.2, 1.15 - z * 0.42, z * 0.05);
+      head.current.rotation.z = (reduce ? 0 : Math.sin(t * 0.9) * 0.06) * (1 - z) - z * 0.32;
+    }
+    for (const e of eyes.current) if (e) e.scale.y = 1 - z * 0.85;
+    if (trunk.current) trunk.current.scale.y = 0.85 * (1 + (reduce ? 0 : Math.sin(t * 1.5)) * 0.035 * z);
+    if (tail.current) {
+      tail.current.rotation.z = (0.6 + (reduce ? 0 : Math.sin(t * 2.2) * 0.25)) * (1 - z) + 1.45 * z;
+      tail.current.position.set(-0.75 + z * 0.2, 0.85 - z * 0.5, z * 0.42);
+    }
+    zs.current.forEach((s, i) => {
+      if (!s) return;
+      const c = reduce ? 0.35 + i * 0.3 : (t * 0.32 + i / 3) % 1; // each z drifts up and fades, one after another
+      s.position.set(0.8 + c * 0.25, 1.35 + c * 1.2, 0.2);
+      s.scale.setScalar(0.22 + c * 0.22);
+      s.material.opacity = z * Math.sin(Math.PI * c) * k;
+    });
+  };
+  useFrame(({ clock }) => {
+    if (!reduce) return;
+    zz.current = dark && targetX === null && performance.now() > wake.current ? 1 : 0; // no easing, no drifting z's
+    pose(clock.getElapsedTime(), 1);
+  });
   // rests in the back-right corner, beside the last candle; trots to the front edge when a candle is hovered
   const home = { x: 4.0, z: -1.25 }; // behind the last candle's shoulder, clear of its nameplate
   useFrame(({ clock }, dt) => {
@@ -215,26 +276,34 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
       b.rotation.y += (face - b.rotation.y) * Math.min(1, dt * 8);
       if (hop.current < 1) hop.current = Math.min(1, hop.current + dt / 0.5);
       b.position.y = (moving ? Math.abs(Math.sin(t * 14)) * 0.08 : 0) + Math.sin(Math.PI * hop.current) * 0.7;
+      const sleepy = nite.v > 0.6 && targetX === null && !moving && hop.current >= 1 && performance.now() > wake.current;
+      zz.current += ((sleepy ? 1 : 0) - zz.current) * Math.min(1, dt * (sleepy ? 1.2 : 6)); // dozes off slowly, wakes at once
     }
-    if (tail.current) tail.current.rotation.z = 0.6 + Math.sin(t * 2.2) * 0.25;
-    if (head.current) head.current.rotation.z = Math.sin(t * 0.9) * 0.06;
+    pose(t, 1);
   });
-  const fur = <meshStandardMaterial color={dark ? '#5d667a' : FUR} roughness={0.9} />;
+  const fur = <meshStandardMaterial color={dark ? '#5d667a' : FUR} emissive={dark ? '#323c58' : '#000000'} roughness={0.9} />; // night: a faint moonlit sheen, or the cat vanishes into the dark
   return (
     <group
       ref={body} position={[home.x, 0, home.z]} rotation={[0, -0.5, 0]} scale={0.72}
-      onClick={(e) => { e.stopPropagation(); if (hop.current >= 1) hop.current = 0; onPet(); }}
+      onClick={(e) => { e.stopPropagation(); wake.current = performance.now() + 6000; if (hop.current >= 1) hop.current = 0; onPet(); }}
       onPointerDown={(e) => e.stopPropagation()}
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
-      <mesh position={[0, 0.5, 0]} scale={[1.15, 0.85, 0.9]} castShadow><sphereGeometry args={[0.62, 32, 24]} />{fur}</mesh>
-      <mesh ref={head} position={[0.55, 1.15, 0]} castShadow><sphereGeometry args={[0.46, 32, 24]} />{fur}</mesh>
-      <mesh position={[0.48, 1.6, 0.22]} rotation={[0, 0, 0.15]} castShadow><coneGeometry args={[0.16, 0.32, 16]} />{fur}</mesh>
-      <mesh position={[0.48, 1.6, -0.22]} rotation={[0, 0, 0.15]} castShadow><coneGeometry args={[0.16, 0.32, 16]} />{fur}</mesh>
-      <mesh position={[0.98, 1.1, 0]}><sphereGeometry args={[0.06, 12, 8]} /><meshStandardMaterial color="#f2a3b3" roughness={0.8} /></mesh>
-      <mesh position={[0.9, 1.25, 0.17]}><sphereGeometry args={[0.07, 12, 8]} /><meshStandardMaterial color="#ffffff" roughness={0.6} /></mesh>
-      <mesh position={[0.9, 1.25, -0.17]}><sphereGeometry args={[0.07, 12, 8]} /><meshStandardMaterial color="#ffffff" roughness={0.6} /></mesh>
+      <mesh ref={trunk} position={[0, 0.5, 0]} scale={[1.15, 0.85, 0.9]} castShadow><sphereGeometry args={[0.62, 32, 24]} />{fur}</mesh>
+      <group ref={head} position={[0.55, 1.15, 0]}>
+        <mesh castShadow><sphereGeometry args={[0.46, 32, 24]} />{fur}</mesh>
+        <mesh position={[-0.07, 0.45, 0.22]} rotation={[0, 0, 0.15]} castShadow><coneGeometry args={[0.16, 0.32, 16]} />{fur}</mesh>
+        <mesh position={[-0.07, 0.45, -0.22]} rotation={[0, 0, 0.15]} castShadow><coneGeometry args={[0.16, 0.32, 16]} />{fur}</mesh>
+        <mesh position={[0.43, -0.05, 0]}><sphereGeometry args={[0.06, 12, 8]} /><meshStandardMaterial color="#f2a3b3" roughness={0.8} /></mesh>
+        <mesh ref={(m) => { eyes.current[0] = m; }} position={[0.35, 0.1, 0.17]}><sphereGeometry args={[0.07, 12, 8]} /><meshStandardMaterial color="#ffffff" roughness={0.6} /></mesh>
+        <mesh ref={(m) => { eyes.current[1] = m; }} position={[0.35, 0.1, -0.17]}><sphereGeometry args={[0.07, 12, 8]} /><meshStandardMaterial color="#ffffff" roughness={0.6} /></mesh>
+      </group>
+      {[0, 1, 2].map((i) => (
+        <sprite key={i} ref={(s) => { zs.current[i] = s; }} renderOrder={9}>
+          <spriteMaterial map={zTex} transparent opacity={0} depthWrite={false} toneMapped={false} />
+        </sprite>
+      ))}
       <mesh ref={tail} position={[-0.75, 0.85, 0]} rotation={[0, 0, 0.6]} castShadow><capsuleGeometry args={[0.1, 0.8, 4, 12]} />{fur}</mesh>
     </group>
   );
@@ -347,6 +416,11 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
     world.current.rotation.x = target.current.y;
   });
 
+  useFrame((_, dt) => {
+    const to = dark ? 1 : 0;
+    nite.v = nite.v < 0 || reduce ? to : nite.v + (to - nite.v) * Math.min(1, dt * 2.2); // dusk takes about a second
+  });
+
   return (
     <group ref={world}>
       <group
@@ -369,6 +443,24 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
   );
 }
 
+const DAY_SKY = new Color('#ffffff'), NIGHT_SKY = new Color('#8796c4');
+const DAY_GROUND = new Color('#b9c6d8'), NIGHT_GROUND = new Color('#252c40');
+const SUNLIGHT = new Color('#ffffff'), MOONLIGHT = new Color('#a9bbff');
+/** Day: soft white sky light. Night: a dim blue sky and a cool moon, so the lit candles and lamps carry the board. */
+function Sky() {
+  const hemi = useRef<HemisphereLight>(null);
+  useFrame(() => {
+    const n = Math.max(0, nite.v), h = hemi.current;
+    if (!h) return;
+    h.color.copy(DAY_SKY).lerp(NIGHT_SKY, n);
+    h.groundColor.copy(DAY_GROUND).lerp(NIGHT_GROUND, n);
+    h.intensity = 1.6 - n * 0.8;
+    const d = h.parent?.children.find((c) => (c as DirectionalLight).isDirectionalLight) as DirectionalLight | undefined;
+    if (d) { d.color.copy(SUNLIGHT).lerp(MOONLIGHT, n); d.intensity = 2.4 - n * 1.3; }
+  });
+  return <hemisphereLight ref={hemi} args={['#ffffff', '#b9c6d8', 1.6]} />;
+}
+
 export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '', mineClay = null, onMine = () => {} }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null; mineClay?: string | null; onMine?: (made: boolean) => void }) {
   const dark = useDark();
   return (
@@ -384,7 +476,7 @@ export default function KlineScene({ bars, visible, reduce, active, onHover, onD
       }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
     >
-      <hemisphereLight args={['#ffffff', '#b9c6d8', 1.6]} />
+      <Sky />
       <directionalLight
         position={[5, 9, 6]}
         intensity={2.4}
