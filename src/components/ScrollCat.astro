@@ -208,6 +208,40 @@ const text = zh
       });
       homes.forEach((h) => io.observe(h));
     }
+    // R110 K-meow shows the way (AskCat): the cat leaps off its candle in an arc to the spot (detail x, y: where to land,
+    // in the window), says so, and leaps back. Cancelling the event tells AskCat the cat went (else it stamps a paw).
+    let hop: Animation | null = null;
+    addEventListener('kmeow:point', (e) => {
+      const d = (e as CustomEvent).detail as { x: number; y: number; say: string };
+      if (root.hidden || root.classList.contains('away') || root.classList.contains('short') || hop || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      e.preventDefault();
+      cancelAnimationFrame(raf); raf = 0; clearTimeout(still); clearTimeout(idle); clearTimeout(rest);
+      const r = rider.getBoundingClientRect();
+      const dx = Math.round(d.x - r.left), dy = Math.round(d.y - (r.top + 42));
+      root.classList.add('pointing', 'moving');
+      root.dataset.dir = dy > 0 ? 'down' : 'up';
+      pose('slide');
+      const arc = [
+        { transform: 'none' },
+        { transform: `translate(${dx * 0.5}px, ${Math.min(dy * 0.5, 0) - 110}px) rotate(-16deg)`, offset: 0.45 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1.12, 0.86)`, offset: 0.82 },
+        { transform: `translate(${dx}px, ${dy}px)` },
+      ];
+      hop = rider.animate(arc, { duration: 640, easing: 'cubic-bezier(0.3, 0, 0.35, 1)', fill: 'forwards' });
+      hop.finished.then(() => {
+        pose('front');
+        bubble.textContent = d.say;
+        root.classList.add('talking');
+        clearTimeout(talk);
+        talk = window.setTimeout(() => {
+          root.classList.remove('talking');
+          bubble.textContent = '';
+          pose('slide');
+          const back = rider.animate([...arc].reverse().map((k, i, all) => ({ ...k, offset: i === 0 ? 0 : i === all.length - 1 ? 1 : 1 - (k as { offset: number }).offset })), { duration: 560, easing: 'cubic-bezier(0.3, 0, 0.35, 1)', fill: 'forwards' });
+          back.finished.then(() => { hop?.cancel(); back.cancel(); hop = null; root.classList.remove('pointing'); kick(); });
+        }, 2200);
+      });
+    });
     btn.addEventListener('click', (e) => {
       if (moved) { e.preventDefault(); moved = false; return; } // that was a drag, not a click
       meow();
@@ -333,4 +367,7 @@ const text = zh
   }
   .bubble:empty { display: none; }
   .talking .bubble { opacity: 1; translate: 0 0; }
+  /* pointing at a spot on the page (R110): the bubble goes on the far side, off the text the cat points at */
+  .pointing .bubble { right: auto; left: calc(100% + 4px); translate: -6px 0; }
+  .pointing.talking .bubble { translate: 0 0; }
 </style>

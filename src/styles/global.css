@@ -277,6 +277,28 @@ html.theme-vt * { view-transition-name: none !important; }
 @keyframes vt-dive-new { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
 /* R110: the colour of a clicked home-page candle floods the whole screen before the research page opens (ClayKline) */
 div.kline-dive { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+/* R110 K-meow shows the way (AskCat): the spot glows like pressed clay and K-meow's paw stamps beside it */
+.kmeow-here { border-radius: var(--r-sm); box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 30%, transparent); background-color: color-mix(in oklab, var(--accent) 10%, transparent); }
+.kmeow-here:focus { outline: none; }
+span.kmeow-paw { position: absolute; z-index: 40; pointer-events: none; }
+span.kmeow-paw svg { display: block; fill: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .kmeow-here { animation: kmeow-here 2.6s var(--ease-out) both; }
+  @keyframes kmeow-here {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent); }
+    18% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--accent) 30%, transparent); }
+    75% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 22%, transparent); }
+    100% { box-shadow: 0 0 0 12px transparent; background-color: transparent; }
+  }
+  span.kmeow-paw { animation: kmeow-paw 2.6s var(--ease-out) both; }
+  @keyframes kmeow-paw {
+    0% { opacity: 0; translate: -18px 0; rotate: -20deg; }
+    14% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1.15 0.85; }
+    24% { scale: 1; }
+    80% { opacity: 1; translate: 0 0; }
+    100% { opacity: 0; translate: -10px 0; }
+  }
+}
 
 /* Section headings rise line by line out of a mask, once, as they scroll in (script at the end of Base.astro).
    Never hidden while waiting (R109): a full-page screenshot or a jump down the page shows every heading.
