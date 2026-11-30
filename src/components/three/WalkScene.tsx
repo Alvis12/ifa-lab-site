@@ -275,12 +275,16 @@ function Rig({ at, L, c, reveal, focus }: { at: RefObject<Vector3>; L: Layout; c
     // fits in height (a tall year was cut off at the top, leaving most of the frame empty), then each year's own zoom
     const yr = L[clamp(Math.round(T), 0, L.length - 1)], h = yr.close - yr.open;
     // phones: the text card covers the lower third, so the candle and its year tag must fit the ~60% of height above it
-    const dH = (wide ? GX * 5.8 : GX * 3.4) / (2 * tan * aspect), dV = wide ? (h + 4.6) / (2 * tan) : (h + 3.6) / (2 * tan * 0.6);
+    // R109 (blind jury: the phone's first screen was one small candle off to the right in empty space): before the
+    // first year there is nothing beside it, so phones start closer and centred, widening to 3.4 candles by year one
+    const dH = (wide ? GX * 5.8 : GX * (2.2 + 1.2 * clamp(T))) / (2 * tan * aspect), dV = wide ? (h + 4.6) / (2 * tan) : (h + 3.6) / (2 * tan * 0.6);
     let d = Math.max(dH, dV) * keyAt(ZOOM, T);
     const yaw = keyAt(YAW, T), lift = keyAt(LIFT, T);
     // aim at the middle of what must show, from the year tag under the candle (about h + 0.85 below the cat) to the
     // cat's ears (0.9 above): aimed higher, a tall year's tag fell below the window on desktop
     let lookY = wide ? a.y - h * 0.5 - 0.1 : a.y + 0.6 - h * 0.5;
+    // phones, before the first year: aim a little higher so the lone candle sits mid-way between header and card
+    if (!wide) lookY += (1 - clamp(T)) * 0.2 * tan * d;
     // the last step: the dashed next candle rises from this year's top, about 2.9 above it with its word; frame from this
     // year's tag to that word (aimed at the candle alone, the dashed box ran under the header)
     const g = ease(clamp((T - (L.length - 1.7)) / 0.7));
@@ -292,7 +296,7 @@ function Rig({ at, L, c, reveal, focus }: { at: RefObject<Vector3>; L: Layout; c
     // on the last step the dashed next candle stands one slot right: aim a little right so it clears the scroll rail
     // phones and tablets: this year sat right of centre with empty space beside it while last year was cut at the left
     // edge, so aim about half a slot back and both years fit
-    const ax = a.x + (wide ? clamp(T - (L.length - 2)) * GX * 0.7 : g * GX * 0.55 - (1 - g) * GX * 0.5);
+    const ax = a.x + (wide ? clamp(T - (L.length - 2)) * GX * 0.7 : g * GX * 0.55 - (1 - g) * GX * 0.5 * clamp(T));
     want.set(ax + Math.sin(yaw) * d, lookY + lift * d, Math.cos(yaw) * d);
     wantLook.set(ax + 0.2, lookY, 0);
     // the ending: the whole chart from a high three-quarter view, the dashed next candle included
