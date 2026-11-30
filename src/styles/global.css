@@ -226,7 +226,8 @@ div.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; disp
   /* every other page change (a paper, a member, a filter, the way back to them): the shared elements carry it, over a
      quick settle of the page (owner, 11/30: the bars only between the pages of the top menu, so these stay visible) */
   ::view-transition-old(root) { animation: 120ms var(--ease-out) both vt-out; }
-  ::view-transition-new(root) { animation: 200ms var(--ease-out) both vt-in; }
+  /* R110 (blind jury 6): the new page waits until the old one is nearly gone; together they crossfaded into unreadable text */
+  ::view-transition-new(root) { animation: 200ms var(--ease-out) 90ms both vt-in; }
   /* the brick becoming the paper's slab: a springy grow, the clay snapshot stretched to the slab's shape */
   ::view-transition-group(vt-slab) { animation-duration: 560ms; animation-timing-function: cubic-bezier(0.2, 1.25, 0.3, 1); z-index: 2; }
   ::view-transition-old(vt-slab), ::view-transition-new(vt-slab) { width: 100%; height: 100%; object-fit: fill; }

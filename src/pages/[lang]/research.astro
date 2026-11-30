@@ -352,6 +352,8 @@ const jsonld = journals.map((p) => ({
   document.documentElement.addEventListener('pointerleave', hide);
   addEventListener('scroll', () => { if (row) hide(); }, { passive: true });
   addEventListener('blur', hide);
+  // R110 (blind jury 6): the page is captured for the transition after pageswap; the card must not ride along onto the paper page
+  addEventListener('pageswap', hide);
 
   for (const b of document.querySelectorAll<HTMLButtonElement>('button.copy')) {
     const label = b.textContent;
