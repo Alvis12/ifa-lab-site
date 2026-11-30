@@ -2,6 +2,7 @@
 // The 404 page in one language. dist/404.html (Chinese) is served for missing URLs anywhere; dist/en/404.html
 // (English, copied into place after the build by scripts/en-404.mjs) for missing URLs under /en/.
 import LabCat from '@/components/LabCat.astro';
+import BrickStack from '@/components/BrickStack.astro';
 import Base from '@/layouts/Base.astro';
 import { href, type Locale } from '@/i18n/ui';
 interface Props { lang: Locale }
@@ -22,6 +23,7 @@ const links = zh
     <p class="cta">
       {links.map(([label, url], i) => <a class:list={['btn', i > 0 && 'secondary']} href={url}>{label}</a>)}
     </p>
+    <BrickStack lang={lang} />
   </div>
 </Base>
 

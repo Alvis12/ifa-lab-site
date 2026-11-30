@@ -1,0 +1,154 @@
+---
+// R113 the 404 mini-game: the page lost its brick, so build a new tower. A clay brick slides across the top of the
+// stack; drop it (click, tap, Space or the button) and only the part that lands on the brick below stays. Plain 2D
+// canvas, no 3D, no dependency; the best height is kept in this browser only.
+import { href, type Locale } from '@/i18n/ui';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const zh = lang === 'zh-tw';
+const T = zh
+  ? { join: '實驗室的磚牆還缺你這一塊：加入我們', title: '順手疊一座積木塔？', start: '按一下開始', drop: '放下積木', again: '再疊一次', score: '層', best: '最高', perfect: '剛剛好！', over: (n: number) => `倒了！這次疊了 ${n} 層。`, label: '疊積木小遊戲：積木左右滑動，按空白鍵或點一下放下，只有疊在下面那塊上的部分會留下。' }
+  : { join: 'The lab’s brick wall is missing yours: join us', title: 'Build a tower while you are here?', start: 'Click to start', drop: 'Drop the brick', again: 'Build again', score: 'floors', best: 'best', perfect: 'Spot on!', over: (n: number) => `It fell! ${n} floors this time.`, label: 'Brick stacking game: a brick slides left and right; press Space or click to drop it. Only the part that lands on the brick below stays.' };
+---
+<section class="stack-game" data-t={JSON.stringify({ ...T, over: T.over(999) })} aria-labelledby="sg-title">
+  <h2 id="sg-title">{T.title}</h2>
+  <div class="board">
+    <canvas tabindex="0" role="img" aria-label={T.label}></canvas>
+    <p class="hud"><b class="n">0</b> {T.score}<span class="best" hidden> · {T.best} <b>0</b></span></p>
+  </div>
+  <p class="say" role="status" aria-live="polite">{T.start}</p>
+  <button type="button" class="btn secondary go">{T.drop}</button>
+  {/* after a tower falls: the real wall of bricks is on the join page */}
+  <a class="join" href={href(lang, 'join')} hidden>{T.join} →</a>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.stack-game');
+  if (root) {
+    const T = JSON.parse(root.dataset.t ?? '{}');
+    const cv = root.querySelector('canvas')!, g = cv.getContext('2d')!;
+    const nEl = root.querySelector<HTMLElement>('.n')!, bestEl = root.querySelector<HTMLElement>('.best')!, say = root.querySelector<HTMLElement>('.say')!;
+    const go = root.querySelector<HTMLButtonElement>('.go')!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const css = getComputedStyle(document.documentElement);
+    const CLAYS = ['blue', 'pink', 'sun', 'down', 'up', 'violet'];
+    const H = 26; // one brick
+    let W = 0, HT = 0;
+    type Brick = { x: number; w: number; c: number };
+    let stack: Brick[] = [], cur: Brick | null = null, dir = 1, speed = 0, view = 0;
+    let falls: { x: number; w: number; y: number; vy: number; c: number; r: number }[] = [];
+    let state: 'idle' | 'play' | 'over' = 'idle', raf = 0, last = 0, best = 0;
+    try { best = Number(localStorage.getItem('brick-best')) || 0; } catch {}
+    const showBest = () => { bestEl.hidden = best === 0; bestEl.querySelector('b')!.textContent = String(best); };
+    showBest();
+    const color = (i: number) => css.getPropertyValue(`--clay-${CLAYS[i % CLAYS.length]}`).trim() || '#b8c2cf';
+
+    const size = () => {
+      const r = cv.parentElement!.getBoundingClientRect();
+      W = Math.round(Math.min(440, r.width)); HT = 340;
+      const d = Math.min(2, devicePixelRatio || 1);
+      cv.width = W * d; cv.height = HT * d; cv.style.width = `${W}px`; cv.style.height = `${HT}px`;
+      g.setTransform(d, 0, 0, d, 0, 0);
+      draw();
+    };
+    const reset = () => {
+      const w = Math.round(W * 0.5);
+      stack = [{ x: (W - w) / 2, w, c: 0 }];
+      falls = []; view = 0; speed = calm ? 90 : 150;
+      spawn();
+      nEl.textContent = '0';
+    };
+    const spawn = () => {
+      const top = stack[stack.length - 1];
+      dir = stack.length % 2 ? 1 : -1;
+      cur = { x: dir > 0 ? -top.w * 0.2 : W - top.w * 0.8, w: top.w, c: stack.length };
+    };
+    // a clay brick: rounded, a soft shadow under it and a light top edge
+    const brick = (x: number, y: number, w: number, c: string, a = 1) => {
+      g.globalAlpha = a;
+      g.fillStyle = 'rgb(0 0 0 / 0.14)'; g.beginPath(); g.roundRect(x + 2, y + 4, w, H - 2, 7); g.fill();
+      g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, H - 2, 7); g.fill();
+      g.fillStyle = 'rgb(255 255 255 / 0.28)'; g.beginPath(); g.roundRect(x + 4, y + 3, Math.max(0, w - 8), 5, 3); g.fill();
+      g.globalAlpha = 1;
+    };
+    const yOf = (i: number) => HT - 14 - (i + 1) * H + view;
+    const draw = () => {
+      if (!W) return;
+      g.clearRect(0, 0, W, HT);
+      // the lab's board under the tower
+      g.fillStyle = css.getPropertyValue('--surface-2').trim(); g.beginPath(); g.roundRect(8, HT - 14 + view, W - 16, 14, 7); g.fill();
+      stack.forEach((b, i) => brick(b.x, yOf(i), b.w, color(b.c)));
+      for (const f of falls) { g.save(); g.translate(f.x + f.w / 2, f.y + H / 2); g.rotate(f.r); brick(-f.w / 2, -H / 2, f.w, color(f.c), 0.9); g.restore(); }
+      if (cur && state !== 'over') brick(cur.x, yOf(stack.length), cur.w, color(cur.c));
+    };
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+      if (state === 'play' && cur) {
+        cur.x += dir * speed * dt;
+        if (cur.x > W - cur.w * 0.2) dir = -1; // turns back once mostly past an edge
+        if (cur.x < -cur.w * 0.8) dir = 1;
+      }
+      // the view follows the tower up, keeping its top in the upper half
+      const want = Math.max(0, (stack.length + 1) * H - HT * 0.55);
+      view += (want - view) * Math.min(1, dt * 6);
+      for (const f of falls) { f.vy += 1400 * dt; f.y += f.vy * dt; f.r += dt * 2 * Math.sign(f.x - W / 2 || 1); }
+      falls = falls.filter((f) => f.y < HT + 60);
+      draw();
+      raf = state === 'play' || falls.length || Math.abs(want - view) > 0.5 ? requestAnimationFrame(tick) : 0;
+    };
+    const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+    const drop = () => {
+      if (state === 'idle' || state === 'over') { state = 'play'; reset(); say.textContent = ''; root.querySelector<HTMLElement>('.join')!.hidden = true; go.textContent = T.drop; run(); return; }
+      if (!cur) return;
+      const top = stack[stack.length - 1], y = yOf(stack.length);
+      let x = cur.x, w = cur.w;
+      // within 4 px of the brick below counts as spot on: it snaps and keeps its width
+      if (Math.abs(x - top.x) < 4) { x = top.x; say.textContent = T.perfect; }
+      else say.textContent = '';
+      const l = Math.max(x, top.x), r = Math.min(x + w, top.x + top.w);
+      if (r - l <= 0) { // missed the tower altogether
+        if (!calm) falls.push({ x, w, y, vy: 0, c: cur.c, r: 0 });
+        return end();
+      }
+      // the overhang falls off
+      if (!calm) {
+        if (x < l) falls.push({ x, w: l - x, y, vy: 0, c: cur.c, r: 0 });
+        if (x + w > r) falls.push({ x: r, w: x + w - r, y, vy: 0, c: cur.c, r: 0 });
+      }
+      stack.push({ x: l, w: r - l, c: cur.c });
+      nEl.textContent = String(stack.length - 1);
+      speed = Math.min(calm ? 160 : 340, speed + (calm ? 4 : 9));
+      spawn(); run();
+    };
+    const end = () => {
+      state = 'over'; cur = null;
+      const n = stack.length - 1;
+      say.textContent = String(T.over).replace('999', String(n));
+      if (n > best) { best = n; try { localStorage.setItem('brick-best', String(n)); } catch {} showBest(); }
+      go.textContent = T.again; run();
+      root.querySelector<HTMLElement>('.join')!.hidden = n < 3;
+    };
+
+    go.addEventListener('click', drop);
+    cv.addEventListener('pointerdown', (e) => { e.preventDefault(); drop(); });
+    cv.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); drop(); } });
+    new ResizeObserver(size).observe(cv.parentElement!);
+    // first draw: the starting brick waits on the board
+    size(); reset(); state = 'idle'; cur = null; draw();
+    // the page is hidden: stop sliding (rAF already pauses; this keeps dt from jumping on return)
+    document.addEventListener('visibilitychange', () => { last = 0; });
+  }
+</script>
+
+<style>
+  .stack-game { display: grid; justify-items: center; gap: var(--space-3); width: min(480px, 100%); margin-top: var(--space-7); }
+  .stack-game h2 { font: 500 1.25rem/1.3 var(--f-display); margin: 0; }
+  .board { position: relative; width: 100%; display: grid; justify-items: center; padding: var(--space-3); border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 8px 24px var(--lo); }
+  canvas { display: block; touch-action: manipulation; cursor: var(--cur-paw, pointer); border-radius: var(--r-md); }
+  canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .hud { position: absolute; top: var(--space-3); left: var(--space-5); margin: 0; font: 500 0.95rem/1.4 var(--f-display); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .hud .n { font-size: 1.6rem; color: var(--ink); }
+  .say { min-height: 1.5em; margin: 0; color: var(--ink-2); }
+  .go { min-height: 44px; }
+  .join { font: 500 0.95rem/1.5 var(--f-display); }
+</style>
