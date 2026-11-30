@@ -187,21 +187,21 @@ a.clay:active { transform: translateY(1px) scale(0.985, 0.97); transition-durati
 .tags li { font-size: 14px; padding: 6px 12px; border-radius: var(--r-full); background: var(--surface-2); }
 
 /* empty, never painted: only their view-transition groups draw (the page-change bars below) */
-.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: grid; grid-template-columns: repeat(6, 1fr); }
+div.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: grid; grid-template-columns: repeat(6, 1fr); }
 /* Page-to-page: the old page settles away, the new one rises in; the header and K 喵 (view-transition-name: lab-cat) stay put or hop to their new spot. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  /* R109 page change between the pages of the top menu (html.vt-bars, set in Base.astro), built the way stripe transitions are made (owner, 11/30: the first try was fast and juddered):
+  /* R109 page change between the pages of the top menu (html.vt-wipe, set in Base.astro), built the way stripe transitions are made (owner, 11/30: the first try was fast and juddered):
      six clay bars in the area colours, each its own layer moved only by translate (the compositor moves it; the old try
      animated background-size, a full-screen repaint every frame), one smooth in-out curve, a 30-60 ms stagger for the wave.
      They rise and cover (440 ms), hold together (the page swaps behind them at 620 ms), then carry on up and off.
      The bars are the transition groups of empty fixed columns (.vt-bars, Base.astro); 1.25 s in all. */
-  html.vt-bars .vt-bars i:nth-child(1) { view-transition-name: vt-bar-1; }
-  html.vt-bars .vt-bars i:nth-child(2) { view-transition-name: vt-bar-2; }
-  html.vt-bars .vt-bars i:nth-child(3) { view-transition-name: vt-bar-3; }
-  html.vt-bars .vt-bars i:nth-child(4) { view-transition-name: vt-bar-4; }
-  html.vt-bars .vt-bars i:nth-child(5) { view-transition-name: vt-bar-5; }
-  html.vt-bars .vt-bars i:nth-child(6) { view-transition-name: vt-bar-6; }
+  html.vt-wipe .vt-bars i:nth-child(1) { view-transition-name: vt-bar-1; }
+  html.vt-wipe .vt-bars i:nth-child(2) { view-transition-name: vt-bar-2; }
+  html.vt-wipe .vt-bars i:nth-child(3) { view-transition-name: vt-bar-3; }
+  html.vt-wipe .vt-bars i:nth-child(4) { view-transition-name: vt-bar-4; }
+  html.vt-wipe .vt-bars i:nth-child(5) { view-transition-name: vt-bar-5; }
+  html.vt-wipe .vt-bars i:nth-child(6) { view-transition-name: vt-bar-6; }
   ::view-transition-group(vt-bar-1), ::view-transition-group(vt-bar-2), ::view-transition-group(vt-bar-3),
   ::view-transition-group(vt-bar-4), ::view-transition-group(vt-bar-5), ::view-transition-group(vt-bar-6) {
     z-index: 10; animation: 1100ms both vt-bar;
@@ -221,8 +221,8 @@ a.clay:active { transform: translateY(1px) scale(0.985, 0.97); transition-durati
        620 ms      everything swaps to the new page behind them (shared elements have already moved, 380-560 ms)
        660-1250 ms the bars leave upward over the finished new page
        after       the page's own entrances (3D islands wait for window.__revealed, Base.astro) */
-  html.vt-bars::view-transition-old(root) { animation: 1250ms linear both vt-hold-out; }
-  html.vt-bars::view-transition-new(root) { animation: 1250ms linear both vt-hold-in; }
+  html.vt-wipe::view-transition-old(root) { animation: 1250ms linear both vt-hold-out; }
+  html.vt-wipe::view-transition-new(root) { animation: 1250ms linear both vt-hold-in; }
   /* every other page change (a paper, a member, a filter, the way back to them): the shared elements carry it, over a
      quick settle of the page (owner, 11/30: the bars only between the pages of the top menu, so these stay visible) */
   ::view-transition-old(root) { animation: 120ms var(--ease-out) both vt-out; }

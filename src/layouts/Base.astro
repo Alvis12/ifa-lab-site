@@ -161,10 +161,10 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           const to = e.activation?.entry?.url;
           const bars = () => {
             if (!e.viewTransition || !to || !topPage(new URL(to).pathname)) return;
-            document.documentElement.classList.add('vt-bars');
+            document.documentElement.classList.add('vt-wipe');
             try { sessionStorage.setItem('vt-bars', '1'); } catch {}
             // a page kept in the back-forward cache comes back without the wipe marked
-            addEventListener('pageshow', () => document.documentElement.classList.remove('vt-bars'), { once: true });
+            addEventListener('pageshow', () => document.documentElement.classList.remove('vt-wipe'), { once: true });
           };
           // a home-page brick opened by script grows into the paper's one-sentence card (the slab); the way back shrinks
           // the card into the same brick on the wall
@@ -218,8 +218,8 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           try { wipe = sessionStorage.getItem('vt-bars'); sessionStorage.removeItem('vt-bars'); } catch {}
           if (e.viewTransition && wipe && topPage(location.pathname)) {
             const root = document.documentElement;
-            root.classList.add('vt-bars');
-            e.viewTransition.finished.finally(() => root.classList.remove('vt-bars'));
+            root.classList.add('vt-wipe');
+            e.viewTransition.finished.finally(() => root.classList.remove('vt-wipe'));
           }
           let keys = '';
           try { keys = sessionStorage.getItem('vt') ?? ''; sessionStorage.removeItem('vt'); } catch {}
