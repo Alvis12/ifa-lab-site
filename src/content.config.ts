@@ -35,7 +35,7 @@ const members = defineCollection({
     customCovers: z.array(z.enum(['projects', 'awards'])).default([]),
     bio: L.optional(),
     education: z
-      .array(z.object({ school: L, degree: L, period: z.string() }))
+      .array(z.object({ school: L, degree: L, period: z.string(), /** one line under it: grades, how they got in */ note: L.optional() }))
       .default([]),
     experience: z
       .array(z.object({ title: L, org: L, period: z.string() }))

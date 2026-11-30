@@ -211,7 +211,7 @@ const links = [
         {d.education.length > 0 && (
           <section class="block">
             <h2>{t(ui.sections.education, lang)}</h2>
-            <ul class="timeline">{d.education.map((e) => <li><span class="mono">{e.period.replace(/[–-]$/, zh ? '–至今' : '–present')}</span><span>{t(e.school, lang)}{zh ? '・' : ' · '}{t(e.degree, lang)}</span></li>)}</ul>
+            <ul class="timeline">{d.education.map((e) => <li><span class="mono">{e.period.replace(/[–-]$/, zh ? '–至今' : '–present')}</span><span>{t(e.school, lang)}{zh ? '・' : ' · '}{t(e.degree, lang)}{e.note && <small class="edu-note">{t(e.note, lang)}</small>}</span></li>)}</ul>
           </section>
         )}
         {d.interests.length > 0 && (
@@ -309,6 +309,7 @@ const links = [
   .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
   .timeline li { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--space-3); }
   .timeline .mono { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .edu-note { display: block; margin-top: 2px; color: var(--ink-2); font-size: 0.875em; font-variant-numeric: tabular-nums; }
   /* tablets: one column, so the bio is not squeezed to 13 characters a line beside a short sidebar */
   @media (max-width: 899px) { .blocks { grid-template-columns: 1fr; } }
   @media (max-width: 767px) {
