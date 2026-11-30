@@ -25,7 +25,8 @@ interface Props {
   /** Trail between home and this page, for BreadcrumbList. Root-relative paths; the last item is this page. */
   crumbs?: { name: string; path: string }[];
   /** The page opens on a 3D scene: hold it behind the loading screen until the scene has drawn (Gate.astro). */
-  gate?: boolean;
+  /** loading screen while the 3D builds; 'desktop' = not on touch screens, where the 3D waits for the first touch */
+  gate?: boolean | 'desktop';
   /** Keep this page out of search results (an empty profile reads as a soft 404). */
   noindex?: boolean;
   /** Questions about this page that K 喵 offers first (label shown, q asked). */
@@ -87,7 +88,7 @@ const webPage = {
 const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
 ---
 <!doctype html>
-<html lang={htmlLang[lang]} data-gate-page={gate ? '' : undefined}>
+<html lang={htmlLang[lang]} data-gate-page={gate === 'desktop' ? 'desktop' : gate ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -132,7 +133,8 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
       try { const s = localStorage.getItem('theme'); if (s === 'light' || s === 'dark') document.documentElement.dataset.theme = s; } catch {}
       // desktop with a mouse: the scrollbar becomes K 喵's candle (ScrollCat.astro); decided before paint so nothing shifts
       // pages that open on 3D wait behind the loading screen, but only when the 3D will run (same test as canRun3D)
-      if (document.documentElement.hasAttribute('data-gate-page') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const gp = document.documentElement.getAttribute('data-gate-page');
+      if (gp !== null && !(gp === 'desktop' && matchMedia('(hover: none)').matches) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const n = navigator;
         // shown when a visitor arrives from outside (new tab, link, reload); moving between pages of the site skips it
         let seen = false; try { const nav = performance.getEntriesByType('navigation')[0]?.type; seen = nav === 'back_forward' || (nav !== 'reload' && !!document.referrer && new URL(document.referrer).origin === location.origin); } catch {}
@@ -394,8 +396,10 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             if (!e.isIntersecting) return;
             io.unobserve(e.target);
             play(e.target);
-          }), { rootMargin: '0px 0px -8% 0px' });
-          const start = () => hs.forEach((h) => io.observe(h));
+          }), { rootMargin: '0px 0px 12% 0px' });
+          // R109 (blind jury): headings are never hidden while waiting, so a full-page screenshot or a reader who jumps
+          // straight down sees them. One already on screen stays put; the rest start rising just before they scroll in.
+          const start = () => hs.forEach((h) => { if (h.getBoundingClientRect().top < innerHeight) h.dataset.rv = 'done'; else io.observe(h); });
           // line breaks are measured after the display face has loaded
           (document.fonts?.ready ?? Promise.resolve()).then(start, start);
         };

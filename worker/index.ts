@@ -773,9 +773,20 @@ async function ask(req: Request, env: Env): Promise<Response> {
   if (at) {
     const ps = ix.ps.filter((p) => p.lang === lang && p.url.split('#')[0] === at && !/引用|cite/i.test(p.section) && !/#rel-h$/.test(p.url));
     if (ps.length && ps.reduce((n, p) => n + p.text.length, 0) <= 7000) {
-      let buf = '';
-      const flush = () => { if (buf) pageAll.push({ ...ps[0], url: at, section: lang === 'en' ? 'This page' : '本頁', text: buf.trim() }); buf = ''; };
-      for (const p of ps) { const piece = `${p.text}\n\n`; if (buf.length + piece.length > 1400) flush(); buf += piece.slice(0, 1400); }
+      // R109 (blind jury: the source said only "this page"): each piece is named and linked by the section in it that
+      // shares the most words with the question (one with an anchor), so the citation lands on that part of the page
+      let buf = '', head: (typeof ps)[number] | null = null, best = 0;
+      const flush = () => {
+        if (buf) pageAll.push({ ...ps[0], ...(head ?? {}), url: head?.url ?? at, section: head?.section ?? (lang === 'en' ? 'This page' : '本頁'), text: buf.trim() });
+        buf = ''; head = null; best = 0;
+      };
+      for (const p of ps) {
+        const piece = `${p.text}\n\n`;
+        if (buf.length + piece.length > 1400) flush();
+        const n = p.url.includes('#') && p.section ? onPage(p) : 0;
+        if (n > best) { best = n; head = p; }
+        buf += piece.slice(0, 1400);
+      }
       flush();
     }
   }

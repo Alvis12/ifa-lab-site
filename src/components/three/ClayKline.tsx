@@ -60,7 +60,9 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   // Touch devices: keep the static clay picture until the first touch/key, so three.js never competes with first load on a phone CPU.
   useEffect(() => {
     let done = false;
-    const wantIntro = steps.length > 1 && introWanted();
+    // R109 (blind jury: phone home TTI 5.6 s, three.js 3.1 s): on touch screens the opening no longer loads 3D during
+    // page load; the poster shows the finished board and the first touch swaps in the live one, without the opening
+    const wantIntro = !matchMedia('(hover: none)').matches && steps.length > 1 && introWanted();
     const start = () => {
       if (done) return;
       done = true;
