@@ -113,6 +113,10 @@ const text = zh
         if (last && Math.abs(m.y - last.y) < 4) last.name = `${last.name} / ${m.name}`;
         else marks.push({ ...m });
       }
+      // R113: the stretch above the first section heading is the page's opening: it is named by the page's h1, so the
+      // label (scrolling or hovering the rail's upper half) is never blank there
+      const h1 = (document.querySelector('main h1')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (h1 && (!marks.length || marks[0].y > TOP + thumbH() / 2 + 8)) marks.unshift({ y: TOP, name: h1 });
       marks.forEach((m) => (m.name = short(m.name)));
       ticks.replaceChildren(...marks.map((m) => { const i = document.createElement('i'); i.style.translate = `0 ${m.y.toFixed(1)}px`; return i; }));
     };
@@ -203,6 +207,7 @@ const text = zh
       if (grab !== null || e.pointerType !== 'mouse') return;
       let at: { y: number; name: string } | null = null;
       for (const m of marks) if (m.y <= e.clientY + 6) at = m;
+      at ??= marks[0] ?? null; // above the first notch: still the page's first part
       if (!at) { hover = false; chapter.style.top = ''; return; }
       hover = true;
       chapter.textContent = at.name; chapter.classList.remove('cramped');
