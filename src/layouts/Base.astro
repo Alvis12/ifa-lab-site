@@ -154,8 +154,18 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
         let link = null;
         addEventListener('click', (e) => { link = e.target.closest?.('a[href]') ?? null; }, true);
         const clear = (els) => els.forEach((el) => { el.style.viewTransitionName = ''; });
+        // owner (11/30): the clay-bar wipe only for a change to a page of the top menu (home, research, members, advisor,
+        // join, collaboration, history) that carries no shared element; papers, member pages, area cards keep their own effects
+        const topPage = (p) => /^\/(zh-tw|en)\/((research|members|advisor|join|collaboration|history)\/)?$/.test(p);
         addEventListener('pageswap', (e) => {
           const to = e.activation?.entry?.url;
+          const bars = () => {
+            if (!e.viewTransition || !to || !topPage(new URL(to).pathname)) return;
+            document.documentElement.classList.add('vt-bars');
+            try { sessionStorage.setItem('vt-bars', '1'); } catch {}
+            // a page kept in the back-forward cache comes back without the wipe marked
+            addEventListener('pageshow', () => document.documentElement.classList.remove('vt-bars'), { once: true });
+          };
           // a home-page brick opened by script grows into the paper's one-sentence card (the slab); the way back shrinks
           // the card into the same brick on the wall
           const go = document.querySelector('[data-vt-go]');
@@ -184,7 +194,7 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             e.viewTransition.finished.finally(() => clear([pressed]));
             return;
           }
-          if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return;
+          if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return bars();
           // R105: a home research-area card (or a phone legend key) squeezes into that area's chip on the research page
           const area = /\/research\/?$/.test(new URL(to).pathname) && new URL(to).hash.slice(1);
           const card = area && (link.closest('.area') ?? link.closest('.legend a'));
@@ -198,11 +208,19 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           const pick = paper ? { title: box.querySelector('[data-vt=title]') ?? link, brick: box.querySelector('[data-vt=brick]') }
             : member ? { face: box.querySelector('[data-vt=face]') ?? link.querySelector('.fig'), name: box.querySelector('[data-vt=name]') } : {};
           const keys = Object.keys(pick).filter((k) => pick[k]);
+          if (!keys.length) return bars();
           keys.forEach((k) => { pick[k].style.viewTransitionName = 'vt-' + k; });
           try { sessionStorage.setItem('vt', keys.join(' ')); } catch {}
           e.viewTransition.finished.finally(() => clear(keys.map((k) => pick[k])));
         });
         addEventListener('pagereveal', (e) => {
+          let wipe = null;
+          try { wipe = sessionStorage.getItem('vt-bars'); sessionStorage.removeItem('vt-bars'); } catch {}
+          if (e.viewTransition && wipe && topPage(location.pathname)) {
+            const root = document.documentElement;
+            root.classList.add('vt-bars');
+            e.viewTransition.finished.finally(() => root.classList.remove('vt-bars'));
+          }
           let keys = '';
           try { keys = sessionStorage.getItem('vt') ?? ''; sessionStorage.removeItem('vt'); } catch {}
           if (!e.viewTransition || !keys) return;
