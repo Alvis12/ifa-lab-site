@@ -60,9 +60,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   // Touch devices: keep the static clay picture until the first touch/key, so three.js never competes with first load on a phone CPU.
   useEffect(() => {
     let done = false;
-    // R109 (blind jury: phone home TTI 5.6 s, three.js 3.1 s): on touch screens the opening no longer loads 3D during
-    // page load; the poster shows the finished board and the first touch swaps in the live one, without the opening
-    const wantIntro = !matchMedia('(hover: none)').matches && steps.length > 1 && introWanted();
+    const wantIntro = steps.length > 1 && introWanted();
     const start = () => {
       if (done) return;
       done = true;
@@ -73,13 +71,16 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     };
     // R91: a phone that scrolled the board into view hydrated it, so the opening starts now (it used to wait for a
     // second touch, and a visitor who stopped after one swipe saw only the still picture)
-    if (gated() || wantIntro) { start(); return; }
+    // R109 (blind jury): touch screens never load three.js during page load (TTI 5.6 s); the poster shows the board.
+    // The first scroll or touch builds the live board and, on a first visit, the opening plays by itself (on phones the
+    // board is already on screen at load, so waiting for it to scroll in was the same as loading it at once)
     if (matchMedia('(hover: none)').matches) {
-      const evs = ['pointerdown', 'touchstart', 'keydown', 'wheel'] as const;
+      const evs = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'] as const;
       const go = () => { evs.forEach((e) => removeEventListener(e, go)); start(); };
       evs.forEach((e) => addEventListener(e, go, { passive: true }));
       return () => evs.forEach((e) => removeEventListener(e, go));
     }
+    if (gated() || wantIntro) { start(); return; }
     // Desktop: the first mouse move, scroll or key builds it (the entrance plays as a reveal); otherwise after 6 s,
     // so parsing three.js never lands inside page load.
     const evs = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll'] as const;
