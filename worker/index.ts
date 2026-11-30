@@ -783,7 +783,9 @@ async function ask(req: Request, env: Env): Promise<Response> {
       for (const p of ps) {
         const piece = `${p.text}\n\n`;
         if (buf.length + piece.length > 1400) flush();
-        const n = p.url.includes('#') && p.section ? onPage(p) : 0;
+        // the page's own heading is not a section: "IFA Lab 智能金融分析實驗室 · 智能金融 分析實驗室" said the name twice
+        const isTitle = p.title.replace(/\s/g, '').includes(p.section.replace(/\s/g, ''));
+        const n = p.url.includes('#') && p.section && !isTitle ? onPage(p) : 0;
         if (n > best) { best = n; head = p; }
         buf += piece.slice(0, 1400);
       }
