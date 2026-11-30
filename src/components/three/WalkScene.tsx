@@ -279,6 +279,9 @@ function Rig({ at, L, c, reveal, focus }: { at: RefObject<Vector3>; L: Layout; c
     // first year there is nothing beside it, so phones start closer and centred, widening to 3.4 candles by year one
     const dH = (wide ? GX * 5.8 : GX * (2.2 + 1.2 * clamp(T))) / (2 * tan * aspect), dV = wide ? (h + 4.6) / (2 * tan) : (h + 3.6) / (2 * tan * 0.6);
     let d = Math.max(dH, dV) * keyAt(ZOOM, T);
+    // phones, before the first year: the lone candle fills the space between header and card (blind jury round 3: a third
+    // of the first screen was still empty below it)
+    if (!wide) d *= 1 - 0.22 * (1 - clamp(T));
     const yaw = keyAt(YAW, T), lift = keyAt(LIFT, T);
     // aim at the middle of what must show, from the year tag under the candle (about h + 0.85 below the cat) to the
     // cat's ears (0.9 above): aimed higher, a tall year's tag fell below the window on desktop
