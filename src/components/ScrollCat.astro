@@ -93,7 +93,7 @@ const text = zh
     // the top of the window; passing one shows its name beside the cat
     const ticks = root.querySelector<HTMLElement>('.ticks')!;
     const chapter = root.querySelector<HTMLElement>('.chapter')!;
-    let marks: { y: number; name: string }[] = [], hideCh = 0;
+    let marks: { y: number; name: string }[] = [], hideCh = 0, hover = false;
     const short = (s: string) => { const t = s.replace(/\s+/g, ' ').trim(); const parts = t.split(' / '); const cap = parts.length > 1 ? 22 : 30; return parts.map((x) => (x.length > cap ? `${x.slice(0, cap - 1).replace(/\s+\S*$/, '')}…` : x)).join(' / '); }; // each half of a pair cut on its own (R89)
     // read half: where each section heading sits (no writes in here)
     const readHeads = () => {
@@ -118,8 +118,11 @@ const text = zh
     };
     const near = () => {
       const c = thumbTop() + thumbH() / 2;
+      // R112: the section being read (the last heading passed), so the label shows anywhere on the page, not only
+      // within 24 px of a notch (most of a long section showed nothing)
       let best: { y: number; name: string } | null = null;
-      for (const m of marks) if (Math.abs(m.y - c) <= 24 && (!best || Math.abs(m.y - c) < Math.abs(best.y - c))) best = m;
+      for (const m of marks) if (m.y <= c + 24) best = m;
+      if (hover) return; // the rail is being hovered: that preview owns the label
       ticks.querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', marks[i] === best));
       // R89: no label where it would cover the page's text (1280–1439 px: the gutter is narrower than the label)
       // R90: whether the label would sit on the page's text is checked where it lands (its corners), not from a column
@@ -195,6 +198,24 @@ const text = zh
     };
     const up = () => { grab = null; root.classList.remove('dragging'); };
     rail.addEventListener('pointerdown', (e) => down(e, e.target === thumb));
+    // R112: hovering the candle rail names the section at that height, beside the pointer (where a press would jump)
+    rail.addEventListener('pointermove', (e) => {
+      if (grab !== null || e.pointerType !== 'mouse') return;
+      let at: { y: number; name: string } | null = null;
+      for (const m of marks) if (m.y <= e.clientY + 6) at = m;
+      if (!at) { hover = false; chapter.style.top = ''; return; }
+      hover = true;
+      chapter.textContent = at.name; chapter.classList.remove('cramped');
+      chapter.style.top = `${Math.round(e.clientY - rider.getBoundingClientRect().top - chapter.offsetHeight / 2)}px`;
+      ticks.querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', marks[i] === at));
+      root.classList.add('chaptering'); clearTimeout(hideCh);
+    });
+    rail.addEventListener('pointerleave', () => {
+      if (!hover) return;
+      hover = false; chapter.style.top = '';
+      hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 600);
+      near();
+    });
     btn.addEventListener('pointerdown', (e) => down(e, true));
     for (const el of [rail, btn]) { el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
 
@@ -301,7 +322,9 @@ const text = zh
     transition: opacity var(--dur-fast) var(--ease-out), translate var(--dur-base) var(--ease-out);
   }
   .chapter:empty { display: none; }
-  .scrollcat:not(.dragging):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
+  /* R112: over the page's text it still shows while you scroll (a passing scroll index, like a phone's fast-scroll
+     label), then gets out of the way once you stop to read; before, a 1440 window hid it three times in four */
+  .scrollcat:not(.dragging):not(.moving):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
   .chaptering:not(.talking) .chapter { opacity: 1; translate: 0 0; }
   .dragging .thumb { cursor: var(--cur-grabbing, grabbing); filter: brightness(1.1); }
   :global(html:has(.scrollcat.dragging)) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
