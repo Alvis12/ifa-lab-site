@@ -230,10 +230,10 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
   const zs = useRef<(Sprite | null)[]>([]);
   const zTex = useZ();
   // R111 night: asleep at home in the dark; a pet (or a hovered candle) wakes it for a while
-  const zz = useRef(0);
+  const zz = useRef(-1); // -1 until the first frame: a board that opens at night opens with the cat already asleep (as in its still picture)
   const wake = useRef(0);
   const pose = (t: number, k: number) => {
-    const z = zz.current;
+    const z = Math.max(0, zz.current);
     if (head.current) {
       head.current.position.set(0.55 + z * 0.2, 1.15 - z * 0.42, z * 0.05);
       head.current.rotation.z = (reduce ? 0 : Math.sin(t * 0.9) * 0.06) * (1 - z) - z * 0.32;
@@ -277,7 +277,7 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
       if (hop.current < 1) hop.current = Math.min(1, hop.current + dt / 0.5);
       b.position.y = (moving ? Math.abs(Math.sin(t * 14)) * 0.08 : 0) + Math.sin(Math.PI * hop.current) * 0.7;
       const sleepy = nite.v > 0.6 && targetX === null && !moving && hop.current >= 1 && performance.now() > wake.current;
-      zz.current += ((sleepy ? 1 : 0) - zz.current) * Math.min(1, dt * (sleepy ? 1.2 : 6)); // dozes off slowly, wakes at once
+      zz.current = zz.current < 0 ? (dark && targetX === null ? 1 : 0) : zz.current + ((sleepy ? 1 : 0) - zz.current) * Math.min(1, dt * (sleepy ? 1.2 : 6)); // dozes off slowly, wakes at once
     }
     pose(t, 1);
   });
