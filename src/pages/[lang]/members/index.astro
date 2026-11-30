@@ -35,7 +35,7 @@ const jsonld = people.map((m) => ({
   affiliation: { '@id': new URL('/#org', site).href },
 }));
 ---
-<Base lang={lang} title={zh ? '實驗室成員' : 'Lab members'} description={zh ? '中央大學資管系 IFA Lab（智能金融分析實驗室）各屆成員：碩士論文、研究方向、參與的專案與畢業去向。' : 'IFA Lab members by cohort since 2023: their master’s theses, research interests, projects and where graduates went.'} jsonld={jsonld}>
+<Base lang={lang} title={zh ? '實驗室成員' : 'Lab members'} description={zh ? '中央大學資管系 IFA Lab（智能金融分析實驗室）各屆成員：碩士論文、研究方向、參與的專案與畢業去向。實驗室由邱信瑜副教授主持，2023 年 8 月成立。研究領域有實證財務、行為財務、資產定價、AI 與機器學習、財務預測、應用與視覺化。學長姐畢業後去了台積電、中華電信研究院、世界先進。' : 'IFA Lab members by cohort since 2023: their master’s theses, research interests, projects and where graduates went, at National Central University.'} jsonld={jsonld}>
   <div class="wrap section">
     <div class="intro">
       <div class="section-head">

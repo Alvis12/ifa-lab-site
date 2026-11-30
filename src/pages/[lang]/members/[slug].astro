@@ -13,6 +13,7 @@ import Bi from '@/components/Bi.astro';
 import { getCollection, getEntry } from 'astro:content';
 import { ui, t, pick, href, locales, type Locale } from '@/i18n/ui';
 import { publications } from '@/lib/content';
+import { describe } from '@/lib/describe';
 
 export async function getStaticPaths() {
   const members = await getCollection('members');
@@ -42,7 +43,9 @@ const description = d.placeholder
   ? zh
     ? `${name}，國立中央大學資訊管理學系 IFA Lab（智能金融分析實驗室）${t(ui.cohort(d.cohort), lang)}。個人介紹整理中。`
     : `${name}, ${t(ui.cohort(d.cohort), lang)} of IFA Lab (Intelligent Finance Analytics Lab), Department of Information Management, National Central University. Profile coming soon.`
-  : (pick(d.bio, lang).text || t(d.headline, lang)).slice(0, 150);
+  : describe(zh
+    ? [pick(d.bio, lang).text || t(d.headline, lang), `${name}，國立中央大學資訊管理學系 IFA Lab（智能金融分析實驗室）${t(ui.cohort(d.cohort), lang)}。`, thesis && `碩士論文：${t(thesis.data.title, lang)}。`, d.interests.length > 0 && `研究興趣：${d.interests.map((i) => t(i, lang)).join('、')}。`, myPubs.length > 0 && `與邱信瑜老師合著 ${myPubs.length} 篇論文。`]
+    : [pick(d.bio, lang).text || t(d.headline, lang), `${name}, ${t(ui.cohort(d.cohort), lang)} of IFA Lab, Department of Information Management, National Central University.`, thesis && `Master’s thesis: ${t(thesis.data.title, lang)}.`, d.interests.length > 0 && `Interests: ${d.interests.map((i) => t(i, lang)).join(', ')}.`], lang);
 
 if (d.photo && (d.photo.width < 400 || Math.abs(d.photo.width / d.photo.height - 1) > 0.05)) {
   throw new Error(`members/${m.id}: photo must be square (1:1) and at least 400px wide, got ${d.photo.width}x${d.photo.height}`);

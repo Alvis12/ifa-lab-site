@@ -4,6 +4,7 @@ import Bi from '@/components/Bi.astro';
 import { areas } from '@/data/lab';
 import { ui, t, href, type Locale } from '@/i18n/ui';
 import { getCollection } from 'astro:content';
+import { describe } from '@/lib/describe';
 import { paperPaths, publications, citation, bibtex, memberByEnglishName, type Publication } from '@/lib/content';
 
 export const getStaticPaths = paperPaths;
@@ -27,15 +28,11 @@ const kindLabel = lang === 'en' ? (d.kind === 'journal' ? 'Journal article' : 'W
 const [first, last] = (d.pages ?? '').split(/[–-]/);
 const url = new URL(href(lang, `papers/${paper.id}`), site).href;
 
-// search snippets cut near 160 characters: end on a whole sentence or word; a very short summary gets the title added
-// cut at the last sentence end that still leaves most of the text (a cut at an early ';' once left a 52-character fragment)
-const clip = (s: string, n = 165) => {
-  if (s.length <= n) return s;
-  const head = s.slice(0, n), end = head.match(/^[\s\S]*[。.!?！？](?=\s|$)/)?.[0];
-  return end && end.length >= n * 0.6 ? end : head.replace(/[\s,，、;；:：]+\S*$/, '') + '…';
-};
 const plain = d.plain ? t(d.plain, lang) : '';
-const description = clip(plain.length >= 40 ? plain : (plain ? `${plain}${lang === 'en' ? ' — ' : '論文原題：'}` : '') + d.title);
+// 120–160 characters (describe): the plain summary, then facts the page shows: title, kind, year, venue, authors, area
+const description = zh
+  ? describe([plain || d.title, plain && `論文原題：${d.title}。`, `${kindLabel}，${d.year} 年${d.venue ? `${d.status === 'forthcoming' ? '，即將刊登於' : '，刊於'} ${d.venue}` : ''}。`, `作者：${d.authors.join('、')}。`, `中央大學資管系 IFA Lab（邱信瑜老師）的${area.name.zh}研究。`], lang)
+  : describe([plain || d.title, `${kindLabel}, ${d.year}${d.venue ? `, ${d.status === 'forthcoming' ? 'forthcoming in' : 'in'} ${d.venue}` : ''}.`, `By ${d.authors.join(', ')}.`, `${area.name.en} research from IFA Lab at National Central University (Prof. Hsin-Yu Chiu).`, plain && `Title: ${d.title}.`], lang);
 const jsonld = [{
   '@context': 'https://schema.org',
   '@type': 'ScholarlyArticle',
