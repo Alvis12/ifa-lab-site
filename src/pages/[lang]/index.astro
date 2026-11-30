@@ -269,7 +269,9 @@ const description = zh
   @media (min-width: 1024px) and (min-height: 700px) { .hero { min-height: calc(100svh - 64px); display: grid; align-content: center; } }
   /* the facts row under the hero already closes it: no extra band before the next section */
   .hero + .mission { padding-top: var(--space-4); }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5); align-items: center; }
+  /* width: R114 inside the desktop .hero grid, .wrap's auto side margins shrank it to its content, so the narrower English
+     title block sat 78 px right of the logo; full width keeps every locale on the page's left edge */
+  .hero-grid { width: 100%; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-5); align-items: center; }
   .copy { display: grid; gap: var(--space-5); position: relative; z-index: 1; }
   .head { display: grid; gap: var(--space-4); }
   /* the title is the page's one big type moment: as wide as the longest line allows, never wrapping inside a line */
