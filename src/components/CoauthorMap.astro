@@ -100,6 +100,12 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
   [data-on] .edges line.lit { stroke: var(--accent); stroke-width: 2; }
   [data-on] .who.lit circle { fill: var(--clay-sun); }
   /* phones: names in the drawing would be 6 px; the list right below names everyone, and tapping a name lights the map */
-  @media (max-width: 599px) { .who text, .hub text { display: none; } .who circle { stroke-width: 2.5; } }
+  /* phones: the drawing is ~half size, so 19 names would be 6 px. R118 (jury 10: "dots with no names"): the hub keeps
+     its name, and picking a name below shows that person and their co-authors at a readable size (24 units ≈ 12 px) */
+  @media (max-width: 599px) {
+    .who text { display: none; } .who circle { stroke-width: 2.5; }
+    .hub text { font-size: 24px; }
+    [data-on] .who.lit text { display: inline; font-size: 24px; font-weight: 600; fill: var(--ink); }
+  }
   @media (prefers-reduced-motion: reduce) { .edges line, .blk, .who circle, .who text { transition: none; } }
 </style>
