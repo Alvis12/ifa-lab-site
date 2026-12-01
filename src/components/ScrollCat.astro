@@ -80,7 +80,10 @@ const text = zh
     // on every call after a style change forced a full layout each time (~50 ms on a cold join page)
     let sh = doc.scrollHeight, riderH = 0;
     const range = () => sh - innerHeight;
-    const progress = () => (range() > 0 ? Math.min(1, Math.max(0, scrollY / range())) : 0);
+    // R118 scrollY is read once per scroll event (sy, in kick/sizeUp) before any style write: reading it inside place()
+    // after the thumb's style writes forced a layout every event and every frame (home page 28 fps scrolling)
+    let sy = scrollY;
+    const progress = () => (range() > 0 ? Math.min(1, Math.max(0, sy / range())) : 0);
     const trackH = () => innerHeight - TOP - BOTTOM;
     const thumbH = () => Math.max(40, Math.round((trackH() * innerHeight) / sh));
     const thumbTop = () => TOP + progress() * (trackH() - thumbH());
@@ -131,7 +134,9 @@ const text = zh
       // R89: no label where it would cover the page's text (1280–1439 px: the gutter is narrower than the label)
       // R90: whether the label would sit on the page's text is checked where it lands (its corners), not from a column
       // edge; there it shows only while the rail is hovered or dragged, so 1280-1366 px windows still get chapters
-      if (best) { chapter.textContent = best.name; chapter.classList.remove('cramped'); cramp();
+      // R118 the text-under-label check is not run here: it forced a layout on every scroll event (research page 30 fps
+      // scrolling, 120 with this script blocked). While moving the label shows anyway; the check runs once the cat stops.
+      if (best) { if (chapter.textContent !== best.name) { chapter.textContent = best.name; chapter.classList.remove('cramped'); }
         root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
     };
     // after it settles: face you, then look at the page, or sleep at the very bottom
@@ -168,6 +173,7 @@ const text = zh
       chapter.classList.toggle('cramped', onText);
     };
     const kick = () => {
+      sy = scrollY;
       place();
       if (!raf) raf = requestAnimationFrame(step);
       // scrolling stopped a moment ago: arrive and turn round even if frames were throttled
@@ -176,7 +182,7 @@ const text = zh
     };
     // any scrollable page gets the candle; the cat only comes out on pages worth climbing
     const sizeUp = () => {
-      sh = doc.scrollHeight; riderH = rider.offsetHeight; const heads = readHeads();
+      sy = scrollY; sh = doc.scrollHeight; riderH = rider.offsetHeight; const heads = readHeads();
       root.hidden = range() <= 0; root.classList.toggle('short', range() < innerHeight * 0.6); measure(heads);
       // placing reads the chapter label's box after these writes: next frame, as its own short task
       requestAnimationFrame(kick);
@@ -200,7 +206,7 @@ const text = zh
       grab = onThumb ? e.clientY - thumbTop() : thumbH() / 2;
       startY = e.clientY; moved = false;
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      root.classList.add('dragging');
+      root.classList.add('dragging'); doc.classList.add('cat-dragging');
       if (!onThumb) { moved = true; scrollToThumb(e.clientY - grab); }
     };
     const move = (e: PointerEvent) => {
@@ -208,7 +214,7 @@ const text = zh
       if (Math.abs(e.clientY - startY) > 4) moved = true;
       if (moved) scrollToThumb(e.clientY - grab);
     };
-    const up = () => { grab = null; root.classList.remove('dragging'); };
+    const up = () => { grab = null; root.classList.remove('dragging'); doc.classList.remove('cat-dragging'); };
     rail.addEventListener('pointerdown', (e) => down(e, e.target === thumb));
     // R112: hovering the candle rail names the section at that height, beside the pointer (where a press would jump)
     rail.addEventListener('pointermove', (e) => {
@@ -340,8 +346,10 @@ const text = zh
   .scrollcat.still:not(.dragging):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
   .chaptering:not(.talking) .chapter { opacity: 1; translate: 0 0; }
   .dragging .thumb { cursor: var(--cur-grabbing, grabbing); filter: brightness(1.1); }
-  :global(html:has(.scrollcat.dragging)) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
-  :global(html:has(.scrollcat.dragging) *) { cursor: inherit; }
+  /* R118 a class on html, not html:has(.scrollcat.dragging): with :has every class change on the rail (moving, still,
+     chaptering: each scroll) restyled the whole page. Home scrolled at 25 fps, 110 without these two rules (measured) */
+  :global(html.cat-dragging) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
+  :global(html.cat-dragging *) { cursor: inherit; }
 
   .rider { position: absolute; top: 0; right: 0; width: 64px; will-change: translate; transition: opacity var(--dur-slow) var(--ease-out); }
   /* the page's own K 喵 is on screen, or the page is short: the climber leaves, the candle stays */
