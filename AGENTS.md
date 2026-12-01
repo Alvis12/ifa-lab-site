@@ -12,6 +12,7 @@ Locales: `zh-tw` (default) and `en`, routed as `/zh-tw/...` and `/en/...`.
 ## What a member may change (one member per PR)
 
 1. `src/data/members/<id>.json` — profile data. Schema: `src/content.config.ts` (`members`). Text fields are `{ "zh": "...", "en": "..." }`.
+   If it has `"placeholder": true`, the profile page shows only a "not filled in yet" note and hides the bio and the custom section: remove that line (or set `false`) as part of the member's first edit.
 2. `src/assets/members/<id>.jpg` — square photo, ≥ 400px.
 3. `src/custom/<id>/` — the member's own section. Entry file `Section.astro`, receives `{ lang: 'zh-tw' | 'en' }`. It renders on `/<lang>/members/<id>/` inside a frame with `contain: layout paint style`.
 
