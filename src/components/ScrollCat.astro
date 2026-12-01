@@ -131,16 +131,13 @@ const text = zh
       // R89: no label where it would cover the page's text (1280–1439 px: the gutter is narrower than the label)
       // R90: whether the label would sit on the page's text is checked where it lands (its corners), not from a column
       // edge; there it shows only while the rail is hovered or dragged, so 1280-1366 px windows still get chapters
-      if (best) { chapter.textContent = best.name; chapter.classList.remove('cramped'); const r = chapter.getBoundingClientRect();
-        // R91: a 4×3 grid of points over the label; any text line of the page under one of them counts
-        const pts = [0.04, 0.35, 0.65, 0.96].flatMap((fx) => [0.1, 0.5, 0.9].map((fy) => [r.left + r.width * fx, r.top + r.height * fy]));
-        const lineAt = (el: Element, x: number, y: number) => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()].some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom); };
-        const onText = pts.some(([x, y]) => document.elementsFromPoint(x, y).some((el) => !root.contains(el) && !!el.closest('main') && !!el.textContent?.trim() && lineAt(el, x, y)));
-        chapter.classList.toggle('cramped', onText); root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
+      if (best) { chapter.textContent = best.name; chapter.classList.remove('cramped'); cramp();
+        root.classList.add('chaptering'); clearTimeout(hideCh); hideCh = window.setTimeout(() => root.classList.remove('chaptering'), 1600); }
     };
     // after it settles: face you, then look at the page, or sleep at the very bottom
     const settle = () => {
       clearTimeout(idle); clearTimeout(rest);
+      root.classList.add('still'); // R116: the chapter label steps off the text now, not with 'moving' 1.5 s later
       rest = window.setTimeout(() => root.classList.remove('moving'), 1500);
       pose(progress() > 0.985 ? 'sleep' : 'front');
       if (root.dataset.pose === 'front') idle = window.setTimeout(() => pose('peek'), 5000);
@@ -152,19 +149,30 @@ const text = zh
       const d = t - y;
       if (Math.abs(d) < 1.5) { y = t; rider.style.translate = `0 ${y}px`; settle(); return; }
       clearTimeout(idle); clearTimeout(rest);
-      root.classList.add('moving');
+      root.classList.add('moving'); root.classList.remove('still');
       y += d * 0.12; // the candle moves at once; the cat climbs after it
       rider.style.translate = `0 ${y.toFixed(1)}px`;
       root.dataset.dir = d > 0 ? 'down' : 'up';
       pose(Math.abs(d) > 140 ? 'slide' : 'climb');
       raf = requestAnimationFrame(step);
     };
+    // R91: a 4×3 grid of points over the label; any text line of the page under one of them counts. R116: run again
+    // once scrolling stops, from where the label really ended up (the first read can be a frame behind; jury 9 saw it
+    // rest on a news card at 1440)
+    const cramp = () => {
+      if (!chapter.textContent) return;
+      const r = chapter.getBoundingClientRect();
+      const pts = [0.04, 0.35, 0.65, 0.96].flatMap((fx) => [0.1, 0.5, 0.9].map((fy) => [r.left + r.width * fx, r.top + r.height * fy]));
+      const lineAt = (el: Element, x: number, y: number) => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()].some((q) => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom); };
+      const onText = pts.some(([x, y]) => document.elementsFromPoint(x, y).some((el) => !root.contains(el) && !!el.closest('main') && !!el.textContent?.trim() && lineAt(el, x, y)));
+      chapter.classList.toggle('cramped', onText);
+    };
     const kick = () => {
       place();
       if (!raf) raf = requestAnimationFrame(step);
       // scrolling stopped a moment ago: arrive and turn round even if frames were throttled
       clearTimeout(still);
-      still = window.setTimeout(() => { cancelAnimationFrame(raf); raf = 0; y = target(); rider.style.translate = `0 ${y.toFixed(1)}px`; settle(); }, 700);
+      still = window.setTimeout(() => { cancelAnimationFrame(raf); raf = 0; y = target(); rider.style.translate = `0 ${y.toFixed(1)}px`; settle(); if (!hover) requestAnimationFrame(cramp); }, 700);
     };
     // any scrollable page gets the candle; the cat only comes out on pages worth climbing
     const sizeUp = () => {
@@ -329,7 +337,7 @@ const text = zh
   .chapter:empty { display: none; }
   /* R112: over the page's text it still shows while you scroll (a passing scroll index, like a phone's fast-scroll
      label), then gets out of the way once you stop to read; before, a 1440 window hid it three times in four */
-  .scrollcat:not(.dragging):not(.moving):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
+  .scrollcat.still:not(.dragging):not(:has(.rail:hover, .thumb:hover)) .chapter.cramped { visibility: hidden; }
   .chaptering:not(.talking) .chapter { opacity: 1; translate: 0 0; }
   .dragging .thumb { cursor: var(--cur-grabbing, grabbing); filter: brightness(1.1); }
   :global(html:has(.scrollcat.dragging)) { user-select: none; cursor: var(--cur-grabbing, grabbing); }
