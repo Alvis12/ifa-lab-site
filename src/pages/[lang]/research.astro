@@ -119,6 +119,11 @@ const jsonld = journals.map((p) => ({
       </ul>
       <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
       <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
+      {/* jury 17: a search with no match left one small line; it now says what search reads and hands the words to K-meow */}
+      <div class="empty" data-empty hidden>
+        <p>{zh ? '搜尋只比對標題、作者、期刊、領域和每篇的白話摘要。換個說法，或讓 K 喵幫你找：' : 'Search reads titles, authors, journals, areas and each paper’s plain summary. Try other words, or let K-meow look:'}</p>
+        <button type="button" class="btn secondary" data-ask-open data-ask-q="">{zh ? '問 K 喵' : 'Ask K-meow'}</button>
+      </div>
       {areas.map((a) => (peopleByArea.get(a.key)?.length ?? 0) > 0 && (
         <p class="people" data-people={a.key} hidden>{zh ? '做這個領域的人：' : 'Who works on this: '}{peopleByArea.get(a.key)!.map((id, i) => <>{i > 0 && (zh ? '、' : ', ')}<a href={href(lang, `members/${id}`)}>{t(nameOf(id), lang)}</a></>)}</p>
       ))}
@@ -290,6 +295,12 @@ const jsonld = journals.map((p) => ({
     const jump = document.querySelector<HTMLElement>('.jump');
     if (jump) jump.hidden = ![...jump.querySelectorAll('a')].some((a) => !a.hidden);
     moreHint();
+    const empty = document.querySelector<HTMLElement>('[data-empty]');
+    if (empty) {
+      empty.hidden = !q || items.some((li) => !li.hidden);
+      const raw = find!.value.trim();
+      empty.querySelector<HTMLElement>('[data-ask-open]')!.dataset.askQ = zh ? `有關「${raw}」的論文有哪些？` : `Which papers are about "${raw}"?`;
+    }
     if (scroll) document.querySelector('.filter')?.scrollIntoView({ block: 'start' });
   }
   // jury 15: the right-edge fade and › only when the chip row really scrolls, and gone once scrolled to its end
@@ -552,6 +563,9 @@ const jsonld = journals.map((p) => ({
   @media (min-width: 1200px) { .pubs.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
   /* bricks are handles: lift on hover */
   @media (hover: hover) and (pointer: fine) { .pile a:hover { translate: 0 -3px; filter: brightness(1.08); } }
+  .empty { display: grid; justify-items: start; gap: var(--space-3); margin: var(--space-5) 0 var(--space-8); padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface); max-width: 40em; }
+  .empty[hidden] { display: none; }
+  .empty p { margin: 0; }
   .find { display: block; margin-top: var(--space-3); max-width: 28em; }
   .find input { width: 100%; font: inherit; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); border: 1.5px solid color-mix(in oklab, var(--ink) 30%, transparent); background: var(--surface); color: var(--ink); }
   .find input::placeholder { color: var(--ink-2); }

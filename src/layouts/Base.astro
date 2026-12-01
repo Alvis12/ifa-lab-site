@@ -222,7 +222,8 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
           }
           const box = link.closest('li') ?? link, paper = /\/papers\/[^/]+\/?$/.test(to), member = /\/members\/[^/]+\/?$/.test(to);
           const pick = paper ? { title: box.querySelector('[data-vt=title]') ?? link, brick: box.querySelector('[data-vt=brick]') }
-            : member ? { face: box.querySelector('[data-vt=face]') ?? link.querySelector('.fig'), name: box.querySelector('[data-vt=name]') } : {};
+            // jury 17: a bare name link (the members' roster) has no card around it; the name itself grows into the profile's title
+            : member ? { face: box.querySelector('[data-vt=face]') ?? link.querySelector('.fig'), name: box.querySelector('[data-vt=name]') ?? (box === link && !link.querySelector('img, .fig') ? link : null) } : {};
           const keys = Object.keys(pick).filter((k) => pick[k]);
           if (!keys.length) return bars();
           keys.forEach((k) => { pick[k].style.viewTransitionName = 'vt-' + k; });

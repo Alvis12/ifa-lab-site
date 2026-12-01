@@ -140,6 +140,8 @@ const T = {
       opener = b;
       redraw();
       dlg.showModal();
+      // an opener can hand over a question to start from (the research page's empty search), left for the visitor to send
+      if (b.dataset.askQ) input.value = b.dataset.askQ;
       input.focus();
     });
     dlg.querySelector('[data-ask-close]')!.addEventListener('click', () => dlg.close());

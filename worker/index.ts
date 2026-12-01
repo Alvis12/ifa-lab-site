@@ -661,6 +661,18 @@ async function ask(req: Request, env: Env): Promise<Response> {
       zh: () => '實驗室在中央大學志希館 712 室，可以直接來找學長姐聊[1]；邱信瑜老師的辦公室在管理二館 I1‑932[1]。學校地址是 32001 桃園市中壢區中大路 300 號。',
       en: () => 'The lab is in Room 712, Zhixi Building, National Central University; drop by to chat with current students [1]. Prof. Chiu’s office is Room I1‑932, Management Building II [1]. The university’s address is No. 300, Zhongda Rd., Zhongli District, Taoyuan City 32001, Taiwan.',
       src: ['#faq-h'] },
+    { // jury 17: 「怎麼申請？」 came back "the site does not say"; the join page has the three steps
+      re: /怎麼申請|如何申請|申請(方式|流程|管道|步驟)|怎麼(加入|進來|進實驗室|找老師)|如何(加入|進入實驗室)|要怎麼(做|開始)|\bhow (?:do|can|should) i (?:apply|join|get in(?:to)?)\b|\bhow to (?:apply|join)\b|\bapplication process\b/i,
+      not: /碩士班考試|甄試.*(日期|時間)|學費|獎學金|\b(tuition|scholarship|exam date)\b/i,
+      zh: () => '三步[1]：1. 寄一封信給邱信瑜老師（hychiu@ncu.edu.tw），三五句話介紹自己、修過的課和好奇的題目；想考碩士班的話，在甄試或考試報名前就來信。2. 到志希館 712 跟學長姐聊實驗室的日常，再跟老師約時間。3. 從六個研究領域挑一個，或帶自己想做的題目來，先用一個小資料集做做看。',
+      en: () => 'Three steps [1]: 1. Email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) with a few lines about you, the courses you took and what you are curious about; applying for the master’s program, write before the application window. 2. Drop by Room 712, Zhixi Building, to chat with current students, then book a time with the advisor. 3. Pick one of the six research areas or bring your own idea, and start with a small dataset.',
+      src: ['#steps-h'] },
+    { // jury 17: 「老師的 email 是什麼？」 went to the model, which missed the contact details in every page's footer
+      re: /e-?mail|信箱|電子郵件|郵件地址|電話|分機|聯絡方式|怎麼聯絡|如何聯絡|聯繫方式|\b(contact|reach (?:him|prof|the lab)|phone|call)\b/i,
+      not: /範本|怎麼寫|寫什麼|內容|\b(template|what to write)\b/i,
+      zh: () => '寄信給邱信瑜老師：hychiu@ncu.edu.tw；電話 03-4227151 分機 66533[1]。老師的辦公室在管理二館 I1‑932，實驗室在志希館 712 室[1]。',
+      en: () => 'Email Prof. Hsin-Yu Chiu at hychiu@ncu.edu.tw, or call +886-3-4227151 ext. 66533 [1]. His office is Room I1‑932, Management Building II; the lab is Room 712, Zhixi Building [1].',
+      src: ['#faq-h'] },
     { // life outside research
       re: /聚餐|聚會|出遊|烤肉|中秋|感情|團康|下班|私底下|一起玩|\b(hang out|socialis\w*|socializ\w*|social life|outside (?:of )?(?:research|work|the lab)|outings?|parties|party|get-?togethers?|barbecue|bbq|team building)\b/i,
       zh: () => '有，每年中秋節會去邱老師家烤肉[1]。平常是每週 meeting 一次，報告進度、一起討論，壓力不大[1]。其他聚會網站上沒有寫，可以來志希館 712 問問學長姐[2]。',
