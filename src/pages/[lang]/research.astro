@@ -490,7 +490,10 @@ const jsonld = journals.map((p) => ({
   /* R115 facts split by ·: the · rides in front of each item, and the p reaches 1.1em left of the column so a line's
      first · falls outside the clip (a wrap used to leave "2024 ·" dangling at a line end) */
   .dots { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -1.1em; clip-path: inset(-8px -8px -8px calc(1.1em - 4px)); }
-  .dots > .it::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
+  /* R116 hanging dot: an item that wraps (a long journal name on a phone) starts its second line after the dot, not
+     under the clip (jury 9 saw "inance") */
+  .dots > .it { position: relative; padding-left: 1.1em; }
+  .dots > .it::before { content: '·'; position: absolute; left: 0; width: 1.1em; text-align: center; }
   .pub .title a { text-decoration: none; color: var(--ink); }
   .pub .title a:hover, .pub .title a:focus-visible { text-decoration: underline; color: var(--accent); }
   .jump { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 calc(-1 * var(--space-3)) var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg); font-size: 15px;
