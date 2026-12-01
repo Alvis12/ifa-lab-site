@@ -320,7 +320,8 @@ const description = zh
   /* the scene bleeds to the right edge of the viewport on wide screens */
   /* the board bleeds past the column toward the right edge, but at most 128 px: on a 2000-px screen the full bleed (≈420 px)
      pulled the whole first screen to the right (R87, owner) */
-  .visual { position: relative; margin-right: max(-128px, min(0px, calc((var(--page) - 100vw) / 2))); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
+  /* jury 13: the board bled to x 1424 under the cat scrollbar (1392–1440); it stops 64 px short of the window edge now */
+  .visual { position: relative; margin-right: max(-72px, min(0px, calc((var(--page) - 100vw) / 2))); margin-bottom: var(--space-5); aspect-ratio: 7 / 5.4; }
   .visual :global(.kline-canvas) { position: absolute; inset: 0; }
   .visual :global(.kline-canvas canvas) { touch-action: pan-y; }
   /* R110: diving into a candle: the year control and the caption step aside so only the board flies at the camera */
@@ -344,10 +345,13 @@ const description = zh
     background: var(--surface); padding: 8px 16px; border-radius: var(--r-full); box-shadow: 4px 6px 14px var(--lo);
   }
   .visual :global(.kline-hint b) { color: var(--ink); }
+  /* the knead menu takes the place under the board; the how-to pill steps aside meanwhile */
+  .visual :global(.kline-canvas:has(.kline-mine) .kline-hint) { visibility: hidden; }
   /* R110 knead: the visitor's own candle asks for its area, then offers the way to the join page */
   .visual :global(.kline-mine) {
     /* R115 clear of the cat scrollbar on the right edge (it reached x 1408 at 1440 wide) */
-    position: absolute; right: max(2%, 52px); top: 4%; z-index: 3; width: min(300px, 92%); display: grid; gap: var(--space-2);
+    /* jury 13: at the top right it covered the new candle (it rises in the back row); under the board it never does */
+    position: absolute; left: 50%; translate: -50% 0; bottom: -12px; z-index: 3; width: min(420px, 92%); display: grid; gap: var(--space-2);
     padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
     box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
     font: 500 14px/1.4 var(--f-body);
@@ -363,7 +367,7 @@ const description = zh
   /* phones: a slim strip over the empty top of the board, the areas (and, once one is picked, the way on, first) in one
      swipeable row, so the candle in the middle stays in view */
   @media (max-width: 559px) {
-    .visual :global(.kline-mine) { top: 6px; left: 6px; right: 6px; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
+    .visual :global(.kline-mine) { top: 6px; bottom: auto; left: 6px; right: 6px; translate: none; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
     .visual :global(.kline-mine-areas) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .visual :global(.kline-mine-areas > *) { flex: none; }
     .visual :global(.kline-mine-go) { order: -1; min-height: 36px; font-size: 13px; padding: 0 12px; }
@@ -394,7 +398,7 @@ const description = zh
   .visual :global(.kline-year b) { font: 600 30px/1 var(--f-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; min-width: 4.2ch; } /* four tabular digits: the opening counts 2014 → 現在 without moving the card */
   .visual :global(.kline-year small) { font: 500 13px/1.4 var(--f-body); color: var(--ink-2); }
   /* the opening counts 0 → 23 here: two fixed digit cells, so the words after the number never move */
-  .visual :global(.kline-n) { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
+  .visual :global(.kline-n) { display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; } /* jury 13: "2　篇" had a gap after the digit */
   .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: var(--cur-paw, pointer); }
   /* R118 1024–1279: the board column is ~470 px, and the full card sat on the tallest candle (jury 10); same small card as phones */
   @media (max-width: 559px), (min-width: 1024px) and (max-width: 1279px) {

@@ -146,7 +146,8 @@ const text = {
     .stage :global(.walk-year) { font-size: 32px; }
     .stage :global(.walk-cap) { font-size: 15px; -webkit-line-clamp: 3; }
     .stage :global(.walk-tot) { margin-top: var(--space-1) !important; }
-    .stage :global(.walk-hint) { bottom: auto; top: var(--space-6); font-size: 13px; }
+    /* jury 13: on phones the first thing on screen was "scroll down" above the tower; a swipe needs no button */
+    .stage :global(.walk-hint) { display: none; }
   }
   /* without WebGL or with reduced motion the chart is not shown; the record below tells the same story */
   .walk[data-flat] { display: none; }

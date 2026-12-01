@@ -247,7 +247,10 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     flood.style.setProperty('--at', c);
     document.body.append(flood);
     document.documentElement.classList.add('kline-diving');
-    flood.animate([{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight).toFixed(0)}px at ${c})` }],
+    // jury 13: a full-screen flood held a blank screen of one colour while the research page loaded (1.1 s); a large
+    // lump of clay around the candle says the same, and the board stays in sight around it
+    const R = Math.round(Math.min(innerWidth, innerHeight) * 0.42);
+    flood.animate([{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${R}px at ${c})` }],
       { duration: DIVE_MS * 0.55, delay: DIVE_MS * 0.45, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
     setTimeout(() => { flood.dataset.vtDive = bar.href; location.href = bar.href; }, DIVE_MS);
   };
