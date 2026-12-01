@@ -4,7 +4,7 @@ import type { PerspectiveCamera, PointLight } from 'three';
 import { useRef } from 'react';
 import { Color, type Group, type MeshStandardMaterial } from 'three';
 import { CLAY, RoundedBox, TagSprite, useDark, useTextTexture } from './util';
-import { Accessory, BODY_Y, Face, MatchaLatte, R, type Accessory as AccessoryKind, type Model } from './figure';
+import { Accessory, BODY_Y, Face, OgMatcha, R, type Accessory as AccessoryKind, type Model } from './figure';
 
 export type ShelfMember = { id: string; name: string; sub: string; clay: string; accessory: AccessoryKind; model?: Model; href: string };
 export type ShelfRow = { label: string; members: ShelfMember[] };
@@ -80,7 +80,7 @@ function Figure({ m, x, y, hot, dim, reduce, onHover, onPick, phase }: {
   const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(m); };
   return (
     <group ref={g} position={[x, y, 0.15]} scale={SCALE}>
-      {m.model ? <MatchaLatte reduce={reduce} phones={m.accessory === 'phones'} /> : <>
+      {m.model ? <OgMatcha reduce={reduce} /> : <>
       <mesh position={[0, BODY_Y, 0]} scale={R} castShadow>
         <sphereGeometry args={[1, 40, 30]} />
         <meshStandardMaterial color={body} roughness={0.88} />

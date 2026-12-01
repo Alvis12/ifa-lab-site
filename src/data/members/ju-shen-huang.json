@@ -275,7 +275,7 @@
   "photo": "../../assets/members/ju-shen-huang.jpg",
   "figure": {
     "clay": "down",
-    "accessory": "phones",
-    "model": "matcha-latte"
+    "accessory": "none",
+    "model": "og-matcha"
   }
 }

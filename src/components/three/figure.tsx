@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { ExtrudeGeometry, Path, Shape, Vector2, type Group } from 'three';
+import { ExtrudeGeometry, Path, Shape, Vector2, type Group, type Mesh } from 'three';
 import { DARK, INK } from './env';
 
 /** The clay member figure's parts, shared by the single figure (ClayBuddy) and the members shelf (ShelfScene). */
@@ -103,71 +103,7 @@ export function Accessory({ kind, body }: { kind: Accessory; body: string }) {
 }
 
 
-export type Model = 'matcha-latte' | 'prof';
-
-/** Matcha latte (黃鉅燊 / OG_Matcha): a clay cup on a saucer, cream foam with a latte-art heart, the face on the cup.
-    Stands on y = 0 like the gumdrop and is about as tall, so it drops into the same scenes. */
-const MATCHA = '#8cb356';
-const CREAM = '#f6efe0';
-// cup wall profile (radius, height), turned on a lathe
-const CUP: [number, number][] = [[0, 0.16], [0.62, 0.16], [0.78, 0.24], [0.88, 0.55], [0.95, 1.05], [1.0, 1.62]];
-const cupR = (y: number) => {
-  for (let i = 1; i < CUP.length; i++) {
-    const [r0, y0] = CUP[i - 1], [r1, y1] = CUP[i];
-    if (y <= y1) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
-  }
-  return CUP[CUP.length - 1][0];
-};
-export function MatchaLatte({ reduce, phones = true }: { reduce: boolean; phones?: boolean }) {
-  const eyes = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    if (!eyes.current || reduce) return;
-    const t = clock.getElapsedTime() % 3.9;
-    eyes.current.scale.y = t < 0.13 ? 0.15 : 1;
-  });
-  const lathe = useMemo(() => CUP.map(([r, y]) => new Vector2(r, y)), []);
-  const clay = (c: string) => <meshStandardMaterial color={c} roughness={0.88} />;
-  const eyeY = 1.08, cheekY = 0.82;
-  const onCup = (x: number, y: number) => Math.sqrt(Math.max(0, cupR(y) ** 2 - x * x)) - 0.01;
-  return (
-    <group>
-      {/* saucer */}
-      <mesh position={[0, 0.08, 0]} castShadow receiveShadow><cylinderGeometry args={[1.32, 1.12, 0.16, 48]} />{clay(CREAM)}</mesh>
-      {/* cup */}
-      <mesh castShadow><latheGeometry args={[lathe, 48]} />{clay(MATCHA)}</mesh>
-      <mesh position={[0, 1.62, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[0.98, 0.07, 12, 48]} />{clay(MATCHA)}</mesh>
-      {/* foam and the heart */}
-      <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.95, 0.95, 0.06, 48]} />{clay(CREAM)}</mesh>
-      <group position={[0, 1.64, 0.12]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, 1, 0.3]}>
-        {[-1, 1].map((s) => <mesh key={s} position={[s * 0.13, 0.08, 0]}><sphereGeometry args={[0.16, 20, 14]} />{clay(MATCHA)}</mesh>)}
-        <mesh position={[0, -0.1, 0]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.27, 0.27, 0.3]} />{clay(MATCHA)}</mesh>
-      </group>
-      {/* handle */}
-      <mesh position={[0.97, 0.95, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow><torusGeometry args={[0.32, 0.09, 14, 28, Math.PI]} />{clay(MATCHA)}</mesh>
-      {/* face */}
-      <group ref={eyes} position={[0, eyeY, 0]}>
-        {[-0.3, 0.3].map((x) => (
-          <mesh key={x} position={[x, 0, onCup(x, eyeY)]} scale={[1, 1.25, 0.55]}><sphereGeometry args={[0.1, 20, 14]} /><meshStandardMaterial color={INK} roughness={0.45} /></mesh>
-        ))}
-      </group>
-      {[-0.52, 0.52].map((x) => (
-        <mesh key={x} position={[x, cheekY, onCup(x, cheekY)]} rotation={[0, x * 1.1, 0]} scale={[1, 0.6, 0.35]}>
-          <sphereGeometry args={[0.12, 20, 14]} /><meshStandardMaterial color="#ff8ea0" roughness={0.9} transparent opacity={0.75} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.93, onCup(0, 0.93) + 0.01]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.07, 0.022, 8, 16, Math.PI]} /><meshStandardMaterial color={INK} roughness={0.5} /></mesh>
-      {/* headphones: anime, games, VTubers */}
-      {phones && (
-        <>
-          <mesh position={[0, 1.55, 0]} castShadow><torusGeometry args={[1.12, 0.07, 12, 40, Math.PI]} /><meshStandardMaterial color={DARK} roughness={0.7} /></mesh>
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * 1.1, 1.42, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.27, 0.27, 0.2, 28]} /><meshStandardMaterial color={DARK} roughness={0.7} /></mesh>
-          ))}
-        </>
-      )}
-    </group>
-  );
-}
+export type Model = 'og-matcha' | 'prof';
 
 /** Prof. Chiu (the advisor), shaped after the faculty-page photo: the gumdrop in skin clay, a blue-grey polo with a
     dark undershirt at the collar, thick dark wavy hair, heavy brows and thin dark rectangular glasses. Same footprint
@@ -237,6 +173,223 @@ export function Professor({ reduce }: { reduce: boolean }) {
       <mesh position={[0, eyeY + 0.03, surfaceZ(0, eyeY) + 0.07]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.018, 0.16, 4, 8]} /><meshStandardMaterial color={DARK} roughness={0.5} /></mesh>
       {/* a small, calm smile */}
       <mesh position={[0, 1.04, surfaceZ(0, 1.04) + 0.01]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.08, 0.022, 8, 16, Math.PI]} /><meshStandardMaterial color={INK} roughness={0.5} /></mesh>
+    </group>
+  );
+}
+
+/** 黃鉅燊 (OG_Matcha), drawn as himself like the advisor: skin-clay gumdrop, short black side-swept hair, thin round gold
+    glasses, a navy blazer over a white shirt with a matcha pocket square, headphones resting round the neck, an expo badge
+    and a tea leaf growing from the crown. Unlike everyone else on the shelf he keeps busy on his own: every 15 s he curls
+    a dumbbell, types on a laptop whose green candles grow, then looks around and pushes up his glasses. A tap (tapOg)
+    pushes the glasses at once; five quick taps pop five gold medals (his five national first prizes). Stands on y = 0
+    with his own shoes, about as tall as the gumdrop. */
+export const OG = { skin: '#f1c9a5', suit: '#22335a', shirt: '#f4f5f7', hair: '#1c1d22', gold: '#c9a35a', matcha: '#7fae4a', leaf: '#5d9b3c', shoe: '#1f2430' };
+/** Taps from the page reach the figure through this shared object (seconds on the performance clock). */
+export const ogTap = { at: -99, medals: -99, times: [] as number[] };
+export function tapOg() {
+  const now = performance.now() / 1000;
+  ogTap.at = now;
+  ogTap.times = [...ogTap.times.filter((t) => now - t < 2.5), now];
+  if (ogTap.times.length >= 5) { ogTap.medals = now; ogTap.times = []; }
+}
+const CYCLE = 15;
+const smooth = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+/** 0 → 1 → 0: rises over [a, a + f], holds, falls over [b − f, b]. */
+const win = (t: number, a: number, b: number, f = 0.35) => smooth(a, a + f, t) * (1 - smooth(b - f, b, t));
+const SUIT_TOP = 0.8;
+const ARM_REST = 0.35;
+
+export function OgMatcha({ reduce }: { reduce: boolean }) {
+  const look = useRef<Group>(null);
+  const eyes = useRef<Group>(null);
+  const leaf = useRef<Group>(null);
+  const armL = useRef<Group>(null);
+  const armR = useRef<Group>(null);
+  const bell = useRef<Group>(null);
+  const laptop = useRef<Group>(null);
+  const candles = useRef<(Mesh | null)[]>([]);
+  const specs = useRef<Group>(null);
+  const glint = useRef<Group>(null);
+  const medals = useRef<Group>(null);
+  const t0 = useRef(Math.random() * 4);
+
+  const suit = useMemo(() => {
+    const pts: Vector2[] = [new Vector2(0, 0)];
+    for (let i = 0; i <= 14; i++) { const y = (SUIT_TOP * i) / 14; pts.push(new Vector2(bodyX(y) * 1.03 + 0.002, y)); }
+    return pts;
+  }, []);
+  const clay = (c: string, rough = 0.88) => <meshStandardMaterial color={c} roughness={rough} />;
+  const gold = <meshStandardMaterial color={OG.gold} roughness={0.3} metalness={0.75} />;
+  const eyeY = 1.26;
+
+  useFrame(({ clock }) => {
+    const now = performance.now() / 1000;
+    if (reduce) {
+      bell.current?.scale.setScalar(0.001);
+      laptop.current?.scale.setScalar(0.001);
+      glint.current?.scale.setScalar(0.001);
+      if (medals.current) medals.current.visible = false;
+      return;
+    }
+    // window.__ogT pins the clock (used to film and test each act)
+    const pin = (globalThis as { __ogT?: number }).__ogT;
+    const T = typeof pin === 'number' ? pin : clock.getElapsedTime() + t0.current;
+    const t = T % CYCLE;
+    if (eyes.current) eyes.current.scale.y = (T % 3.7) < 0.13 ? 0.15 : 1;
+
+    // act 1, 0.4–4.4 s: two dumbbell curls with the left arm
+    const curl = win(t, 0.4, 4.4, 0.4);
+    const rep = 0.5 - 0.5 * Math.cos((Math.max(0, t - 0.8) * Math.PI * 2) / 1.6);
+    // act 2, 5–10.5 s: the laptop pops up, both hands type, three green candles grow one by one
+    const lap = win(t, 5, 10.5, 0.45);
+    // act 3, 11–13.4 s: looks left and right; at 13 s (or right after a tap) pushes the glasses up
+    const peek = win(t, 11, 13.4, 0.5);
+    const sinceTap = now - ogTap.at;
+    const push = sinceTap >= 0 && sinceTap < 1.2 ? sinceTap : t >= 13 && t < 14.2 ? t - 13 : -1;
+    const raise = push >= 0 ? win(push, 0, 1.2, 0.3) : 0;
+
+    if (look.current) look.current.rotation.y = peek * 0.42 * Math.sin((t - 11) * 2.6);
+    if (armL.current) {
+      armL.current.rotation.z = -ARM_REST + lap * 0.2;
+      armL.current.rotation.x = -curl * (0.5 + 1.7 * rep) - lap * (1.15 + Math.sin(T * 19) * 0.13);
+    }
+    if (armR.current) {
+      armR.current.rotation.z = ARM_REST - lap * 0.2 + raise * 2.25;
+      armR.current.rotation.x = -lap * (1.15 + Math.sin(T * 19 + 1.7) * 0.13) - raise * 0.55;
+    }
+    bell.current?.scale.setScalar(Math.max(0.001, curl));
+    laptop.current?.scale.setScalar(Math.max(0.001, lap * 1.35));
+    candles.current.forEach((c, i) => { if (c) c.scale.y = Math.max(0.001, smooth(5.9 + i * 0.9, 6.5 + i * 0.9, t)); });
+    if (specs.current) specs.current.position.y = push >= 0 ? 0.05 * win(push, 0.45, 0.9, 0.15) : 0;
+    if (glint.current) {
+      const g = push >= 0 ? win(push, 0.7, 1.2, 0.15) : 0;
+      glint.current.scale.setScalar(Math.max(0.001, g));
+      glint.current.rotation.z = T * 3;
+    }
+    // the tea leaf always sways a little; a tap sets it wobbling
+    if (leaf.current) leaf.current.rotation.z = -0.25 + Math.sin(T * 2.3) * 0.16 + (sinceTap >= 0 && sinceTap < 2 ? Math.exp(-3 * sinceTap) * Math.sin(sinceTap * 22) * 0.45 : 0);
+    // five quick taps: five gold medals pop over his head in a fan, spin, and go
+    if (medals.current) {
+      const d = now - ogTap.medals;
+      medals.current.visible = d >= 0 && d < 3.2;
+      if (medals.current.visible) medals.current.children.forEach((m, i) => {
+        const k = smooth(i * 0.09, i * 0.09 + 0.35, d) * (1 - smooth(2.6, 3.2, d));
+        m.scale.setScalar(Math.max(0.001, k));
+        m.position.y = 2.3 + Math.sin(((i + 0.5) / 5) * Math.PI) * 0.25 + d * 0.06;
+        m.rotation.y = d * 5 + i;
+      });
+    }
+  });
+
+  return (
+    <group>
+      <group ref={look}>
+        {/* body and ears */}
+        <mesh position={[0, BODY_Y, 0]} scale={R} castShadow><sphereGeometry args={[1, 48, 36]} />{clay(OG.skin)}</mesh>
+        {[-1, 1].map((s) => <mesh key={s} position={[s * 0.98, 1.24, -0.05]} scale={[0.5, 1, 0.8]} castShadow><sphereGeometry args={[0.16, 16, 12]} />{clay(OG.skin)}</mesh>)}
+        {/* blazer: the lower body wrapped a hair wider, a rolled neckline, white shirt V and collar, navy lapels */}
+        <mesh scale={[1, 1, R[2] / R[0]]} castShadow><latheGeometry args={[suit, 48]} />{clay(OG.suit)}</mesh>
+        <mesh position={[0, SUIT_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, R[2] / R[0], 1]}><torusGeometry args={[bodyX(SUIT_TOP) * 1.03, 0.045, 10, 48]} />{clay(OG.suit)}</mesh>
+        <mesh position={[0, SUIT_TOP - 0.04, surfaceZ(0, SUIT_TOP) + 0.04]} rotation={[0.2, 0, Math.PI]} scale={[1, 1, 0.25]}><coneGeometry args={[0.24, 0.4, 3]} />{clay(OG.shirt, 0.7)}</mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={`l${s}`} position={[s * 0.33, SUIT_TOP - 0.1, surfaceZ(s * 0.33, SUIT_TOP - 0.1) + 0.05]} rotation={[0.3, s * 0.45, Math.PI + s * 0.3]} scale={[1.1, 1.2, 0.14]} castShadow>
+            <coneGeometry args={[0.17, 0.36, 3]} />{clay(OG.suit, 0.8)}
+          </mesh>
+        ))}
+        {[0.4, 0.26].map((y) => <mesh key={y} position={[0, y, surfaceZ(0, y) + 0.04]} scale={[1, 1, 0.5]}><sphereGeometry args={[0.035, 12, 8]} />{clay('#11182a', 0.6)}</mesh>)}
+        {/* matcha pocket square on the breast pocket */}
+        <mesh position={[0.5, 0.5, surfaceZ(0.5, 0.5) + 0.03]} rotation={[0, 0.55, 0]} scale={[1, 0.8, 0.3]}><coneGeometry args={[0.09, 0.14, 3]} />{clay(OG.matcha, 0.7)}</mesh>
+        <mesh position={[0.49, 0.44, surfaceZ(0.49, 0.44) + 0.02]} rotation={[0, 0.55, 0]}><boxGeometry args={[0.22, 0.025, 0.02]} />{clay('#18264a')}</mesh>
+        {/* expo badge on a lanyard */}
+        <mesh position={[-0.27, 0.66, surfaceZ(-0.27, 0.66) + 0.03]} rotation={[0, -0.3, 0.55]}><capsuleGeometry args={[0.014, 0.24, 4, 8]} />{clay('#3e64b8', 0.6)}</mesh>
+        <group position={[-0.36, 0.42, surfaceZ(-0.36, 0.42) + 0.05]} rotation={[0.05, -0.42, 0.06]}>
+          <mesh castShadow><boxGeometry args={[0.2, 0.25, 0.03]} />{clay('#ffffff', 0.5)}</mesh>
+          <mesh position={[0, 0.085, 0.017]}><boxGeometry args={[0.2, 0.06, 0.005]} />{clay('#3e64b8', 0.6)}</mesh>
+          <mesh position={[0, -0.03, 0.017]}><boxGeometry args={[0.12, 0.02, 0.005]} />{clay('#b9c3d3', 0.6)}</mesh>
+        </group>
+        {/* headphones resting round the neck: a band behind, cups on the shoulders */}
+        <mesh position={[0, 0.86, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, R[2] / R[0], 1]}><torusGeometry args={[1.03, 0.06, 10, 40, Math.PI]} />{clay(DARK, 0.6)}</mesh>
+        {[-1, 1].map((s) => (
+          <mesh key={`h${s}`} position={[s * 0.92, 0.86, 0.26]} rotation={[0.2, 0, s * (Math.PI / 2 - 0.75)]} castShadow><cylinderGeometry args={[0.23, 0.23, 0.16, 28]} />{clay(DARK, 0.6)}</mesh>
+        ))}
+        {/* hair: a smooth cap, a side-swept fringe, short sideburns */}
+        <mesh position={[0, BODY_Y + 0.02, -0.03]} scale={[R[0] * 1.05, R[1] * 1.04, R[2] * 1.07]} castShadow>
+          <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.9]} />{clay(OG.hair, 0.8)}
+        </mesh>
+        {/* the fringe: a second cap tipped toward one brow, so its edge sweeps diagonally across the forehead */}
+        <mesh position={[0, BODY_Y + 0.02, -0.01]} rotation={[0.42, 0, 0.3]} scale={[R[0] * 1.07, R[1] * 1.05, R[2] * 1.09]} castShadow>
+          <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.78]} />{clay(OG.hair, 0.8)}
+        </mesh>
+        {[-1, 1].map((s) => <mesh key={`b${s}`} position={[s * 0.92, 1.5, 0.18]} rotation={[0, 0, s * 0.1]}><capsuleGeometry args={[0.07, 0.16, 4, 8]} />{clay(OG.hair, 0.8)}</mesh>)}
+        {/* the tea leaf from the crown (OG_Matcha) */}
+        <group ref={leaf} position={[0.14, 2.22, 0.05]} rotation={[0, 0, -0.25]}>
+          <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.022, 0.028, 0.22, 8]} />{clay(OG.leaf, 0.6)}</mesh>
+          <mesh position={[0.1, 0.27, 0]} rotation={[0.2, 0, -0.7]} scale={[0.11, 0.24, 0.035]} castShadow><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={OG.leaf} roughness={0.35} /></mesh>
+          <mesh position={[0.1, 0.27, 0.03]} rotation={[0.2, 0, -0.7]}><boxGeometry args={[0.012, 0.36, 0.01]} />{clay('#86c25a', 0.5)}</mesh>
+        </group>
+        {/* brows, face, then the round gold glasses (they lift when pushed) */}
+        {[-1, 1].map((s) => (
+          <mesh key={`w${s}`} position={[s * 0.31, 1.47, surfaceZ(s * 0.31, 1.47) + 0.02]} rotation={[0, s * 0.3, s * -0.06 + Math.PI / 2]}><capsuleGeometry args={[0.028, 0.18, 4, 8]} />{clay(OG.hair)}</mesh>
+        ))}
+        <group ref={eyes} position={[0, eyeY, 0]}>
+          {[-0.3, 0.3].map((x) => (
+            <mesh key={x} position={[x, 0, surfaceZ(x, eyeY)]} scale={[1, 1.25, 0.55]}><sphereGeometry args={[0.095, 20, 14]} /><meshStandardMaterial color={INK} roughness={0.45} /></mesh>
+          ))}
+        </group>
+        {[-0.56, 0.56].map((x) => (
+          <mesh key={x} position={[x, 1.02, surfaceZ(x, 1.02)]} rotation={[0, x * 0.9, 0]} scale={[1, 0.6, 0.35]}><sphereGeometry args={[0.13, 20, 14]} /><meshStandardMaterial color="#ff8ea0" roughness={0.9} transparent opacity={0.75} /></mesh>
+        ))}
+        <mesh position={[0, 1.04, surfaceZ(0, 1.04) + 0.01]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.09, 0.022, 8, 16, Math.PI]} /><meshStandardMaterial color={INK} roughness={0.5} /></mesh>
+        <group ref={specs}>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.3, eyeY, surfaceZ(s * 0.3, eyeY) + 0.06]} rotation={[0, s * 0.32, 0]}><torusGeometry args={[0.175, 0.018, 10, 40]} />{gold}</mesh>
+          ))}
+          <mesh position={[0, eyeY + 0.03, surfaceZ(0, eyeY) + 0.08]} rotation={[0, 0, 0]}><torusGeometry args={[0.06, 0.014, 8, 16, Math.PI]} />{gold}</mesh>
+          <group ref={glint} position={[0.4, eyeY + 0.08, surfaceZ(0.4, eyeY) + 0.12]} scale={0.001}>
+            <mesh><boxGeometry args={[0.26, 0.035, 0.01]} /><meshBasicMaterial color="#ffffff" /></mesh>
+            <mesh rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.26, 0.035, 0.01]} /><meshBasicMaterial color="#ffffff" /></mesh>
+          </group>
+        </group>
+        {/* nub arms (navy sleeve, skin hand), hinged at the shoulder; the left one holds the dumbbell */}
+        {([[-1, armL], [1, armR]] as const).map(([s, ref]) => (
+          <group key={`a${s}`} ref={ref} position={[s * 0.88, 0.66, 0.08]} rotation={[0, 0, s * ARM_REST]}>
+            <mesh position={[0, -0.18, 0]} castShadow><capsuleGeometry args={[0.12, 0.2, 6, 12]} />{clay(OG.suit)}</mesh>
+            <mesh position={[0, -0.4, 0]} castShadow><sphereGeometry args={[0.105, 16, 12]} />{clay(OG.skin)}</mesh>
+            {s < 0 && (
+              <group ref={bell} position={[0, -0.44, 0.02]} scale={0.001}>
+                <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.03, 0.03, 0.42, 10]} /><meshStandardMaterial color="#8b95a3" roughness={0.35} metalness={0.6} /></mesh>
+                {[-1, 1].map((k) => <mesh key={k} position={[k * 0.18, 0, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.1, 0.1, 0.08, 18]} />{clay('#4a5260', 0.5)}</mesh>)}
+              </group>
+            )}
+          </group>
+        ))}
+      </group>
+      {/* laptop: pops up in front of him; the screen draws three rising green candles */}
+      <group ref={laptop} position={[0, 0.42, 1.6]} rotation={[0.1, 0, 0]} scale={0.001}>
+        <mesh castShadow><boxGeometry args={[0.8, 0.05, 0.52]} />{clay('#9aa4b2', 0.4)}</mesh>
+        <group position={[0, 0.025, -0.25]} rotation={[-0.22, 0, 0]}>
+          <mesh position={[0, 0.26, 0]} castShadow><boxGeometry args={[0.8, 0.52, 0.035]} />{clay('#9aa4b2', 0.4)}</mesh>
+          <mesh position={[0, 0.26, 0.019]}><planeGeometry args={[0.72, 0.44]} /><meshBasicMaterial color="#0f1b26" /></mesh>
+          {[0, 1, 2].map((i) => (
+            <mesh key={i} ref={(m) => { candles.current[i] = m; }} position={[-0.2 + i * 0.2, 0.17 + i * 0.07, 0.024]} scale={[1, 0.001, 1]}>
+              <boxGeometry args={[0.12, 0.12 + i * 0.07, 0.004]} /><meshBasicMaterial color="#3ddc84" />
+            </mesh>
+          ))}
+        </group>
+      </group>
+      {/* five gold medals (only after five quick taps) */}
+      <group ref={medals} visible={false}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <group key={i} position={[(i - 2) * 0.46, 2.6, 0.3]} scale={0.001}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.17, 0.17, 0.05, 28]} /><meshStandardMaterial color="#f2c230" emissive="#6b4a00" roughness={0.35} metalness={0.25} /></mesh>
+            <mesh position={[0, 0.24, 0]}><boxGeometry args={[0.12, 0.16, 0.02]} />{clay(i % 2 ? '#e2574c' : '#4f7fc4', 0.6)}</mesh>
+          </group>
+        ))}
+      </group>
+      {/* shoes */}
+      {[-0.42, 0.42].map((x) => (
+        <mesh key={x} position={[x, 0.1, 0.2]} scale={[1, 0.55, 1.25]} castShadow><sphereGeometry args={[0.24, 20, 14]} />{clay(OG.shoe, 0.55)}</mesh>
+      ))}
     </group>
   );
 }
