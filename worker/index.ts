@@ -414,15 +414,22 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   // awards: the lab's record on the history page (R104: member profiles also hold pre-lab awards and more items than
   // the record, so the count did not match the 14 the history page shows). The answer opens with the count, not 「有，」
-  if (!deictic && !onMemberPage && /得過|得獎|獲獎|獎項|拿過.{0,6}獎|什麼獎|\bawards?\b|\bprizes?\b|\bwon\b/i.test(q) && !/獎學金|scholarship/i.test(q)) {
+  // regress 12/2: 「老師得過教學獎嗎？」 got the members' list; questions about the advisor go to the model (the advisor page has his award)
+  const aboutAdvisor = /老師|教授|邱信瑜|指導|\b(prof(?:essor)?|advisor|Chiu|teaching)\b/i.test(q);
+  if (!deictic && !onMemberPage && !aboutAdvisor && /得過|得獎|獲獎|獎項|拿過.{0,6}獎|什麼獎|\bawards?\b|\bprizes?\b|\bwon\b/i.test(q) && !/獎學金|scholarship/i.test(q)) {
     type EV = { date: string; kind: string; text: Bi; who: Bi[] };
     let evs: EV[] = [];
     try { evs = ((await loadFacts(env, origin)) as unknown as { events: EV[] }).events.filter((e) => e.kind === 'award'); } catch { /* the model then */ }
     if (evs.length) {
       const k = isEn ? 'en' : 'zh';
       evs.sort((x, y) => y.date.localeCompare(x.date));
+      // one named member: only that member's awards
+      const named = evs.flatMap((e) => e.who).find((w) => q.includes(w.zh) || q.toLowerCase().includes(w.en.toLowerCase()));
+      if (named) evs = evs.filter((e) => e.who.some((w) => w.zh === named.zh));
       const lines = evs.map((e) => `- ${e.text[k].replace(/[。.]$/, '')}${e.who.length ? (isEn ? ` (${e.who.map((w) => w.en).join(', ')})` : `（${e.who.map((w) => w.zh).join('、')}）`) : ''}`).join('\n');
-      const answer = isEn ? `The history page records ${evs.length} awards won by lab members [1]:\n${lines}` : `沿革頁記錄了實驗室成員得過的 ${evs.length} 座獎 [1]：\n${lines}`;
+      const answer = named
+        ? (isEn ? `${named.en} has ${evs.length} award${evs.length > 1 ? 's' : ''} on the history page [1]:\n${lines}` : `沿革頁記錄${named.zh}得過 ${evs.length} 座獎 [1]：\n${lines}`)
+        : isEn ? `The history page records ${evs.length} awards won by lab members [1]:\n${lines}` : `沿革頁記錄了實驗室成員得過的 ${evs.length} 座獎 [1]：\n${lines}`;
       return json({ answer, mode: 'page', sources: [{ title: isEn ? 'History' : '沿革', url: `/${lang}/history/`, text: '' }] });
     }
   }
