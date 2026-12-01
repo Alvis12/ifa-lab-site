@@ -396,7 +396,8 @@ const description = zh
   /* the opening counts 0 → 23 here: two fixed digit cells, so the words after the number never move */
   .visual :global(.kline-n) { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; }
   .visual :global(.kline-time input) { grid-area: range; width: 100%; min-width: 150px; accent-color: var(--accent); height: 24px; cursor: var(--cur-paw, pointer); }
-  @media (max-width: 559px) {
+  /* R118 1024–1279: the board column is ~470 px, and the full card sat on the tallest candle (jury 10); same small card as phones */
+  @media (max-width: 559px), (min-width: 1024px) and (max-width: 1279px) {
     /* R105: a small card in the board's empty top-left corner; the full-width bar with the slider covered a coin.
        Play still walks through every year */
     .visual :global(.kline-time) { top: 0; left: 16px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); grid-template-columns: auto auto; grid-template-areas: 'play year'; }
