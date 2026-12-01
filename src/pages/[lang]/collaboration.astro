@@ -38,6 +38,12 @@ const mail = zh
   <div class="wrap section">
     <div class="section-head">
       <h1 class="clay-h1">{zh ? '跟 IFA Lab 合作' : 'Work with IFA Lab'}</h1>
+      {/* jury 12: the first screen had words only; the record in three clay numbers is what a partner asks first */}
+      <ul class="facts">
+        <li><a href="#co-h"><b>{people.length}</b><span>{zh ? '位校外合寫者' : 'outside co-authors'}</span></a></li>
+        <li><a href="#ve-h"><b>{venues.length}</b><span>{zh ? '本刊登過的期刊' : 'journals published in'}</span></a></li>
+        <li><a href="#case-h"><b>1</b><span>{zh ? '個金融業產學案' : 'financial-industry project'}</span></a></li>
+      </ul>
     </div>
     <h2 class="ways-h">{zh ? '可以怎麼合作' : 'Ways to work with us'}</h2>
     <ul class="ways">
@@ -80,6 +86,22 @@ const mail = zh
 </Base>
 
 <style>
+  .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5) var(--space-7); max-width: none; }
+  .facts { display: flex; gap: var(--space-3); list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+  .facts a {
+    display: grid; gap: 2px; min-width: 128px; padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
+    color: var(--ink-2); text-decoration: none; font-size: 14px;
+    box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  .facts b { font: 600 40px/1 var(--f-display); color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  @media (hover: hover) { .facts a:hover { transform: translateY(-3px); } }
+  @media (max-width: 559px) {
+    .facts { flex-wrap: nowrap; width: 100%; gap: var(--space-2); }
+    .facts li { flex: 1 1 0; min-width: 0; }
+    .facts a { min-width: 0; height: 100%; align-content: start; padding: var(--space-2) var(--space-3); font-size: 13px; line-height: 1.35; }
+    .facts b { font-size: 28px; }
+  }
   /* a finished project, kept as part of the record: a quiet card under the ways to work together, not the page's headline */
   .case {
     margin-top: var(--space-9); padding: var(--space-6); display: grid; gap: var(--space-3); max-width: 60em;

@@ -7,6 +7,7 @@ import { ui, t, href, type Bi, type Locale } from '@/i18n/ui';
 import { langPaths } from '@/lib/content';
 import { getCollection, getEntry } from 'astro:content';
 import BiText from '@/components/Bi.astro';
+import Mate from '@/components/Mate.astro';
 
 export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Locale;
@@ -61,6 +62,10 @@ const faq: { q: Bi; a: Bi }[] = [
 const theses = (await getCollection('theses')).sort((a, b) => b.data.academicYear - a.data.academicYear);
 const thesisRows = await Promise.all(theses.map(async (x) => ({ x, m: await getEntry('members', x.data.member) })));
 const gone = (await getCollection('members')).filter((m) => m.data.status === 'graduated' && m.data.now).sort((a, b) => a.data.cohort - b.data.cohort || a.data.order - b.data.order);
+// jury 12: the first screen's right half was empty; the newest cohort stands there with a dashed place for the reader
+const enrolled = (await getCollection('members')).filter((m) => m.data.status === 'enrolled');
+const newest = Math.max(...enrolled.map((m) => m.data.cohort));
+const crew = enrolled.filter((m) => m.data.cohort === newest).sort((a, b) => a.data.order - b.data.order).slice(0, 3);
 const steps: { t: Bi; d: Bi }[] = [
   { t: { zh: '寄一封信', en: 'Send an email' }, d: { zh: '三五句話介紹自己、修過的課，和你好奇的題目。想考碩士班的話，在甄試或考試報名之前就來信，比較有時間先聊題目。', en: 'A few lines about you, the courses you took and what you are curious about. Applying for the master’s program? Write before the application window so there is time to talk topics.' } },
   { t: { zh: '來 712 聊聊', en: 'Drop by Room 712' }, d: { zh: '到志希館 712 跟學長姐聊實驗室的日常，再跟老師約時間。', en: 'Chat with current students in Zhixi 712, then book a time with the advisor.' } },
@@ -100,6 +105,13 @@ const faqLd = {
         <p class="nofin-h">{zh ? '不用先會金融。' : 'You do not need to know finance first.'}</p>
         <p>{zh ? '金融是我們常用的資料和應用場景，不是門檻。資料分析、統計、資料科學、機器學習和生成式 AI 的題目都可以做，需要的金融知識進來邊做邊學。學長姐做過的題目：' : 'Finance is where much of our data and many use cases come from, not an entry requirement. Data analysis, statistics, data science, machine learning and generative AI topics are all welcome, and you learn the finance you need along the way. Topics members have worked on:'}</p>
         <ul class="topics">{topics.map((x) => <li style={`--c: var(--clay-${x.clay})`}><a href={href(lang, `members/${x.id}`)}>{t(x.topic, lang)}</a></li>)}</ul>
+      </div>
+      <div class="crew">
+        <p class="crew-h">{zh ? `第 ${newest} 屆` : `Cohort ${newest}`}</p>
+        <div class="crew-row">
+          {crew.map((m) => <Mate member={m} lang={lang} size={88} />)}
+          <a class="you" href="#yours-h" aria-label={zh ? '下一位：你？寄信給老師' : 'Next: you? Email the professor'}><span aria-hidden="true">{zh ? '你？' : 'You?'}</span></a>
+        </div>
       </div>
       <p class="cta top"><a class="btn" href="#yours-h">{zh ? `寄信給${advisor.name.zh}老師` : `Email Prof. ${advisor.name.en}`}</a></p>
     </div>
@@ -165,6 +177,21 @@ const faqLd = {
 </Base>
 
 <style>
+  /* jury 12: the newest cohort and an empty dashed place, in the empty right half of the first screen (wide screens) */
+  .section-head { position: relative; }
+  .crew { display: none; }
+  @media (min-width: 1280px) {
+    /* the head is 46em wide; the crew stands in the free space to its right */
+    .crew { display: grid; justify-items: center; gap: var(--space-3); position: absolute; left: calc(100% + var(--space-6)); top: var(--space-9); width: 360px; }
+    .crew-h { margin: 0; font: 600 14px/1.4 var(--f-display); color: var(--ink-2); letter-spacing: 0.04em; }
+    .crew-row { display: flex; align-items: flex-end; gap: var(--space-2); }
+    .you {
+      display: grid; place-items: center; width: 72px; height: 92px; margin-bottom: var(--space-1); border-radius: 46% 46% 40% 40%;
+      border: 2px dashed color-mix(in oklab, var(--accent) 55%, transparent); color: var(--accent); text-decoration: none;
+      font: 600 15px/1 var(--f-display); transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+    .you:hover, .you:focus-visible { background: color-mix(in oklab, var(--accent) 10%, transparent); transform: translateY(-3px); }
+  }
   .road-wrap { margin-top: var(--space-9); display: grid; gap: var(--space-4); }
   .road-wrap h2 { font-size: clamp(24px, 2.4vw, 32px); }
   /* five stops down one rail on the left (five columns at 1440 left 7–12 characters a line) */
