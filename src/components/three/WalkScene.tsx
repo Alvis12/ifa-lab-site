@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BoxGeometry, EdgesGeometry, Vector3, type DirectionalLight, type Group, type LineSegments, type Mesh, type PerspectiveCamera } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CLAY, FUR_DARK, TagSprite, useDark } from './util';
 import { Accessory, BODY_Y, Face, OgMatcha, Professor, R, type Accessory as AccessoryKind, type Model } from './figure';
 
@@ -14,6 +15,8 @@ export type Pick = { text: string; href: string; x: number; y: number } | null;
 const GX = 2.1; // candle spacing
 const BW = 1.35, BH = 0.5, BD = 1.0, GAPY = 0.04;
 const FUR = '#3a4252';
+// R118 (jury 10: square, flat blocks next to the home page's soft clay): one shared rounded brick, the home candles' look
+const BRICK = new RoundedBoxGeometry(BW, BH, BD, 4, 0.1);
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
 
@@ -81,8 +84,7 @@ function Candle({ i, s, L, c }: { i: number; s: WalkStep; L: Layout; c: Ctx }) {
         const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); c.pick({ text: b.title, href: b.href, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }); };
         return (
           <group key={j} ref={(g) => { refs.current[j] = g; }} position={[0, open + j * (BH + GAPY) + BH / 2 + 6, 0]} visible={false}>
-            <mesh castShadow receiveShadow onPointerOver={over} onPointerMove={over} onPointerOut={() => c.pick(null)} onClick={(e) => { e.stopPropagation(); c.open(b.href); }}>
-              <boxGeometry args={[BW, BH, BD]} />
+            <mesh geometry={BRICK} castShadow receiveShadow onPointerOver={over} onPointerMove={over} onPointerOut={() => c.pick(null)} onClick={(e) => { e.stopPropagation(); c.open(b.href); }}>
               <meshStandardMaterial color={CLAY[b.clay] ?? CLAY.grey} roughness={0.82} transparent={s.soon || b.kind === 'working'} opacity={s.soon ? 0.6 : b.kind === 'working' ? 0.72 : 1} />
             </mesh>
           </group>
@@ -211,11 +213,13 @@ function Follower({ m, join, slot, L, c }: { m: WalkMember; join: number; slot: 
   const g = useRef<Group>(null), inner = useRef<Group>(null);
   const body = CLAY[m.clay] ?? CLAY.grey;
   const top = L[Math.min(L.length - 1, join)];
-  // five to a row, huddled: 2023's five founders all stand in front of the cat instead of one hiding behind
-  const row = Math.floor(slot / 5), col = slot % 5;
+  // R118 three to a row, a body apart (five at 0.29 overlapped by half: jury 10 saw "a clump"); the second row stands
+  // behind and to the left, clear of the cat on the right
+  const row = Math.floor(slot / 3), col = slot % 3;
   // the advisor stands at the front-left corner of the first candle, clear of the cat
   const lead = m.id === 'advisor';
-  const x = lead ? top.x - 0.5 : top.x + (col - 2) * 0.29 + row * 0.145, z = lead ? 0.12 : 0.24 - row * 0.3;
+  // the back row sits in the front row's gaps and a step higher, so its faces show between the heads in front
+  const x = lead ? top.x - 0.5 : top.x + (col - 1) * 0.45 - row * 0.225, z = lead ? 0.12 : 0.26 - row * 0.4, up = row * 0.16;
   useFrame(({ clock }) => {
     const o = g.current; if (!o) return;
     const T = now(c, L);
@@ -224,7 +228,7 @@ function Follower({ m, join, slot, L, c }: { m: WalkMember; join: number; slot: 
     o.visible = shown > 0.001;
     if (!o.visible) return;
     const k = ease(shown);
-    o.position.set(x, top.close + (1 - k) * 2.5, z);
+    o.position.set(x, top.close + up + (1 - k) * 2.5, z);
     if (inner.current) {
       inner.current.scale.setScalar(Math.max(0.001, 0.28 * (0.6 + 0.4 * k)));
       inner.current.position.y = c.reduce ? 0 : Math.abs(Math.sin(clock.getElapsedTime() * 3 + slot)) * 0.03;
@@ -299,7 +303,8 @@ function Rig({ at, L, c, reveal, focus }: { at: RefObject<Vector3>; L: Layout; c
     // on the last step the dashed next candle stands one slot right: aim a little right so it clears the scroll rail
     // phones and tablets: this year sat right of centre with empty space beside it while last year was cut at the left
     // edge, so aim about half a slot back and both years fit
-    const ax = a.x + (wide ? clamp(T - (L.length - 2)) * GX * 0.7 : g * GX * 0.55 - (1 - g) * GX * 0.5 * clamp(T));
+    // R118 0.35 (was 0.5): at half a slot back this year sat on the right edge and the cat was cut (jury 10)
+    const ax = a.x + (wide ? clamp(T - (L.length - 2)) * GX * 0.7 : g * GX * 0.55 - (1 - g) * GX * 0.35 * clamp(T));
     want.set(ax + Math.sin(yaw) * d, lookY + lift * d, Math.cos(yaw) * d);
     wantLook.set(ax + 0.2, lookY, 0);
     // the ending: the whole chart from a high three-quarter view, the dashed next candle included
@@ -329,7 +334,8 @@ function Sun({ small, focus }: { small: boolean; focus: RefObject<Vector3> }) {
     o.position.set(f.x + 5, f.y + 10, 8);
     o.target.position.set(f.x + 1, f.y - 2, 0);
   });
-  return <directionalLight ref={l} intensity={2.2} castShadow={!small} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005}
+  // shadow-radius: a soft edge on the floor (a hard grey polygon before)
+  return <directionalLight ref={l} intensity={2.2} castShadow={!small} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0005} shadow-radius={6}
     shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-camera-far={60} />;
 }
 
