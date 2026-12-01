@@ -30,6 +30,8 @@ const worksIn = (k: string) => [
   ...theses.filter((x) => x.data.area === k).map((x) => ({ year: x.data.academicYear + 1912, title: t(x.data.title, lang) ?? '', url: href(lang, `members/${x.data.member}`) })),
 ].sort((a, b) => a.year - b.year);
 const perArea = (k: string) => pubs.filter((p) => p.data.area === k).length + theses.filter((x) => x.data.area === k).length;
+// jury 16: right under 「2023 年 8 月成立」 the paper count read as output since founding; it counts the advisor's papers since his first
+const firstYear = Math.min(...pubs.map((p) => Number(p.data.year)).filter((y) => y > 1990));
 const stats = [
   // short English labels, two words each: the five figures fit one row and their labels wrap alike
   { n: pubs.filter((p) => p.data.kind === 'journal').length, label: zh ? t(ui.pubs.journal, lang) : 'Journal papers', to: 'j-h' },
@@ -121,6 +123,7 @@ const description = zh
         {/* term before its value (screen readers read a dl in source order); the number still shows on top (dt order: 2) */}
         {stats.map((s) => <div><dt>{s.label}</dt><dd><a href={href(lang, `research#${s.to}`)} aria-label={`${s.n} ${s.label}`}>{s.n}</a></dd></div>)}
       </dl>
+      <p class="facts-note">{zh ? `論文含邱老師 ${firstYear} 年以來的著作。` : `Papers include Prof. Chiu's work since ${firstYear}.`}</p>
       {/* the lab's name says finance; students who never studied it should not stop here */}
       <p class="nofin">{zh ? <>不用先會金融：資料分析、AI 和生成式 AI 的題目都歡迎，<a class="nw" href={href(lang, 'join')}>看學長姐做過什麼</a>。</> : <>No finance background needed: data analysis, AI and generative AI topics are welcome. <a href={href(lang, 'join')}>See what members worked on</a>.</>}</p>
     </div>
@@ -304,6 +307,7 @@ const description = zh
   .cta .partner { display: inline-flex; align-items: center; min-height: 52px; padding-inline: var(--space-2); font-size: 17px; text-underline-offset: 4px; }
   /* number over label, so all five fit one row beside the board */
   .facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+  .facts-note { margin: var(--space-2) 0 0; font-size: 13px; color: var(--ink-2); }
   /* English labels stack one word per line (Journal / papers), keeping the five figures on one row */
   .facts.en { column-gap: var(--space-4); }
   /* four figures now (the member count left the row): the English labels fit on one line */

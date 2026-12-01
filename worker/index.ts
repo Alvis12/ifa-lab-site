@@ -701,8 +701,11 @@ async function ask(req: Request, env: Env): Promise<Response> {
   }
   // R114: "which courses does the professor teach?" straight from the course list, so "show me where" lands on it (the
   // model's answer cited the advisor page's top, and K-meow offered no way there)
-  if (!/英語|英文|全英|\bin english\b|\benglish[- ]taught\b|\bEMI\b/i.test(q) && /老師|教授|邱|\bprof\w*|\bchiu\b|\badvisor\b|\bhe\b/i.test(q)
-    && /開(了)?(哪些|什麼|幾門)課|教(哪些|什麼|幾門)課|哪些課|課程有哪些|開的課|\b(which|what) (courses|classes)\b|\bcourses\b.*\bteach|\bteach\w*\b.*\bcourses\b/i.test(q)) {
+  // jury 16: a bare 「有哪些課？」 fell to the cloud model when the Spark was slow, which said the site has no courses.
+  // On this site the only course list is the advisor's, so a question about courses with no other subject goes here too
+  const bareCourses = /^\s*(這裡|這邊|實驗室|你們)?(有|開|教)?(哪些|什麼|幾門)課(程)?(呢|嗎)?\s*[？?]?\s*$|^\s*課程(有哪些|列表|清單)?\s*[？?]?\s*$|^\s*(what|which) (courses|classes)( are there| are offered| do you have)?\s*\??\s*$/i.test(q);
+  if (!/英語|英文|全英|\bin english\b|\benglish[- ]taught\b|\bEMI\b/i.test(q) && (bareCourses || /老師|教授|邱|\bprof\w*|\bchiu\b|\badvisor\b|\bhe\b/i.test(q))
+    && (bareCourses || /開(了)?(哪些|什麼|幾門)課|教(哪些|什麼|幾門)課|哪些課|課程有哪些|開的課|\b(which|what) (courses|classes)\b|\bcourses\b.*\bteach|\bteach\w*\b.*\bcourses\b/i.test(q))) {
     let facts: Facts | null = null;
     try { facts = await loadFacts(env, origin); } catch { /* fall through to the model */ }
     if (facts?.courses?.length) {

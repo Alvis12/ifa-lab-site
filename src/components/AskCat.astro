@@ -224,9 +224,12 @@ const T = {
     }
     // counts ("8 門", "6 papers") in bold, course codes (MT1051) as small tags
     const MARK = /(\d+\s?(?:篇|門|位|件|屆|筆|名|座)|\b\d+ (?:journal papers?|working papers?|papers?|courses?|works|members?|master's theses|theses|grants?)\b|\b[A-Z]{2,3}\d{3,4}\b)/;
+    const MAIL = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/;
     const putMarked = (node: HTMLElement, text: string) => {
-      for (const bit of text.split(MARK)) {
+      for (const bit of text.split(MARK).flatMap((x) => x.split(MAIL))) {
         if (!bit) continue;
+        // jury 16: the advisor's address in an answer is a link
+        if (MAIL.test(bit) && /^[\w.+-]+@/.test(bit)) { const a = el('a', '', bit) as HTMLAnchorElement; a.href = `mailto:${bit}`; node.append(a); continue; }
         if (/^[A-Z]{2,3}\d{3,4}$/.test(bit)) node.append(el('span', 'code', bit));
         else if (/^\d/.test(bit) && MARK.test(bit)) node.append(el('strong', '', bit));
         else put(node, bit);
@@ -336,7 +339,7 @@ const T = {
           // the model sometimes answers without any [n]: then the best-ranked passage is the answer's source, not none
           // R114: ...but not when it declines ("I can only answer about IFA Lab"): a source under a refusal reads as if
           // the page said so
-          const declined = /只能回答|無法回答|沒辦法回答|不在.{0,8}範圍|網站上沒有(提到|這方面)|找不到(相關|這方面)|\b(can only|cannot|can't|unable to) (answer|help)|not (covered|mentioned) on (the|this) site/i.test(d.answer);
+          const declined = /只能回答|無法回答|沒辦法回答|不在.{0,8}範圍|網站上沒有(提到|這方面)|找不到|網站上(並)?沒有|沒有(提到|列出)|\b(could ?n[o']t|could not|did ?n[o']t) find\b|no information|\b(can only|cannot|can't|unable to) (answer|help)|not (covered|mentioned) on (the|this) site/i.test(d.answer);
           const cited = marked.length ? marked : src.length && !declined ? [1] : [];
           const pageOf = (u: string) => u.split('#')[0];
           const pages = [...new Set(cited.map((n) => pageOf(src[n - 1].url)))];

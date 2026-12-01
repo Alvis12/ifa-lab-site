@@ -32,6 +32,20 @@ const nameOf = (id: string) => members.find((m) => m.id === id)?.data.name;
 const byName = await memberByEnglishName();
 const areaName = (k: string) => t(areas.find((a) => a.key === k)?.name, lang);
 const tip = (b?: { zh: string; en?: string }) => t(b as never, lang);
+// jury 16: 「圖神經」「GNN」found nothing though the home page names graph neural networks. Search also reads the area
+// (both languages, its one-line description and common synonyms) and the paper's own tags and plain summary
+const SYN: Record<string, string> = {
+  ai: 'ai 人工智慧 機器學習 深度學習 machine learning deep learning ml llm 大型語言模型 language model xai 可解釋',
+  forecast: '預測 forecasting prediction gnn 圖神經 graph neural network 時間序列 time series lstm',
+  pricing: '定價 pricing 因子 factor 報酬 return 異常 anomaly 隨機優勢 stochastic dominance 衍生性 derivative 選擇權 option 期貨 future',
+  behavioral: '行為 behavioral 處分效果 disposition 情緒 sentiment 關注 attention 投資人 investor',
+  empirical: '實證 empirical 資安 cyber esg 同步性 synchronicity 台股 taiwan',
+  apps: '推薦 recommender recommendation 視覺化 visualization 助手 assistant 系統 system',
+};
+const alsoOf = (area: string, extra: (string | undefined)[] = []) => {
+  const a = areas.find((x) => x.key === area);
+  return [a?.name.zh, a?.name.en, a?.blurb.zh, a?.blurb.en, SYN[area], ...extra].filter(Boolean).join(' ').toLowerCase();
+};
 const areaClay =(k: string) => areas.find((a) => a.key === k)?.clay ?? 'grey';
 /** Who works on each area: thesis writers plus lab members among a paper's authors (the advisor is in every area, so left out). */
 const peopleByArea = new Map<string, string[]>();
@@ -124,7 +138,7 @@ const jsonld = journals.map((p) => ({
         {journals.map((p) => {
           const c = apa(p.data, lang);
           return (
-            <li id={p.id} class="pub" data-area={p.data.area} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+            <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
               <span class="block" aria-hidden="true" data-vt="brick">{p.data.status === 'forthcoming' ? (zh ? '即將' : 'Soon') : p.data.year}</span>
               <div>
                 <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -154,7 +168,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="w-h">{t(ui.pubs.working, lang)} <span class="n">{working.length}</span></h2>
       <ol class="pubs two">
         {working.map((p) => (
-          <li id={p.id} class="pub" data-area={p.data.area} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+          <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{p.data.year}</span>
             <div>
               <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -173,7 +187,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="t-h">{t(ui.pubs.theses, lang)} <span class="n">{theses.length}</span></h2>
       <ol class="pubs two">
         {theses.map((x) => (
-          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-tip={tip(x.data.plain)} data-k={towerOf.get(`t-${x.id}`)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
+          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-also={alsoOf(x.data.area, [x.data.plain?.zh, x.data.plain?.en])} data-tip={tip(x.data.plain)} data-k={towerOf.get(`t-${x.id}`)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{thesisYear(x.data.academicYear)}</span>
             <div>
               <p class="title"><a href={`${href(lang, `members/${x.data.member}`)}#thesis`}><Bi as="span" text={x.data.title} lang={lang} /></a></p>
@@ -235,7 +249,7 @@ const jsonld = journals.map((p) => ({
   const zh = document.documentElement.lang.startsWith('zh');
   const find = document.querySelector<HTMLInputElement>('[data-find]');
   // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
-  const hay = new Map(items.map((li) => [li, (li.textContent ?? '').toLowerCase().replace(/\s+/g, ' ')]));
+  const hay = new Map(items.map((li) => [li, `${li.textContent ?? ''} ${li.dataset.also ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
   let current = '';
   function apply(area: string, scroll = false) {
     current = area;
