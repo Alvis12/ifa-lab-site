@@ -360,6 +360,7 @@ const description = zh
     font: 500 14px/1.4 var(--f-body);
   }
   .visual :global(.kline-mine p) { margin: 0; font-weight: 600; }
+  .visual :global(.kline-mine:focus) { outline: none; }
   /* jury 14: the keyboard way to knead: out of sight until Tab lands on it, then a chip under the board */
   .visual :global(.kline-knead) {
     position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 3; min-height: 44px; padding: 0 var(--space-4);
@@ -377,7 +378,9 @@ const description = zh
   /* phones: a slim strip over the empty top of the board. The six areas wrap onto two rows (a sideways scroller hid the
      picked chip and the way on behind its edge), and the way on follows the picked one. */
   @media (max-width: 559px) {
-    .visual :global(.kline-mine) { top: 6px; bottom: auto; left: 6px; right: 6px; translate: none; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
+    /* jury 15: over the top it hid the candle tops and the new candle; under the board it pushes the legend down instead */
+    .visual :global(.kline-mine) { top: calc(100% - 20px); bottom: auto; left: 6px; right: 6px; translate: none; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
+    .visual:has(.kline-mine) { margin-bottom: 120px; }
     .visual :global(.kline-mine-go) { min-height: 36px; font-size: 13px; padding: 0 12px; }
   }
   .visual :global(.kline-mine-go) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; }

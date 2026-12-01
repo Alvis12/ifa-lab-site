@@ -276,7 +276,10 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   const [kneadReq, setKneadReq] = useState(0);
   const byKey = useRef(false);
   useEffect(() => {
-    if (mine && byKey.current) { byKey.current = false; host.current?.querySelector<HTMLButtonElement>('.kline-mine-areas button')?.focus(); }
+    if (!mine) return;
+    if (byKey.current) { byKey.current = false; host.current?.querySelector<HTMLButtonElement>('.kline-mine-areas button')?.focus(); }
+    // jury 15: after a mouse knead focus stayed on <main>; the panel takes it quietly (no ring), so the next Tab lands on the areas
+    else host.current?.querySelector<HTMLElement>('.kline-mine')?.focus({ preventScroll: true });
   }, [mine]);
 
   const onToy = (what: 'coin' | 'cat') => {
@@ -320,7 +323,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
         <button type="button" className="kline-knead" onClick={() => { byKey.current = true; setKneadReq((n) => n + 1); }}>{text.mine.make}</button>
       )}
       {mine && text?.mine && (
-        <div className="kline-mine" role="group" aria-label={text.mine.ask}>
+        <div className="kline-mine" role="group" aria-label={text.mine.ask} tabIndex={-1}>
           <p>{text.mine.ask}</p>
           <div className="kline-mine-areas">
             {bars.map((b) => (

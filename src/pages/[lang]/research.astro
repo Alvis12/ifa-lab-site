@@ -275,8 +275,18 @@ const jsonld = journals.map((p) => ({
     reset.hidden = !what;
     const jump = document.querySelector<HTMLElement>('.jump');
     if (jump) jump.hidden = ![...jump.querySelectorAll('a')].some((a) => !a.hidden);
+    moreHint();
     if (scroll) document.querySelector('.filter')?.scrollIntoView({ block: 'start' });
   }
+  // jury 15: the right-edge fade and › only when the chip row really scrolls, and gone once scrolled to its end
+  function moreHint() {
+    const j = document.querySelector<HTMLElement>('.jump');
+    if (!j) return;
+    j.toggleAttribute('data-more', j.scrollWidth - j.clientWidth - j.scrollLeft > 4);
+  }
+  document.querySelector('.jump')?.addEventListener('scroll', moreHint, { passive: true });
+  addEventListener('resize', moreHint);
+  moreHint();
   for (const b of buttons) b.addEventListener('click', () => {
     const area = b.dataset.area ?? '';
     apply(area);
@@ -508,7 +518,7 @@ const jsonld = journals.map((p) => ({
   .jump a.none { opacity: 0.45; }
   @media (max-width: 767px) { .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .jump a { flex: none; }
     /* a fade at the right edge says the row scrolls sideways */
-    .jump::after { position: sticky; right: calc(-1 * var(--space-3)); flex: none; width: 56px; margin-left: -56px; display: grid; place-items: center end; padding-right: 6px; content: '›'; font: 600 22px/1 var(--f-body); color: var(--ink-2); background: linear-gradient(to right, transparent, var(--bg) 55%); pointer-events: none; } }
+    .jump[data-more]::after { position: sticky; right: calc(-1 * var(--space-3)); flex: none; width: 56px; margin-left: -56px; display: grid; place-items: center end; padding-right: 6px; content: '›'; font: 600 22px/1 var(--f-body); color: var(--ink-2); background: linear-gradient(to right, transparent, var(--bg) 55%); pointer-events: none; } }
   .jump b { font: 600 13px/1 var(--f-mono); padding: 4px 7px; border-radius: var(--r-full); background: var(--surface-2); color: var(--ink); }
   /* short links (DOI, 簡報) get a 24px+ hit area without changing the line */
   .meta a { display: inline-block; padding-block: 3px; margin-block: -3px; min-width: 24px; text-align: center; }
