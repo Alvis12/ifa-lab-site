@@ -257,7 +257,9 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             // the same place the browser's own scroll to #key ends at, so it does not move again after the transition
             (document.getElementById(keys.slice(5)) ?? chip).scrollIntoView({ block: 'start' });
             chip.style.viewTransitionName = keys.startsWith('dive:') ? 'vt-dive' : 'vt-area';
-            e.viewTransition.finished.finally(() => clear([chip]));
+            // jury 10: the menu stays above the colour while it squeezes into the chip
+            if (keys.startsWith('dive:')) document.documentElement.classList.add('vt-diving');
+            e.viewTransition.finished.finally(() => { clear([chip]); document.documentElement.classList.remove('vt-diving'); });
             return;
           }
           if (keys === 'slab' && !document.querySelector('[data-vt-dest="slab"]')) keys = 'brick';

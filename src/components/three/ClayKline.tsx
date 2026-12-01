@@ -239,11 +239,14 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     if (!el || reduce) { location.href = bar.href; return; }
     const flood = document.createElement('div');
     flood.className = 'kline-dive';
-    flood.style.background = `var(--clay-${bar.clay}, var(--clay-grey))`;
-    document.body.append(flood);
+    flood.style.backgroundColor = `var(--clay-${bar.clay}, var(--clay-grey))`;
     el.dataset.diving = '';
     const r = el.getBoundingClientRect();
     const c = `${(r.left + at.x * r.width).toFixed(0)}px ${(r.top + at.y * r.height).toFixed(0)}px`;
+    // jury 10: the colour is lit from the candle like clay (not a flat fill), and the menu stays on top of it
+    flood.style.setProperty('--at', c);
+    document.body.append(flood);
+    document.documentElement.classList.add('kline-diving');
     flood.animate([{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight).toFixed(0)}px at ${c})` }],
       { duration: DIVE_MS * 0.55, delay: DIVE_MS * 0.45, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
     setTimeout(() => { flood.dataset.vtDive = bar.href; location.href = bar.href; }, DIVE_MS);
@@ -253,6 +256,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     const back = (e: PageTransitionEvent) => {
       if (!e.persisted) return;
       document.querySelectorAll('.kline-dive').forEach((n) => n.remove());
+      document.documentElement.classList.remove('kline-diving');
       if (host.current) delete host.current.dataset.diving;
     };
     addEventListener('pageshow', back);
