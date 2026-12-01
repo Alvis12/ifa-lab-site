@@ -22,7 +22,7 @@
 ## 第一次：5 步驟做出自己的區塊
 
 先在 GitHub 打開 https://github.com/IFA-LAB/ifa-lab-site ，按右上角 **Fork**，複製一份到你自己的帳號。
-你在原專案只有讀取權限，所有修改都在自己的 fork 做，再開 PR 回來。
+所有修改都在自己的 fork 做，再開 PR 回來。
 
 ```sh
 # 1. 下載「你的 fork」、裝套件（Node 22 以上）
