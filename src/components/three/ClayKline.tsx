@@ -19,7 +19,7 @@ type Props = {
   /** Touch screens, before the scene starts: how to wake it. */
   wake?: string;
   /** UI strings for the timeline and the toys. */
-  text?: { play: string; pause: string; year: string; total: string; more?: string; replay?: string; open?: string; coin: string[]; cat: string[]; mine?: { ask: string; go: string; join: string } };
+  text?: { play: string; pause: string; year: string; total: string; more?: string; replay?: string; open?: string; coin: string[]; cat: string[]; mine?: { ask: string; go: string; join: string; make?: string } };
 };
 
 // three.js (~240 KB gzip) is only fetched and parsed when the scene is about to show.
@@ -272,6 +272,12 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   const [mineKey, setMineKey] = useState<string | null>(null);
   const onMine = (made: boolean) => { setMine(made); if (!made) setMineKey(null); };
   const mineBar = bars.find((b) => b.key === mineKey) ?? null;
+  // jury 14: the keyboard way in (Tab reaches a button that shows on focus); focus then moves on to the area choices
+  const [kneadReq, setKneadReq] = useState(0);
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (mine && byKey.current) { byKey.current = false; host.current?.querySelector<HTMLButtonElement>('.kline-mine-areas button')?.focus(); }
+  }, [mine]);
 
   const onToy = (what: 'coin' | 'cat') => {
     (what === 'coin' ? coin : meow)();
@@ -289,7 +295,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     <div ref={host} className="kline-canvas" data-intro={intro} data-busy={busy ? '' : undefined}>
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
-          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} mineClay={mineBar?.clay ?? null} onMine={onMine} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
+          <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} mineClay={mineBar?.clay ?? null} onMine={onMine} kneadReq={kneadReq} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />
         </Suspense>
       </div>
       {steps.length > 1 && text && (
@@ -309,6 +315,9 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
             onChange={(e) => { setPlaying(false); setStep(+e.currentTarget.value); }}
           />
         </div>
+      )}
+      {!mine && text?.mine?.make && (
+        <button type="button" className="kline-knead" onClick={() => { byKey.current = true; setKneadReq((n) => n + 1); }}>{text.mine.make}</button>
       )}
       {mine && text?.mine && (
         <div className="kline-mine" role="group" aria-label={text.mine.ask}>

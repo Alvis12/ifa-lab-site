@@ -97,8 +97,8 @@ const description = zh
           wake={zh ? '點一下，讓 K 棒動起來' : 'Tap to bring the candles to life'}
           steps={steps}
           text={zh
-            ? { play: '播放實驗室的成長', pause: '暫停', year: '年份', total: '篇累積', replay: '', open: '', more: '其他 +', coin: ['叮！研究經費 +1（假的）', '金幣翻面了，論文還是要自己寫。', '再點也不會變成國科會計畫喔。'], cat: ['喵！我是 K 喵。', '按左上角的播放鍵，看 K 棒一年一年長高。', '滑過或點一下 K 棒，我就跑過去看。'], mine: { ask: '你捏的這根 K 棒，想研究什麼？', go: '帶著它來加入我們', join: href(lang, 'join') } }
-            : { play: 'Play the lab’s growth', pause: 'Pause', year: 'Year', total: 'works so far', replay: '', open: '', more: 'others +', coin: ['Ding! Funding +1 (not really).', 'The coin flipped. The paper still needs writing.', 'Clicking will not turn it into a grant.'], cat: ['Meow! I am K-meow.', 'Press play, top left, to watch the candles grow year by year.', 'Point at or tap a candle and I will go look.'], mine: { ask: 'Your candle: what would you research?', go: 'Bring it to the lab', join: href(lang, 'join') } }}
+            ? { play: '播放實驗室的成長', pause: '暫停', year: '年份', total: '篇累積', replay: '', open: '', more: '其他 +', coin: ['叮！研究經費 +1（假的）', '金幣翻面了，論文還是要自己寫。', '再點也不會變成國科會計畫喔。'], cat: ['喵！我是 K 喵。', '按左上角的播放鍵，看 K 棒一年一年長高。', '滑過或點一下 K 棒，我就跑過去看。'], mine: { ask: '你捏的這根 K 棒，想研究什麼？', go: '帶著它來加入我們', join: href(lang, 'join'), make: '捏一根自己的 K 棒' } }
+            : { play: 'Play the lab’s growth', pause: 'Pause', year: 'Year', total: 'works so far', replay: '', open: '', more: 'others +', coin: ['Ding! Funding +1 (not really).', 'The coin flipped. The paper still needs writing.', 'Clicking will not turn it into a grant.'], cat: ['Meow! I am K-meow.', 'Press play, top left, to watch the candles grow year by year.', 'Point at or tap a candle and I will go look.'], mine: { ask: 'Your candle: what would you research?', go: 'Bring it to the lab', join: href(lang, 'join'), make: 'Knead a candle of your own' } }}
         />
       </div>
       <ul class="legend" aria-label={zh ? '六個研究領域' : 'Six research areas'}>
@@ -359,6 +359,13 @@ const description = zh
     font: 500 14px/1.4 var(--f-body);
   }
   .visual :global(.kline-mine p) { margin: 0; font-weight: 600; }
+  /* jury 14: the keyboard way to knead: out of sight until Tab lands on it, then a chip under the board */
+  .visual :global(.kline-knead) {
+    position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 3; min-height: 44px; padding: 0 var(--space-4);
+    border: 0; border-radius: var(--r-full); background: var(--surface); color: var(--ink); font: 600 14px/1 var(--f-body);
+    box-shadow: 4px 6px 14px var(--lo); cursor: var(--cur-paw, pointer);
+  }
+  .visual :global(.kline-knead:not(:focus-visible)) { clip-path: inset(50%); width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; white-space: nowrap; }
   .visual :global(.kline-mine-areas) { display: flex; flex-wrap: wrap; gap: 6px; }
   .visual :global(.kline-mine-areas button) {
     min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-full); cursor: var(--cur-paw, pointer);

@@ -220,7 +220,7 @@ function useZ() {
   return t;
 }
 
-function Cat({ reduce, targetX, dark, onPet, homeX = 4.0 }: { reduce: boolean; targetX: number | null; dark: boolean; onPet: () => void; homeX?: number }) {
+function Cat({ reduce, targetX, targetZ = null, dark, onPet, homeX = 4.0 }: { reduce: boolean; targetX: number | null; targetZ?: number | null; dark: boolean; onPet: () => void; homeX?: number }) {
   const tail = useRef<Mesh>(null);
   const hop = useRef(1);
   const head = useRef<Group>(null);
@@ -264,8 +264,11 @@ function Cat({ reduce, targetX, dark, onPet, homeX = 4.0 }: { reduce: boolean; t
     const t = clock.getElapsedTime();
     const b = body.current;
     if (b) {
-      const gx = targetX === null ? home.x : Math.min(homeX, Math.max(-3.6, targetX + 0.66));
-      const gz = targetX === null ? home.z : -1.15; // behind the picked candle's shoulder: it looks on without covering the nameplate or the tag
+      // jury 14: following the visitor's own candle (targetZ set, back row) it used to stop right in front of it and hide
+      // it; it now sits beside it (same back row, or the back row when the candle stands in front), on whichever side has room
+      const side = targetX !== null && targetZ !== null ? (targetX + 0.9 <= homeX ? 0.9 : -0.9) : 0.66;
+      const gx = targetX === null ? home.x : Math.min(homeX, Math.max(-3.6, targetX + side));
+      const gz = targetX === null ? home.z : targetZ !== null && targetZ < -1.3 ? targetZ : -1.15; // a front-row candle: the cat stays in the back row, off the nameplates // behind the picked candle's shoulder: it looks on without covering the nameplate or the tag
       const dx = gx - b.position.x, dz = gz - b.position.z;
       const d = Math.hypot(dx, dz);
       const k = d > 0 ? Math.min(d, dt * 3.4) / d : 0;
@@ -324,7 +327,7 @@ function Lens() {
 /** R110 dive: the camera flies into the clicked candle; ClayKline floods the frame with its colour and opens the research page. */
 const LOOK = new Vector3(0.35, 1.1, 0);
 
-function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, unit, mineClay, onMine }: { unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null; mineClay: string | null; onMine: (made: boolean) => void }) {
+function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, unit, mineClay, onMine, kneadReq }: { kneadReq: number; unit: string; bars: Bar[]; reduce: boolean; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; active: Bar | null; dark: boolean; onToy: (what: 'coin' | 'cat') => void; lookAt: string | null; mineClay: string | null; onMine: (made: boolean) => void }) {
   const compact = useThree((st) => st.size.width) < 560;
   const world = useRef<Group>(null);
   const target = useRef({ x: 0, y: 0 });
@@ -334,6 +337,14 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
   // R110 knead: where the visitor's own candle stands, and how tall it should be
   const [mine, setMine] = useState<{ x: number; z: number } | null>(null);
   const mineH = useRef({ to: 0 });
+  // jury 14: keyboard visitors could not knead at all; ClayKline's button bumps kneadReq and a candle rises in the free
+  // back-row gap between the 3rd and 4th candles
+  useEffect(() => {
+    if (!kneadReq) return;
+    setMine({ x: 0.02, z: -1.6 });
+    mineH.current.to = 1.6;
+    onMine(true);
+  }, [kneadReq]); // eslint-disable-line react-hooks/exhaustive-deps
   const pull = useRef<{ y: number } | null>(null);
   // where a press on the board would knead the candle up
   const spotAt = (e: ThreeEvent<PointerEvent>) => {
@@ -463,7 +474,7 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {compact && <Coin position={[-2.9, 1.8, -1.2]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />}
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 2.6 : 3.0, compact ? 2.7 : 3.45, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />
-      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} />
+      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} targetZ={!(active?.key ?? lookAt) && mine ? mine.z : null} />
     </group>
   );
 }
@@ -486,7 +497,7 @@ function Sky() {
   return <hemisphereLight ref={hemi} args={['#ffffff', '#b9c6d8', 1.6]} />;
 }
 
-export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '', mineClay = null, onMine = () => {} }: { unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null; mineClay?: string | null; onMine?: (made: boolean) => void }) {
+export default function KlineScene({ bars, visible, reduce, active, onHover, onDive, onToy, lookAt = null, unit = '', mineClay = null, onMine = () => {}, kneadReq = 0 }: { kneadReq?: number; unit?: string; bars: Bar[]; visible: boolean; reduce: boolean; active: Bar | null; onHover: (b: Bar | null) => void; onDive: (b: Bar, at: { x: number; y: number }) => void; onToy: (what: 'coin' | 'cat') => void; lookAt?: string | null; mineClay?: string | null; onMine?: (made: boolean) => void }) {
   const dark = useDark();
   return (
     <Canvas
@@ -517,7 +528,7 @@ export default function KlineScene({ bars, visible, reduce, active, onHover, onD
         shadow-camera-bottom={-8}
       />
       <Lens />
-      <World bars={bars} reduce={reduce} onHover={onHover} onDive={onDive} mineClay={mineClay} onMine={onMine} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
+      <World bars={bars} reduce={reduce} onHover={onHover} onDive={onDive} mineClay={mineClay} onMine={onMine} kneadReq={kneadReq} active={active} dark={dark} onToy={onToy} lookAt={lookAt} unit={unit} />
     </Canvas>
   );
 }
