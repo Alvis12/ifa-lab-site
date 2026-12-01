@@ -473,6 +473,8 @@ export default function KlineScene({ bars, visible, reduce, active, onHover, onD
         camera.lookAt(0.35, 1.1, 0);
         // tell the static clay picture underneath to fade out now that the canvas is live
         gl.domElement.closest('[data-kline]')?.setAttribute('data-live', '');
+        // the clay picture underneath (role=img, labelled) stays in the a11y tree; the canvas is its moving twin
+        gl.domElement.setAttribute('aria-hidden', 'true');
       }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
     >
