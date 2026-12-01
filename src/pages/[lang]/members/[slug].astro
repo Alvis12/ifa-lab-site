@@ -261,6 +261,13 @@ const links = [
   [data-face='buddy'] .buddy { animation: pop var(--dur-slow) var(--ease-out); }
   @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
   .flip { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 15px; border: 0; }
+  /* jury 12: on phones the 240-px portrait pushed the name to y 538 of 844; a smaller one keeps the name in the first half */
+  @media (max-width: 559px) {
+    .portrait { width: 168px; grid-template-rows: 184px auto; gap: var(--space-2); }
+    .portrait :global(.photo) { width: 168px; height: 168px; }
+    .buddy { width: 168px; height: 184px; }
+    .head { gap: var(--space-4); }
+  }
   .stage { position: absolute; inset: 0; display: grid; place-items: center; }
   .buddy[data-live] .stage { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
   .buddy :global(.buddy-canvas) { position: absolute; inset: 0; cursor: var(--cur-grab, grab); touch-action: pan-y; }

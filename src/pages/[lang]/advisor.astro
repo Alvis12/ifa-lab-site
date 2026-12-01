@@ -158,6 +158,12 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   [data-face='buddy'] .buddy { animation: pop var(--dur-slow) var(--ease-out); }
   @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
   .flip { min-height: 44px; cursor: var(--cur-paw, pointer); font: inherit; font-size: 15px; border: 0; }
+  /* jury 12: a smaller portrait on phones keeps the name in the first half of the screen (it sat at y 467 of 844) */
+  @media (max-width: 559px) {
+    .portrait { width: 168px; gap: var(--space-2); }
+    .portrait :global(.photo) { width: 168px; height: 168px; }
+    .buddy { width: 168px; height: 184px; }
+  }
   .stage { position: absolute; inset: 0; display: grid; place-items: center; }
   .buddy[data-live] .stage { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
   .buddy :global(.buddy-canvas) { position: absolute; inset: 0; cursor: var(--cur-grab, grab); touch-action: pan-y; }

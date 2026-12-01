@@ -411,6 +411,9 @@ const description = zh
     .visual :global(.kline-time input) { transition: opacity var(--dur-base) var(--ease-out); }
     .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time) { background-color: transparent; box-shadow: none; }
     .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time input) { opacity: 0; }
+    /* jury 12: the how-to pill under the board joins in when the pointer comes to the board (it says what to do there) */
+    .visual :global(.kline-hint) { transition: opacity var(--dur-base) var(--ease-out); }
+    .visual:not(:hover):not(:focus-within) :global(.kline-hint) { opacity: 0; }
   }
 
   /* phones: the board has no nameplates, so a quiet colour key sits under it (the research-areas section below has the links) */

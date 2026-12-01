@@ -23,7 +23,7 @@
     { "value": "16", "label": { "zh": "項競賽獎", "en": "competition awards" } },
     { "value": "5", "label": { "zh": "座全國首獎", "en": "national first prizes" } },
     { "value": "2", "label": { "zh": "個國科會大專生計畫", "en": "NSTC student research projects" } },
-    { "value": "前 5.5%", "label": { "zh": "大學系排名", "en": "of the department (undergraduate)" } }
+    { "value": "6/109", "label": { "zh": "大學系排名", "en": "undergraduate class rank" } }
   ],
   "bio": {
     "zh": "我把 AI 從展示品，做到三個月後還有人在用。中央資管碩士班學生（2026 年 9 月起直升），2023 年起在邱信瑜老師的研究計畫當研究助理，跟著老師做過兩個國科會大專生計畫：把股市異常指標接上生成式 AI 的股票追蹤系統，以及財伴 oSave 的 82 人準實驗（每週記帳天數提升 176%、財務焦慮顯著下降）。課外是斐闊 Finctory 共同創辦人暨技術長、醫數行銷 MedaLink 共同創辦人暨前線部署工程師，也在工研院產科國際所當 AI Intern。累計 16 項競賽獎，5 座全國首獎。",
