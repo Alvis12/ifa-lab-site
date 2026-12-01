@@ -335,11 +335,29 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
   const [mine, setMine] = useState<{ x: number; z: number } | null>(null);
   const mineH = useRef({ to: 0 });
   const pull = useRef<{ y: number } | null>(null);
+  // where a press on the board would knead the candle up
+  const spotAt = (e: ThreeEvent<PointerEvent>) => {
+    const p = world.current!.worldToLocal(e.point.clone());
+    const x = Math.min(4.05, Math.max(-4.05, p.x));
+    let z = Math.min(1.75, Math.max(-1.75, p.z));
+    // jury 11/12: pressed in front of (or on top of) a candle, the new one stood over it and its nameplate; it steps
+    // into the free back row behind the candles instead
+    if (z > -1.3 && layout.some((l) => Math.abs(l.x - x) < 0.75)) z = -1.6;
+    return { x, z };
+  };
+  // jury 12: kneading was hard to find; with a mouse on the bare board, a soft clay dent shows where a candle would rise
+  const spot = useRef<Mesh>(null);
+  const showSpot = (e: ThreeEvent<PointerEvent>) => {
+    const m = spot.current;
+    if (!m || !world.current) return;
+    const bare = e.nativeEvent.pointerType === 'mouse' && !pull.current && !dive.current && !active; // over a candle, a press opens it instead
+    m.visible = bare;
+    if (bare) { const { x, z } = spotAt(e); m.position.set(x, 0.012, z); }
+  };
   const knead = (e: ThreeEvent<PointerEvent>) => {
     if (dive.current || !world.current) return;
     e.stopPropagation();
-    const p = world.current.worldToLocal(e.point.clone());
-    const x = Math.min(4.05, Math.max(-4.05, p.x)), z = Math.min(1.75, Math.max(-1.75, p.z));
+    const { x, z } = spotAt(e);
     const same = mine && Math.hypot(mine.x - x, mine.z - z) < 0.8;
     if (e.nativeEvent.pointerType !== 'mouse') {
       // touch: a swipe here must still scroll the page, so each tap kneads it one step taller instead of a pull
@@ -424,14 +442,20 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
   return (
     <group ref={world}>
       <group
-        onPointerDown={knead}
+        onPointerDown={(e) => { if (spot.current) spot.current.visible = false; knead(e); }}
+        onPointerMove={showSpot}
         onPointerOver={() => { if (!pull.current) document.body.style.cursor = 'var(--cur-grab, grab)'; }}
-        onPointerOut={() => { if (!pull.current) document.body.style.cursor = ''; }}
+        onPointerOut={() => { if (!pull.current) document.body.style.cursor = ''; if (spot.current) spot.current.visible = false; }}
       >
         <RoundedBox args={[9, 0.6, 4.4]} radius={0.28} smoothness={6} position={[0, -0.3, 0]} receiveShadow castShadow>
           <meshStandardMaterial color={dark ? PLATE_DARK : PLATE} roughness={0.9} />
         </RoundedBox>
       </group>
+      <mesh ref={spot} rotation-x={-Math.PI / 2} visible={false} renderOrder={10} raycast={() => null}>
+        {/* a ring drawn over everything: it marks the spot even when that spot is in the back row behind the candles */}
+        <ringGeometry args={[0.26, 0.36, 40]} />
+        <meshBasicMaterial color={dark ? '#a9c1ff' : '#3a5fa8'} transparent opacity={0.55} depthWrite={false} depthTest={false} />
+      </mesh>
       {mine && <MineCandle m={{ ...mine, clay: mineClay }} h={mineH} reduce={reduce} />}
       {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}

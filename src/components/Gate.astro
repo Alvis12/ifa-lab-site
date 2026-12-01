@@ -42,7 +42,7 @@ const bars = [
     const mo = new MutationObserver(check);
     const arm = () => {
       mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-live', 'data-flat'] });
-      setTimeout(open, 1400); // R91: the opening waits for the scene itself, the loader need not
+      setTimeout(open, 900); // R91: the opening waits for the scene itself, the loader need not (jury 12: 1400 felt long)
       // a click or a key lets an impatient visitor in at once
       addEventListener('pointerdown', open, { once: true });
       addEventListener('keydown', open, { once: true });
