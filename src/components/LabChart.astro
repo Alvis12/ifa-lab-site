@@ -104,9 +104,10 @@ const text = {
 
 <style>
   /* about 3/4 of a screen of scroll per year, then the pull-back; the scene stays pinned */
-  .walk { position: relative; height: calc(var(--n) * 75dvh + 100dvh); }
+  /* jury 12: 6.4 screens of walk before the record; 0.55 of a screen per year keeps each year on screen long enough */
+  .walk { position: relative; height: calc(var(--n) * 55dvh + 100dvh); }
   /* R114 phones: about half a screen per year (the walk was 6¼ screens before the first record on a 390×844 phone) */
-  @media (max-width: 767px) { .walk { height: calc(var(--n) * 45dvh + 100dvh); } }
+  @media (max-width: 767px) { .walk { height: calc(var(--n) * 36dvh + 100dvh); } }
   /* below the 64px header, not under it: the first screen's bottom 64px was cut off and the frame's top hidden */
   .stage { position: sticky; top: 64px; height: calc(100dvh - 64px); overflow: hidden; }
   .stage :global(.walk-canvas) { position: absolute; inset: 0; }
