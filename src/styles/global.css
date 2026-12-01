@@ -151,7 +151,8 @@ pre code { font-size: inherit; }
 /* R105: inner-page titles wear the home title's clay in a lighter coat: one blue extrusion step and its soft shadow,
    so every page reads as the same brand (the home hero keeps the full four-step, three-colour version) */
 .clay-h1 { --x: var(--clay-blue); --d: min(0.022em, 1.2px); text-shadow: var(--d) var(--d) 0 var(--x), calc(var(--d) * 2) calc(var(--d) * 2) 0 color-mix(in oklab, var(--x) 70%, black), 0.06em 0.1em 0.14em var(--lo); }
-.eyebrow { font: 600 14px/1.4 var(--f-mono); letter-spacing: 0.04em; color: var(--ink-2); }
+/* jury 14: English eyebrows were monospace while Chinese ones use the body face; both use the body face now */
+.eyebrow { font: 600 14px/1.4 var(--f-body-latin); letter-spacing: 0.04em; color: var(--ink-2); }
 /* no uppercase: it turned the brand into 'IFA LAB' beside the 'IFA Lab' logo */
 /* Chinese in a monospace face came out spaced apart (「2 0 2 3 年 8 月」): Chinese eyebrows use the body face */
 .eyebrow:lang(zh) { font: 600 14px/1.6 var(--f-body); letter-spacing: 0.04em; }

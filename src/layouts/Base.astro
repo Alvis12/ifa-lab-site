@@ -202,6 +202,14 @@ const graph = [org, webPage, ...jsonld.filter((j) => j !== subject)];
             e.viewTransition.finished.finally(() => clear([dive]));
             return;
           }
+          // jury 14: a figure picked on the members' 3D cabinet: its invisible anchor (ClayShelf) grows into the profile's face
+          const face = document.querySelector('[data-vt-face-go]');
+          if (e.viewTransition && face && to && new URL(face.dataset.vtFaceGo, location.href).pathname === new URL(to).pathname) {
+            face.style.viewTransitionName = 'vt-face';
+            try { sessionStorage.setItem('vt', 'face'); } catch {}
+            e.viewTransition.finished.finally(() => face.remove());
+            return;
+          }
           if (!e.viewTransition || !link || !to || new URL(link.href).pathname !== new URL(to).pathname) return bars();
           // R105: a home research-area card (or a phone legend key) squeezes into that area's chip on the research page
           const area = /\/research\/?$/.test(new URL(to).pathname) && new URL(to).hash.slice(1);

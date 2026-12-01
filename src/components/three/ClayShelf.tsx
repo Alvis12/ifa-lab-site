@@ -56,14 +56,26 @@ export default function ClayShelf({ rows, hint, hintTouch, open, openTouch }: Pr
   }, [active]);
 
   const onHover = (m: ShelfMember | null) => { if (!touch) setActive(m); };
+  // jury 14: the page change had nothing shared between the cabinet and the profile. Where the figure was pressed, an
+  // invisible figure-sized anchor is left for Base.astro's pageswap, so the profile's face grows out of that spot.
+  const at = useRef<{ x: number; y: number } | null>(null);
   const onPick = (m: ShelfMember) => {
     if (touch && active?.id !== m.id) { setActive(m); return; }
+    const box = host.current, p = at.current;
+    if (box && p) {
+      const r = box.getBoundingClientRect();
+      const s = document.createElement('span');
+      s.dataset.vtFaceGo = m.href;
+      s.style.cssText = `position:absolute;left:${p.x - r.left - 36}px;top:${p.y - r.top - 44}px;width:72px;height:88px;opacity:0;pointer-events:none`;
+      box.append(s);
+      addEventListener('pageshow', () => s.remove(), { once: true });
+    }
     window.location.assign(m.href);
   };
 
   if (!ok) return <div ref={host} className="shelf-canvas" aria-hidden="true" />;
   return (
-    <div ref={host} className="shelf-canvas" aria-hidden="true">
+    <div ref={host} className="shelf-canvas" aria-hidden="true" onPointerDown={(e) => { at.current = { x: e.clientX, y: e.clientY }; }}>
       <div style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
           <ShelfScene rows={rows} visible={visible} reduce={reduce} active={active} onHover={onHover} onPick={onPick} />
