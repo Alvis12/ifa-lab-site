@@ -514,6 +514,8 @@ const jsonld = journals.map((p) => ({
   .meta a { display: inline-block; padding-block: 3px; margin-block: -3px; min-width: 24px; text-align: center; }
   /* a name and the comma after it break as one: the link is an inline-block, and the line could break before the comma */
   .meta .nw { white-space: nowrap; }
+  /* touch: DOI / 全文 / 複製引用 were ~30 px; an invisible pad brings them to ~44 without changing the line */
+  @media (pointer: coarse) { .meta a, .meta .copy { position: relative; } .meta a::after, .meta .copy::after { content: ''; position: absolute; inset: -7px -4px; } }
   .meta:has(.copy) { line-height: 2.2; }
   .pub :global(p:last-child) { overflow-wrap: anywhere; max-width: 42em; } /* about 40 characters a line, so the eye finds the next line */
   .grants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }

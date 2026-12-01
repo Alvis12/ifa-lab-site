@@ -109,7 +109,7 @@ const faqLd = {
       <div class="crew">
         <p class="crew-h">{zh ? `第 ${newest} 屆` : `Cohort ${newest}`}</p>
         <div class="crew-row">
-          {crew.map((m) => <Mate member={m} lang={lang} size={88} />)}
+          {crew.map((m) => <Mate member={m} lang={lang} size={76} />)}
           <a class="you" href="#yours-h" aria-label={zh ? '下一位：你？寄信給老師' : 'Next: you? Email the professor'}><span aria-hidden="true">{zh ? '你？' : 'You?'}</span></a>
         </div>
       </div>
@@ -182,7 +182,8 @@ const faqLd = {
   .crew { display: none; }
   @media (min-width: 1280px) {
     /* the head is 46em wide; the crew stands in the free space to its right */
-    .crew { display: grid; justify-items: center; gap: var(--space-3); position: absolute; left: calc(100% + var(--space-6)); top: var(--space-9); width: 360px; }
+    .crew { display: grid; justify-items: center; gap: var(--space-3); position: absolute; left: calc(100% + var(--space-6)); top: var(--space-9); width: 354px; }
+    /* 354 = what is left of the 1280-px content column beside the 46em head: three 76-px mates and the dashed place fit inside it */
     .crew-h { margin: 0; font: 600 14px/1.4 var(--f-display); color: var(--ink-2); letter-spacing: 0.04em; }
     .crew-row { display: flex; align-items: flex-end; gap: var(--space-2); }
     .you {

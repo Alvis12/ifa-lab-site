@@ -267,7 +267,9 @@ const description = zh
 <style>
   .hero { padding-block: var(--space-6) var(--space-5); overflow-x: clip; }
   /* desktop: the first screen is the hero alone, nothing of the next section peeking under it (R95) */
-  @media (min-width: 1024px) and (min-height: 700px) { .hero { min-height: calc(100svh - 64px); display: grid; align-content: center; } }
+  /* jury 14: a full-height hero left ~170 px of blank under it and nothing below the fold; it stops ~12% short so the
+     next section shows its top, the cue that the page goes on */
+  @media (min-width: 1024px) and (min-height: 700px) { .hero { min-height: calc(100svh - 64px - clamp(72px, 12svh, 140px)); display: grid; align-content: center; } }
   /* the facts row under the hero already closes it: no extra band before the next section */
   .hero + .mission { padding-top: var(--space-4); }
   /* width: R114 inside the desktop .hero grid, .wrap's auto side margins shrank it to its content, so the narrower English
@@ -364,13 +366,11 @@ const description = zh
     box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c) 55%, transparent);
   }
   .visual :global(.kline-mine-areas button[aria-pressed='true']) { background: var(--c); color: #fff; box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.15); }
-  /* phones: a slim strip over the empty top of the board, the areas (and, once one is picked, the way on, first) in one
-     swipeable row, so the candle in the middle stays in view */
+  /* phones: a slim strip over the empty top of the board. The six areas wrap onto two rows (a sideways scroller hid the
+     picked chip and the way on behind its edge), and the way on follows the picked one. */
   @media (max-width: 559px) {
     .visual :global(.kline-mine) { top: 6px; bottom: auto; left: 6px; right: 6px; translate: none; width: auto; padding: 8px 10px; gap: 6px; font-size: 13px; }
-    .visual :global(.kline-mine-areas) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .visual :global(.kline-mine-areas > *) { flex: none; }
-    .visual :global(.kline-mine-go) { order: -1; min-height: 36px; font-size: 13px; padding: 0 12px; }
+    .visual :global(.kline-mine-go) { min-height: 36px; font-size: 13px; padding: 0 12px; }
   }
   .visual :global(.kline-mine-go) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; }
   @media (prefers-reduced-motion: no-preference) {
