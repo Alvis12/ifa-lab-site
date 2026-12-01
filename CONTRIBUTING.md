@@ -49,6 +49,8 @@ npm run build
 
 沒過的話，訊息會寫是哪個檔案、違反哪條規則、怎麼修。
 
+commit 訊息用 [Conventional Commits](https://www.conventionalcommits.org/zh-hant/) 格式，scope 寫你的 id，例如 `feat(custom/ju-shen-huang): 專案卡片可以翻面`、`fix(custom/ju-shen-huang): 英文頁漏翻的標題`。
+
 之後要更新到網站最新版：`git fetch upstream && git rebase upstream/main`。
 
 ### 叫 AI 幫你做的時候
