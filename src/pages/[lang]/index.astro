@@ -345,7 +345,8 @@ const description = zh
   .visual :global(.kline-hint b) { color: var(--ink); }
   /* R110 knead: the visitor's own candle asks for its area, then offers the way to the join page */
   .visual :global(.kline-mine) {
-    position: absolute; right: 2%; top: 4%; z-index: 3; width: min(300px, 92%); display: grid; gap: var(--space-2);
+    /* R115 clear of the cat scrollbar on the right edge (it reached x 1408 at 1440 wide) */
+    position: absolute; right: max(2%, 52px); top: 4%; z-index: 3; width: min(300px, 92%); display: grid; gap: var(--space-2);
     padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
     box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
     font: 500 14px/1.4 var(--f-body);
