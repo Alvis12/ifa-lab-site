@@ -77,13 +77,14 @@ export default function LabWalk({ steps, crew, text }: { steps: WalkStep[]; crew
   // decorative for screen readers: the page's text list carries the same content
   const card = (
       <div className="walk-card" aria-hidden="true">
-        {text.eyebrow && !end && idx === 0 && <p className="eyebrow">{text.eyebrow}</p>}
+        {/* jury 14: the first screen named the page only in 14-px type; the page's name is now the card's heading there */}
+        {text.eyebrow && !end && idx === 0 && <p className="walk-title">{text.eyebrow}</p>}
         {end ? <>
           <p className="walk-h"><Glued text={text.endH} /></p>
           <p className="walk-cap"><Glued text={text.endP} /></p>
           <p className="walk-cta"><a className="btn" href={text.mailHref} tabIndex={-1}>{text.mail}</a> <a href={text.joinHref} tabIndex={-1}>{text.join} →</a></p>
         </> : <>
-          <p className={s.label.length > 5 ? 'walk-year long' : 'walk-year'} key={s.label}>{s.label}</p>
+          <p className={s.label.length > 5 || idx === 0 ? 'walk-year long' : 'walk-year'} key={s.label}>{s.label}</p>
           <p className="walk-cap"><Glued text={s.caption} /></p>
           {s.sub && <p className="walk-sub"><Glued text={s.sub} /></p>}
           {s.anchor && <a className="walk-more" href={s.anchor} tabIndex={-1}>{text.more}</a>}
