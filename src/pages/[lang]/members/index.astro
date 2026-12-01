@@ -52,7 +52,7 @@ const jsonld = people.map((m) => ({
         </dl>
       </div>
       <div class="cabinet has-cat" data-shelf>
-        <span class="cat-perch" style="right: 28px; top: -52px;"><LabCat lang={lang} bubble="left" lines={[{ zh: '每個公仔都是成員自己挑顏色和配件的。', en: 'Each member picks their own figure color and prop.' }, { zh: '耳機、吉他、眼鏡……配件會透露他們的興趣。', en: 'Headphones, a guitar, glasses: the props give away their hobbies.' }, { zh: '我住在櫃子頂上，最高的那一層歸我。', en: 'I live on top of the cabinet. The top shelf is mine.' }]} /></span>
+        <span class="cat-perch"><LabCat lang={lang} bubble="left" lines={[{ zh: '每個公仔都是成員自己挑顏色和配件的。', en: 'Each member picks their own figure color and prop.' }, { zh: '耳機、吉他、眼鏡……配件會透露他們的興趣。', en: 'Headphones, a guitar, glasses: the props give away their hobbies.' }, { zh: '我住在櫃子頂上，最高的那一層歸我。', en: 'I live on top of the cabinet. The top shelf is mine.' }]} /></span>
         {/* CSS cabinet: what shows before the 3D one draws, and on devices without WebGL */}
         <div class="stage" aria-hidden="true">
           {rows.map((r) => (
@@ -118,6 +118,9 @@ const jsonld = people.map((m) => ({
   @media (pointer: coarse) { .roster dt a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -11px; } }
   .roster dd { margin: 0; line-height: 1.6; }
   .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: var(--space-7); align-items: center; } /* the heading sits level with the middle of the cabinet, not stranded above empty space */
+  /* R116 phones: the cat sits past the last figure on the top shelf instead of on its head */
+  .cat-perch { right: 28px; top: -52px; }
+  @media (max-width: 559px) { .cat-perch { right: 0; } }
   @media (max-width: 899px) { .intro { grid-template-columns: 1fr; gap: var(--space-6); } .cabinet { justify-self: center; width: min(100%, 460px); aspect-ratio: 1 / 1.12; } }
   .cabinet { position: relative; aspect-ratio: 1 / 1.02; margin-block: var(--space-7) calc(var(--space-6) + 24px); }
   .stage { position: absolute; inset: 4% 8% 8%; display: flex; flex-direction: column-reverse; padding: var(--space-3); border-radius: var(--r-lg); background: var(--surface-2); box-shadow: inset 0 0 0 12px var(--surface), 8px 12px 24px var(--lo); }
