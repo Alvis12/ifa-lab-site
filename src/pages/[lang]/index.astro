@@ -64,6 +64,7 @@ const description = zh
   : 'IFA Lab at National Central University, Taiwan, led by Prof. Hsin-Yu Chiu, researches empirical and behavioral finance, asset pricing, AI and forecasting.';
 ---
 <Base lang={lang} title={lab.short} description={description} gate="desktop">
+  {zh && <link slot="head" rel="preload" href="/fonts/gensen-hero.woff2" as="font" type="font/woff2" crossorigin />}
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-grid">
       {/* the name is the first thing on the page: on desktop it runs across both columns, above the words and the board */}
@@ -562,6 +563,10 @@ const description = zh
   .hero h1 span:nth-child(3) { --x: var(--clay-down); }
   /* small screens: a shallower extrusion, so dense strokes (融、驗) stay open */
   @media (width < 560px) { .hero h1 span { --d: 0.008em; } }
+  /* R117 (designer: the title read badly): the Chinese title in GenSen Rounded Bold with a two-step extrusion. Huninn's
+     strokes were about as thick as the 4-step shadow, so every glyph read as drawn twice. English keeps Fredoka as is. */
+  :global(html:not(:lang(en))) .hero h1 { font-family: 'GenSen Hero', var(--f-display); font-weight: 700; }
+  :global(html:not(:lang(en))) .hero h1 span { text-shadow: var(--d) var(--d) 0 var(--x), calc(var(--d) * 2) calc(var(--d) * 2) 0 color-mix(in oklab, var(--x) 70%, black), 0.1em 0.14em 0.18em var(--lo); }
   /* the opening's squash (script above) presses each line down onto its baseline, from the left where the text starts */
   .hero h1 span { transform-origin: 0 85%; }
   /* R92: its own class (kline-hint is the 3D legend's, whose translateX pushed this one a second time) */

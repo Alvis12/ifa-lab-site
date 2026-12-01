@@ -23,6 +23,16 @@
   font-display: swap;
   src: url('/fonts/huninn-sub.woff2') format('woff2');
 }
+/* R117 the home title only (智能金融分析實驗室, 9 glyphs, 4 KB): GenSen Rounded TW Bold, OFL (public/fonts/GenSenRounded-OFL.txt).
+   Huninn's single thin weight read as a double outline under the clay extrusion (designer, 12/01). Changing the title
+   text means regenerating it: pyftsubset GenSenRounded2TW-B.otf --text="…" --flavor=woff2 (ButTaiwan/gensen-font v2.100) */
+@font-face {
+  font-family: 'GenSen Hero';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/gensen-hero.woff2') format('woff2');
+}
 
 
 /* IFA Lab clay design system.
