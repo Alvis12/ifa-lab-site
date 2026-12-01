@@ -436,7 +436,7 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       <Coin position={[compact ? -2.9 : -4.3, compact ? 1.8 : 1.4, compact ? -1.2 : -1.6]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />
-      <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.4, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
+      <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 2.6 : 3.0, compact ? 2.7 : 3.45, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />
       <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} />
     </group>

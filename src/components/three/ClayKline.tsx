@@ -283,7 +283,7 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
   if (!ok) return <div ref={host} className="kline-canvas" aria-hidden="true">{touch && wake && <span className="kline-hint">{wake}</span>}</div>;
   const activeNow = active ? shown.find((b) => b.key === active.key) ?? active : null;
   return (
-    <div ref={host} className="kline-canvas" data-intro={intro}>
+    <div ref={host} className="kline-canvas" data-intro={intro} data-busy={busy ? '' : undefined}>
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
           <KlineScene bars={shown} visible={visible} reduce={reduce} active={active} onHover={setActive} onDive={onDive} mineClay={mineBar?.clay ?? null} onMine={onMine} onToy={onToy} lookAt={!atNow && grew ? grew.bar.key : null} unit={unit} />

@@ -238,8 +238,9 @@ const text = zh
     btn.addEventListener('pointerdown', (e) => down(e, true));
     for (const el of [rail, btn]) { el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
 
-    // the page's own K 喵 is the same cat: when it is on screen, the climber steps away (the candle stays)
-    const homes = document.querySelectorAll('.labcat');
+    // the page's own K 喵 is the same cat: when it is on screen, the climber steps away (the candle stays); the 3D scenes
+    // (home board, history walk) carry the cat too, so the climber steps away there as well: one cat on screen at a time
+    const homes = document.querySelectorAll('.labcat, [data-kline], [data-walk]');
     if (homes.length) {
       const near = new Set<Element>();
       const io = new IntersectionObserver((es) => {

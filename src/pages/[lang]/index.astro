@@ -92,7 +92,7 @@ const description = zh
           client:visible
           bars={areas.map((a) => ({ key: a.key, label: zh ? a.name.zh : boardEn[a.key], name: t(a.name, lang), count: perArea(a.key), href: href(lang, `research#${a.key}`), clay: a.clay }))}
           hint={zh ? '按住板子空白處往上拉，捏一根你的 K 棒' : 'Press an empty spot on the board and pull up: knead a candle of your own'}
-          hintTouch={zh ? '點板子空白處，捏一根你的 K 棒（再點會長高）' : 'Tap an empty spot on the board to knead a candle (tap again to grow it)'}
+          hintTouch={zh ? '點板子空白處，捏一根你的 K 棒（再點會長高）' : 'Tap the board to knead your own candle'}
           unit={zh ? '篇' : 'works'}
           wake={zh ? '點一下，讓 K 棒動起來' : 'Tap to bring the candles to life'}
           steps={steps}
@@ -403,6 +403,14 @@ const description = zh
     .visual :global(.kline-time) { top: 0; left: 16px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); grid-template-columns: auto auto; grid-template-areas: 'play year'; }
     .visual :global(.kline-year b) { font-size: 22px; }
     .visual :global(.kline-time input) { display: none; }
+  }
+  /* designer (12/01): too much on the first screen. At rest on desktop the year card is just its words (現在 · 23 篇);
+     the clay card and the slider come back while the opening or play runs, or the pointer or focus is on the board */
+  @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+    .visual :global(.kline-time) { transition: opacity var(--dur-slow) var(--ease-out), background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+    .visual :global(.kline-time input) { transition: opacity var(--dur-base) var(--ease-out); }
+    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time) { background-color: transparent; box-shadow: none; }
+    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time input) { opacity: 0; }
   }
 
   /* phones: the board has no nameplates, so a quiet colour key sits under it (the research-areas section below has the links) */
