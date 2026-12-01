@@ -78,6 +78,8 @@
   --page: 1200px;
   color-scheme: light;
 }
+/* R118 large screens (jury 10 at 1920: content locked to 1168 with 376 px either side): the page grows to 1400 */
+@media (min-width: 1600px) { :root { --page: 1400px; } }
 
 :root[data-theme='dark'] {
   --bg: #131922; --surface: #232d3b; --surface-2: #2f3a4b;
@@ -120,6 +122,8 @@ h1 { font-size: clamp(32px, 5vw, 56px); }
 h2 { font-size: clamp(28px, 4vw, 48px); line-height: 1.2; }
 h3 { font-size: 20px; }
 p { margin: 0; text-wrap: pretty; }
+/* R118 reading measure: 72ch ≈ 36 CJK characters or ~70 Latin; at 1400 px pages a paper's paragraphs ran 55 em wide */
+main p { max-inline-size: 72ch; }
 :lang(zh) :is(p, li, dd, dt, h1, h2, h3, h4, figcaption, summary) { word-break: auto-phrase; }
 /* headings split into phrases: each phrase stays whole, lines break between phrases */
 .lines > span { display: inline-block; }
