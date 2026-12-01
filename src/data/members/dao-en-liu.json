@@ -9,11 +9,45 @@
   "status": "enrolled",
   "founder": true,
   "maintainedBy": "lab",
-  "placeholder": true,
   "headline": {
     "zh": "資管所碩士班",
     "en": "M.S. student, Information Management"
   },
+  "bio": {
+    "zh": "實驗室第一屆研究生。和同屆的江昀澄、蔡嘉恩，以及黃鉅燊一起做了 Ched.AI：給企業金融授信人員用的生成式 AI 徵信助手，上傳財報與徵信資料就能用對話查營運、財務比率與風險，獲 2024 GenAI Stars 創意創客組優選。",
+    "en": "One of the lab's first graduate students, and part of the Ched.AI team with cohort-mates Yun-Cheng Chiang and Chia-En Tsai, and Ju-Shen Huang. Ched.AI is a generative-AI credit assistant for corporate-banking account officers that answers questions about operations, ratios and risks straight from uploaded financial statements, and won a Merit Award in the Creative Maker track at GenAI Stars 2024."
+  },
+  "education": [
+    {
+      "school": {
+        "zh": "國立中央大學 資訊管理學系",
+        "en": "National Central University, Information Management"
+      },
+      "degree": {
+        "zh": "碩士班",
+        "en": "M.S. program"
+      },
+      "period": "2023–"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Ched.AI",
+      "year": "2024",
+      "desc": {
+        "zh": "研究室團隊作品：給授信人員的生成式 AI 徵信助手，可接 OpenAI，也能用 Ollama 在本機跑 Llama 3，用向量檢索讀財報。GenAI Stars 創意創客組優選。",
+        "en": "A lab team project: a generative-AI credit assistant for account officers, running on OpenAI or locally on Llama 3 via Ollama, with vector search over financial statements. Merit Award, GenAI Stars."
+      },
+      "url": "https://github.com/OG-Matcha/Credit-Report"
+    }
+  ],
+  "awards": [
+    {
+      "zh": "2024 GenAI Stars 創意創客組 優選（Ched.AI）",
+      "en": "Merit Award, Creative Maker track, GenAI Stars 2024 (Ched.AI)"
+    }
+  ],
+  "avatar": "male",
   "figure": {
     "clay": "violet",
     "accessory": "none"

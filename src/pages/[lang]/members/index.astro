@@ -4,6 +4,7 @@ import Base from '@/layouts/Base.astro';
 import ClayFigure from '@/components/ClayFigure.astro';
 import ClayShelf from '@/components/three/ClayShelf';
 import { Image } from 'astro:assets';
+import { portrait } from '@/lib/portrait';
 import { ui, t, href, type Locale } from '@/i18n/ui';
 import { langPaths, membersByCohort } from '@/lib/content';
 
@@ -78,8 +79,8 @@ const jsonld = people.map((m) => ({
           {ms.map((m) => (
             <li>
               <a class="card clay" href={href(lang, `members/${m.id}`)} data-member={m.id}>
-                {m.data.photo
-                  ? <span class="face" data-vt="face"><Image class="avatar" src={m.data.photo} alt="" width={88} height={88} densities={[1, 2]} format="webp" /><span class="twin"><ClayFigure clay={m.data.figure.clay} accessory={m.data.figure.accessory} model={m.data.figure.model} size={40} /></span></span>
+                {portrait(m.data)
+                  ? <span class="face" data-vt="face"><Image class="avatar" src={portrait(m.data)!.src} alt="" width={88} height={88} densities={[1, 2]} format="webp" /><span class="twin"><ClayFigure clay={m.data.figure.clay} accessory={m.data.figure.accessory} model={m.data.figure.model} placeholder={m.data.placeholder} size={40} /></span></span>
                   : <ClayFigure clay={m.data.figure.clay} accessory={m.data.figure.accessory} model={m.data.figure.model} placeholder={m.data.placeholder} size={88} />}
                 <span class="txt">
                   <strong data-vt="name">{t(m.data.name, lang)}</strong>

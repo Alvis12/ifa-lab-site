@@ -6,6 +6,7 @@ import ClayKnead from '@/components/ClayKnead.astro';
 import { Picture, getImage } from 'astro:assets';
 import CustomFrame from '@/components/CustomFrame.astro';
 import Mate from '@/components/Mate.astro';
+import { portrait } from '@/lib/portrait';
 
 /** Member-built sections: src/custom/<member-id>/Section.astro (rules: CONTRIBUTING.md). */
 const customs = import.meta.glob<{ default: any }>('/src/custom/*/Section.astro', { eager: true });
@@ -60,6 +61,7 @@ const asks = d.placeholder ? [] : [
   ...(d.awards.length ? [lang === 'en' ? { label: 'Which awards?', q: `Which awards has ${name} won?` } : { label: '得過哪些獎？', q: `${name}得過哪些獎？` }] : []),
 ];
 const covered = (k: 'projects' | 'awards') => !!Custom && !d.placeholder && d.customCovers.includes(k);
+const pic = portrait(d);
 const share = d.photo ? await getImage({ src: d.photo, width: 640, format: 'jpg' }) : undefined;
 const person = {
   '@context': 'https://schema.org',
@@ -86,12 +88,12 @@ const links = [
     <p class="crumbs"><a href={href(lang, 'members')}>{t(ui.nav.members, lang)}</a> / {t(ui.cohort(d.cohort), lang)}</p>
 
     <header class="head">
-      <div class="portrait" data-face={d.photo ? 'photo' : 'buddy'}>
-      {d.photo && (
-        <Picture class="photo" data-vt-dest="face" src={d.photo} alt={zh ? `${name}的照片` : `Photo of ${name}`} widths={[240, 480]} sizes="240px" formats={['avif', 'webp']} loading="eager" />
+      <div class="portrait" data-face={pic ? 'photo' : 'buddy'}>
+      {pic && (
+        <Picture class="photo" data-vt-dest="face" src={pic.src} alt={pic.stock ? (zh ? `${name}還沒有照片，這是通用頭像` : `No photo of ${name} yet; a stock portrait`) : (zh ? `${name}的照片` : `Photo of ${name}`)} widths={[240, 480]} sizes="240px" formats={['avif', 'webp']} loading="eager" />
       )}
       <div class="buddy" data-buddy>
-        <div class="stage" data-vt-dest={d.photo ? undefined : 'face'}><ClayFigure clay={d.figure.clay} accessory={d.figure.accessory} model={d.figure.model} placeholder={d.placeholder} size={160} /></div>
+        <div class="stage" data-vt-dest={pic ? undefined : 'face'}><ClayFigure clay={d.figure.clay} accessory={d.figure.accessory} model={d.figure.model} placeholder={d.placeholder} size={160} /></div>
         <ClayBuddy
           client:visible
           clay={d.figure.clay}
@@ -103,7 +105,7 @@ const links = [
         />
           <ClayKnead lang={lang} clay={d.figure.clay} />
       </div>
-      {d.photo && (
+      {pic && (
         <button type="button" class="flip chip" aria-pressed="false" data-on={zh ? '換回照片' : 'Show photo'} data-off={zh ? '換成黏土公仔' : 'Show clay figure'}>{zh ? '換成黏土公仔' : 'Show clay figure'}</button>
       )}
       </div>

@@ -57,6 +57,8 @@ const members = defineCollection({
       .default({}),
     /** Square portrait in src/assets/members/, at least 400px (checked when the member page builds). Converted to AVIF/WebP. */
     photo: image().optional(),
+    /** No photo yet: show the stock male or female portrait (src/assets/members/default-*.png) instead. Ask; never guess it from the name. */
+    avatar: z.enum(['male', 'female']).optional(),
     figure: z
       .object({
         clay: z.enum(CLAY).default('grey'),
