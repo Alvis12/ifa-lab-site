@@ -104,7 +104,7 @@ const jsonld = journals.map((p) => ({
         {areas.map((a) => <li id={a.key}><button type="button" class="chip" data-area={a.key} aria-pressed="false" style={`--c: var(--clay-${a.clay})`}><i aria-hidden="true"></i>{t(a.short ?? a.name, lang)}</button></li>)}
       </ul>
       <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
-      <p class="muted status" aria-live="polite" data-status></p>
+      <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
       {areas.map((a) => (peopleByArea.get(a.key)?.length ?? 0) > 0 && (
         <p class="people" data-people={a.key} hidden>{zh ? '做這個領域的人：' : 'Who works on this: '}{peopleByArea.get(a.key)!.map((id, i) => <>{i > 0 && (zh ? '、' : ', ')}<a href={href(lang, `members/${id}`)}>{t(nameOf(id), lang)}</a></>)}</p>
       ))}
@@ -131,8 +131,8 @@ const jsonld = journals.map((p) => ({
                 <p class="authors">{p.data.authors.map((a, i) => (
                   <>{i > 0 && ', '}<span class="nm">{byName.has(a) || a === 'Hsin-Yu Chiu' ? <strong>{a}</strong> : a}{p.data.corresponding.includes(i) && '*'}</span></>
                 ))}</p>
-                {/* each item carries its trailing ·, and lines break only between items: a · never starts a line */}
-                <p class="muted meta">{[
+                {/* R115 a · sits before each item; the one that lands at a line start is clipped (.dots): no · dangles at either end */}
+                <p class="muted meta dots">{[
                   <em>{c.tail}</em>,
                   String(c.year),
                   <span class="area-tag">{areaName(p.data.area)}</span>,
@@ -140,7 +140,7 @@ const jsonld = journals.map((p) => ({
                   !p.data.doi && p.data.url && <a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a>,
                   p.data.slides && <a href={p.data.slides} target="_blank" rel="noopener">{zh ? '簡報' : 'Slides'}</a>,
                   <button type="button" class="copy" data-copy={citation(p.data)} data-done={zh ? '已複製引用' : 'Citation copied'}>{zh ? '複製引用' : 'Copy citation'}</button>,
-                ].filter(Boolean).map((x, i, all) => <><span class:list={[{ nw: i > 0 }]}>{x}{i < all.length - 1 && ' ·'}</span>{i < all.length - 1 && ' '}</>)}
+                ].filter(Boolean).map((x, i) => <span class:list={['it', { nw: i > 0 }]}>{x}</span>)}
                 </p>
                 {p.data.plain && <Bi text={p.data.plain} lang={lang} />}
               </div>
@@ -162,7 +162,7 @@ const jsonld = journals.map((p) => ({
                 <>{i > 0 && ', '}<span class="nm">{byName.has(a) || a === 'Hsin-Yu Chiu' ? <strong>{a}</strong> : a}{p.data.corresponding.includes(i) && '*'}</span></>
               ))}</p>
               {p.data.plain && <Bi text={p.data.plain} lang={lang} />}
-              <p class="muted meta">{p.data.year}&nbsp;· <span class="area-tag">{areaName(p.data.area)}</span>{p.data.url && <>&nbsp;· <a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a></>}</p>
+              <p class="muted meta dots"><span class="it">{p.data.year}</span><span class="it nw"><span class="area-tag">{areaName(p.data.area)}</span></span>{p.data.url && <span class="it nw"><a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a></span>}</p>
             </div>
           </li>
         ))}
@@ -177,7 +177,7 @@ const jsonld = journals.map((p) => ({
             <span class="block" aria-hidden="true" data-vt="brick">{thesisYear(x.data.academicYear)}</span>
             <div>
               <p class="title"><a href={`${href(lang, `members/${x.data.member}`)}#thesis`}><Bi as="span" text={x.data.title} lang={lang} /></a></p>
-              <p class="muted meta"><a href={href(lang, `members/${x.data.member}`)}>{t(nameOf(x.data.member), lang)}</a> ·&nbsp;{zh ? `${x.data.academicYear} 學年度` : `AY ${x.data.academicYear + 1911}–${String(x.data.academicYear + 1912).slice(2)}`} ·&nbsp;<span class="area-tag">{areaName(x.data.area)}</span></p>
+              <p class="muted meta dots"><span class="it nw"><a href={href(lang, `members/${x.data.member}`)}>{t(nameOf(x.data.member), lang)}</a></span><span class="it nw">{zh ? `${x.data.academicYear} 學年度` : `AY ${x.data.academicYear + 1911}–${String(x.data.academicYear + 1912).slice(2)}`}</span><span class="it nw"><span class="area-tag">{areaName(x.data.area)}</span></span></p>
             </div>
           </li>
         ))}
@@ -191,7 +191,7 @@ const jsonld = journals.map((p) => ({
           <li class="clay">
             <p class="mono muted">{g.data.period}{ongoing(g.data.period) && <span class="live">{zh ? '進行中' : 'Ongoing'}</span>}</p>
             <Bi text={g.data.title} lang={lang} />
-            <p class="muted meta">{t(g.data.kind, lang)}&nbsp;· {t(ui.pubs.pi, lang)} {(() => { const m = members.find((x) => x.data.name.en === g.data.pi); if (g.data.pi === advisor.name.en) return <a href={href(lang, 'advisor')}>{t(advisor.name, lang)}</a>; return m ? <a href={href(lang, `members/${m.id}`)}>{t(m.data.name, lang)}</a> : g.data.pi; })()}</p>
+            <p class="muted meta dots"><span class="it nw">{t(g.data.kind, lang)}</span><span class="it nw">{t(ui.pubs.pi, lang)} {(() => { const m = members.find((x) => x.data.name.en === g.data.pi); if (g.data.pi === advisor.name.en) return <a href={href(lang, 'advisor')}>{t(advisor.name, lang)}</a>; return m ? <a href={href(lang, `members/${m.id}`)}>{t(m.data.name, lang)}</a> : g.data.pi; })()}</span></p>
           </li>
         ))}
       </ul>
@@ -231,6 +231,7 @@ const jsonld = journals.map((p) => ({
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('.filter button[data-area]')];
   const items = [...document.querySelectorAll<HTMLElement>('.pub[data-area]')];
   const status = document.querySelector<HTMLElement>('[data-status]')!;
+  const reset = document.querySelector<HTMLButtonElement>('[data-reset]')!;
   const zh = document.documentElement.lang.startsWith('zh');
   const find = document.querySelector<HTMLInputElement>('[data-find]');
   // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
@@ -270,6 +271,10 @@ const jsonld = journals.map((p) => ({
     // what the count is made of, by kind (期刊論文 6・工作論文 2), instead of one total with a blanket qualifier
     const what = [area && label, q && `「${find!.value.trim()}」`].filter(Boolean).join(zh ? '＋' : ' + ');
     status.textContent = what ? `${what}${zh ? '：' : ': '}${parts.length ? parts.join(zh ? '・' : ' · ') : (zh ? '沒有符合的' : 'nothing matches')}` : '';
+    // R115 any filter can be undone in one press; with every chip gone the jump bar would be a lone 跳到 label
+    reset.hidden = !what;
+    const jump = document.querySelector<HTMLElement>('.jump');
+    if (jump) jump.hidden = ![...jump.querySelectorAll('a')].some((a) => !a.hidden);
     if (scroll) document.querySelector('.filter')?.scrollIntoView({ block: 'start' });
   }
   for (const b of buttons) b.addEventListener('click', () => {
@@ -278,6 +283,12 @@ const jsonld = journals.map((p) => ({
     history.replaceState(null, '', area ? `#${area}` : location.pathname);
   });
   find?.addEventListener('input', () => apply(current));
+  reset.addEventListener('click', () => {
+    if (find) find.value = '';
+    apply('');
+    history.replaceState(null, '', location.pathname);
+    (find ?? buttons[0])?.focus();
+  });
   // R113 K-meow shows the way to one paper (AskCat): a filtered-out row is shown again first
   addEventListener('kmeow:reveal', (e) => { const el = (e as CustomEvent).detail as HTMLElement; if (el?.closest('[hidden]')) apply(''); });
   const fromHash = location.hash.slice(1);
@@ -392,6 +403,10 @@ const jsonld = journals.map((p) => ({
   /* tablets: a touch tighter so all seven chips share one row instead of leaving one alone */
   @media (min-width: 768px) and (max-width: 1023px) { .areas { gap: 6px; } .areas button { padding-inline: 10px; gap: 6px; font-size: 14px; } }
   .status { font-size: 14px; min-height: 1.5em; }
+  .reset { min-height: 32px; padding: 0 var(--space-3); margin-left: var(--space-2); border: 1px solid var(--line, color-mix(in oklab, var(--ink) 25%, transparent)); border-radius: var(--r-full); background: none; color: var(--ink); font: inherit; cursor: var(--cur-paw, pointer); }
+  .reset[hidden] { display: none; }
+  .reset:hover { color: var(--accent); border-color: currentColor; }
+  .jump[hidden] { display: none; }
   .people { font-size: 14px; margin-top: calc(-1 * var(--space-1)); }
   .title a { color: var(--ink); text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent); text-underline-offset: 4px; }
   .title a:hover { text-decoration-color: currentColor; }
@@ -472,6 +487,10 @@ const jsonld = journals.map((p) => ({
   /* a name never splits at its hyphen (Ya-|Ching), and a ' · ' never starts a line */
   .nm { white-space: nowrap; }
   .meta { font-size: 14px; }
+  /* R115 facts split by ·: the · rides in front of each item, and the p reaches 1.1em left of the column so a line's
+     first · falls outside the clip (a wrap used to leave "2024 ·" dangling at a line end) */
+  .dots { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -1.1em; clip-path: inset(-8px -8px -8px calc(1.1em - 4px)); }
+  .dots > .it::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
   .pub .title a { text-decoration: none; color: var(--ink); }
   .pub .title a:hover, .pub .title a:focus-visible { text-decoration: underline; color: var(--accent); }
   .jump { position: sticky; top: 64px; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 calc(-1 * var(--space-3)) var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg); font-size: 15px;
@@ -492,7 +511,7 @@ const jsonld = journals.map((p) => ({
   .meta a { display: inline-block; padding-block: 3px; margin-block: -3px; min-width: 24px; text-align: center; }
   /* a name and the comma after it break as one: the link is an inline-block, and the line could break before the comma */
   .meta .nw { white-space: nowrap; }
-  .meta:has(.nw) { line-height: 2.2; }
+  .meta:has(.copy) { line-height: 2.2; }
   .pub :global(p:last-child) { overflow-wrap: anywhere; max-width: 42em; } /* about 40 characters a line, so the eye finds the next line */
   .grants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
   .grants li { padding: var(--space-5); display: grid; gap: var(--space-2); align-content: start; }

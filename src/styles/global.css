@@ -340,3 +340,9 @@ span.kmeow-paw svg { display: block; fill: var(--ink); }
   :where(a[href], button:not(:disabled), summary, label:has(input:not([type='text'], [type='search'], [type='email'])), select, [role='button'], [role='tab'], input[type='checkbox'], input[type='radio'], input[type='range']) { cursor: var(--cur-paw); }
   :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='button'], [type='submit']), textarea, [contenteditable='true']) { cursor: text; }
 }
+
+/* R115 touch: short inline links in small metadata lines (a cohort's names, breadcrumbs, the logo) were 17–22px tall.
+   Vertical padding on an inline link grows its hit box without moving the line, so each reaches 24px+ (WCAG 2.5.8). */
+@media (pointer: coarse) {
+  :is(.who, .crumbs, .small, .meta, .all, .nofin) a:not(.btn), .logo { padding-block: 4px; }
+}
