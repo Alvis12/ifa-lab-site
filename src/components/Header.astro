@@ -182,11 +182,14 @@ const other = otherLocale(lang);
     /* open, the button says how to close it; the page you are on is marked in the list */
     .menu .when-open, .menu[open] .when-shut { display: none; }
     .menu[open] .when-open { display: inline; }
+    /* R116 the page behind an open menu stays put */
+    :global(html:has(.menu[open])) { overflow: hidden; }
     .menu .links a[aria-current='page'] { font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
     .menu .links {
       position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 68px;
       flex-direction: column; padding: var(--space-3); background: var(--surface); border-radius: var(--r-md);
       box-shadow: 10px 14px 28px var(--lo);
+      max-height: calc(100dvh - 84px); overflow-y: auto; overscroll-behavior: contain;
     }
     .menu .links a { width: 100%; }
   }
