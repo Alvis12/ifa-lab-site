@@ -22,7 +22,7 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
   const lean = useRef<Group>(null);
   const squash = useRef<Group>(null);
   const hop = useRef({ y: 0, vy: 0, s: 0, vs: 0 });
-  const body = CLAY[placeholder ? 'grey' : clay] ?? CLAY.grey;
+  const body = CLAY[clay] ?? CLAY.grey; // jury 11: an unwritten page keeps the member's own colour (as on the list); the closed eyes say "not yet"
 
   useFrame(({ pointer, clock }, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);

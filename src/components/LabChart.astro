@@ -76,7 +76,7 @@ const steps = [
   }] : []),
 ];
 // the advisor stands on the first candle from the start (not counted as a member: the step text says "alone" there)
-const crew = [{ id: 'advisor', name: zh ? `${advisor.name.zh}老師` : `Prof. ${advEn}`, clay: 'sun', accessory: 'none' as const, model: 'prof' as const, href: href(lang, 'advisor') }, ...members.map((m) => ({ id: m.id, name: t(m.data.name, lang), clay: m.data.placeholder ? 'grey' : m.data.figure.clay, accessory: m.data.placeholder ? 'none' as const : m.data.figure.accessory, model: m.data.placeholder ? undefined : m.data.figure.model, href: href(lang, `members/${m.id}`) }))];
+const crew = [{ id: 'advisor', name: zh ? `${advisor.name.zh}老師` : `Prof. ${advEn}`, clay: 'sun', accessory: 'none' as const, model: 'prof' as const, href: href(lang, 'advisor') }, ...members.map((m) => ({ id: m.id, name: t(m.data.name, lang), clay: m.data.figure.clay, accessory: m.data.placeholder ? 'none' as const : m.data.figure.accessory, model: m.data.placeholder ? undefined : m.data.figure.model, href: href(lang, `members/${m.id}`) }))];
 const text = {
   // the page's name on its first screen (the h1 waits below the walk); shown on the first step only
   eyebrow: zh ? 'IFA Lab 沿革' : 'IFA Lab history',
