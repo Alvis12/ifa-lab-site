@@ -642,7 +642,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const J = (h: string) => `/${lang}/join/${h}`;
   const parts = q.split(/[？?；;。]+/).map((s) => s.trim()).filter((s) => s.length >= 2);
   const needQ = /要|需要|一定|必須|規定|條件|門檻|\b(need|have to|must|required?|requirement|necessary|mandatory|do i|is it|should i)\b/i;
-  const faqTopics: { re: RegExp; not?: RegExp; also?: RegExp; zh: (s: string) => string; en: (s: string) => string; src: string[] }[] = [
+  const faqTopics: { id?: string; re: RegExp; not?: RegExp; also?: RegExp; zh: (s: string) => string; en: (s: string) => string; src: string[] }[] = [
     { // publishing as a condition for graduating
       re: /(發表|投稿|期刊|\b(publish\w*|publications?|journals?)\b).*(畢業|\bgraduat\w*)|(畢業|\bgraduat\w*).*(發表|投稿|期刊|\b(publish\w*|publications?|journals?)\b)/i,
       also: needQ, not: /成員|學長|學姐|哪些|哪位|誰|\b(which|who|members?|alumni|graduates)\b/i,
@@ -656,6 +656,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
       en: (s) => `${needQ.test(s) && !/\bcan i\b/i.test(s) ? 'No.' : 'Yes.'} The lab is for "students who want to do research on real data", and no finance background is needed [1]. Coming from outside information management, plan in the department’s prerequisites you have not taken (database management and systems analysis & design; two of economics, accounting and statistics on the management track, or 6 credits of programming and 3 of data structures on the information systems track); they do not count toward the degree [2].`,
       src: ['#faq-h', '#road-h'] },
     { // where the lab is
+      id: 'where',
       re: /(實驗室|研究室|辦公室|你們|lab).{0,10}(在哪|哪裡|位置|地點|地址|哪一?棟|哪間|怎麼去|幾樓)|\bwhere\b.{0,30}\b(lab|located|you|office|room)\b|\b(located|location|address|which (?:room|building)|find the lab)\b/i,
       not: /畢業|工作|去向|實習|發表|刊|論文|住|家|資料|教|任職|之前|以前|來自|出身|\b(graduat\w*|went|go|work(?:s|ing|ed)?|intern\w*|publish\w*|journals?|papers?|home|live|data|before|teach\w*|taught|from)\b/i,
       zh: () => '實驗室在中央大學志希館 712 室，可以直接來找學長姐聊[1]；邱信瑜老師的辦公室在管理二館 I1‑932[1]。學校地址是 32001 桃園市中壢區中大路 300 號。',
@@ -668,6 +669,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
       en: () => 'Three steps [1]: 1. Email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) with a few lines about you, the courses you took and what you are curious about; applying for the master’s program, write before the application window. 2. Drop by Room 712, Zhixi Building, to chat with current students, then book a time with the advisor. 3. Pick one of the six research areas or bring your own idea, and start with a small dataset.',
       src: ['#steps-h'] },
     { // jury 17: 「老師的 email 是什麼？」 went to the model, which missed the contact details in every page's footer
+      id: 'contact',
       re: /e-?mail|信箱|電子郵件|郵件地址|電話|分機|聯絡方式|怎麼聯絡|如何聯絡|聯繫方式|\b(contact|reach (?:him|prof|the lab)|phone|call)\b/i,
       not: /範本|怎麼寫|寫什麼|內容|\b(template|what to write)\b/i,
       zh: () => '寄信給邱信瑜老師：hychiu@ncu.edu.tw；電話 03-4227151 分機 66533[1]。老師的辦公室在管理二館 I1‑932，實驗室在志希館 712 室[1]。',
@@ -685,6 +687,8 @@ async function ask(req: Request, env: Env): Promise<Response> {
       src: ['#faq-h'] },
   ];
   const faqHit = parts.map((s) => faqTopics.find((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)));
+  // the contact answer already gives both rooms: asked together with "where is the office", it answers once
+  if (faqHit.some((t) => t?.id === 'contact')) faqHit.forEach((t, k) => { if (t?.id === 'where') faqHit[k] = faqHit.find((x) => x?.id === 'contact'); });
   if (!deictic && parts.length && faqHit.every(Boolean)) {
     const srcs: string[] = [];
     const answer = faqHit.map((t, k) => (en ? t!.en(parts[k]) : t!.zh(parts[k])).replace(/\[(\d)\]/g, (_, n: string) => {
