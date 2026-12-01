@@ -15,7 +15,7 @@ const colour = clay;
 <div class:list={['fig', { ghost: placeholder }]} style={`--me: var(--clay-${colour}); --s: ${size / 120};`} data-acc={placeholder ? 'none' : accessory} data-model={placeholder ? undefined : model} aria-hidden="true">
   <div class="acc cat l"></div><div class="acc cat r"></div>
   <div class="body"></div>
-  {model === 'og-matcha' && !placeholder && <><div class="leaf"></div><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div><div class="square"></div><div class="badge"></div><div class="cans"></div><div class="bell"></div></>}
+  {model === 'og-matcha' && !placeholder && <><div class="leaf"></div><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div><div class="square"></div><div class="badge"></div><div class="bell"></div></>}
   {model === 'prof' && !placeholder && <><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div></>}
   <div class="eye l"></div><div class="eye r"></div>
   <div class="cheek l"></div><div class="cheek r"></div>
@@ -70,16 +70,19 @@ const colour = clay;
     linear-gradient(#2b3443, #2b3443) 50% 40% / calc(8px * var(--s)) calc(3px * var(--s)) no-repeat; }
   .specs::before, .specs::after { content: ''; position: absolute; top: 0; width: calc(24px * var(--s)); height: calc(20px * var(--s)); border: calc(3px * var(--s)) solid #2b3443; border-radius: calc(5px * var(--s)); box-sizing: border-box; }
   .specs::before { left: 0; } .specs::after { right: 0; }
-  /* 黃鉅燊 / OG_Matcha, as himself (three/figure.tsx OgMatcha): skin clay in a navy blazer, black side-swept hair, round
-     gold glasses, a tea leaf on the crown, matcha pocket square, expo badge, headphones round the neck. He is the one
+  /* 黃鉅燊 / OG_Matcha, as himself (three/figure.tsx OgMatcha): skin clay in a navy blazer, black centre-parted hair, round
+     gold glasses, a tea leaf on the crown, matcha pocket square and an expo badge. He is the one
      that moves on his own: the leaf sways, he bobs, and every 12 s a dumbbell goes up. */
   [data-model='og-matcha'] .body { background: linear-gradient(to top, #22335a 0 33%, #f1c9a5 33%); }
-  [data-model='og-matcha'] .body::after { content: ''; position: absolute; left: 50%; bottom: 25%; width: calc(16px * var(--s)); height: calc(18px * var(--s)); transform: translateX(-50%); background: #f4f5f7; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  [data-model='og-matcha'] .body::after { content: ''; position: absolute; left: 50%; bottom: calc(33% - 14px * var(--s)); width: calc(14px * var(--s)); height: calc(14px * var(--s)); transform: translateX(-50%); background: #f4f5f7; clip-path: polygon(0 0, 100% 0, 50% 100%); }
   [data-model='og-matcha'] .hair {
     left: calc(11px * var(--s)); right: calc(11px * var(--s)); top: calc(13px * var(--s)); height: calc(28px * var(--s));
     background: #1c1d22; border-radius: 50% 50% 8% 8% / 100% 100% 16% 16%;
   }
-  [data-model='og-matcha'] .hair::after { content: ''; position: absolute; left: 4%; top: 80%; width: 58%; height: 38%; background: #1c1d22; border-radius: 0 0 100% 10% / 0 0 100% 20%; transform: rotate(-6deg); transform-origin: 0 0; }
+  /* centre part: two fringe halves that fall away from the middle */
+  [data-model='og-matcha'] .hair::before, [data-model='og-matcha'] .hair::after { content: ''; position: absolute; top: 85%; width: 47%; height: 34%; background: #1c1d22; }
+  [data-model='og-matcha'] .hair::before { left: 2%; border-radius: 0 0 20% 100% / 0 0 30% 100%; }
+  [data-model='og-matcha'] .hair::after { right: 2%; border-radius: 0 0 100% 20% / 0 0 100% 30%; }
   [data-model='og-matcha'] .brow { top: calc(47px * var(--s)); height: calc(3px * var(--s)); width: calc(15px * var(--s)); }
   [data-model='og-matcha'] .brow.l { left: calc(38px * var(--s)); } [data-model='og-matcha'] .brow.r { right: calc(38px * var(--s)); }
   [data-model='og-matcha'] .specs { top: calc(49px * var(--s)); left: calc(31px * var(--s)); right: calc(31px * var(--s)); height: calc(22px * var(--s));
@@ -89,9 +92,6 @@ const colour = clay;
   .leaf { left: calc(60px * var(--s)); top: calc(-2px * var(--s)); width: calc(14px * var(--s)); height: calc(20px * var(--s)); background: #5d9b3c; border-radius: 0 100% 0 100%; transform-origin: 10% 100%; transform: rotate(-12deg); }
   .square { right: calc(30px * var(--s)); bottom: calc(26px * var(--s)); width: calc(10px * var(--s)); height: calc(7px * var(--s)); background: #7fae4a; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
   .badge { left: calc(30px * var(--s)); bottom: calc(12px * var(--s)); width: calc(11px * var(--s)); height: calc(14px * var(--s)); border-radius: calc(2px * var(--s)); background: linear-gradient(#3e64b8 0 30%, #fff 30%); }
-  .cans { left: calc(6px * var(--s)); right: calc(6px * var(--s)); bottom: calc(30px * var(--s)); height: calc(16px * var(--s)); }
-  .cans::before, .cans::after { content: ''; position: absolute; bottom: 0; width: calc(18px * var(--s)); height: calc(15px * var(--s)); border-radius: 50%; background: #2b3443; }
-  .cans::before { left: 0; } .cans::after { right: 0; }
   .bell { left: calc(-4px * var(--s)); bottom: calc(20px * var(--s)); width: calc(26px * var(--s)); height: calc(6px * var(--s)); opacity: 0;
     background: linear-gradient(#4a5260, #4a5260) 0 0 / 28% 100% no-repeat, linear-gradient(#4a5260, #4a5260) 100% 0 / 28% 100% no-repeat, linear-gradient(#8b95a3, #8b95a3) 50% 50% / 100% 40% no-repeat; border-radius: 2px; }
   @media (prefers-reduced-motion: no-preference) {

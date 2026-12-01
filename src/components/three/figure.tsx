@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { ExtrudeGeometry, Path, Shape, Vector2, type Group, type Mesh } from 'three';
+import { CanvasTexture, ExtrudeGeometry, Path, Shape, SRGBColorSpace, Vector2, type Group, type Mesh } from 'three';
 import { DARK, INK } from './env';
 
 /** The clay member figure's parts, shared by the single figure (ClayBuddy) and the members shelf (ShelfScene). */
@@ -177,8 +177,8 @@ export function Professor({ reduce }: { reduce: boolean }) {
   );
 }
 
-/** 黃鉅燊 (OG_Matcha), drawn as himself like the advisor: skin-clay gumdrop, short black side-swept hair, thin round gold
-    glasses, a navy blazer over a white shirt with a matcha pocket square, headphones resting round the neck, an expo badge
+/** 黃鉅燊 (OG_Matcha), drawn as himself like the advisor: skin-clay gumdrop, short black centre-parted hair, thin round gold
+    glasses, a navy blazer over a white shirt with a matcha pocket square, an expo badge
     and a tea leaf growing from the crown. Unlike everyone else on the shelf he keeps busy on his own: every 15 s he curls
     a dumbbell, types on a laptop whose green candles grow, then looks around and pushes up his glasses. A tap (tapOg)
     pushes the glasses at once; five quick taps pop five gold medals (his five national first prizes). Stands on y = 0
@@ -212,6 +212,17 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
   const glint = useRef<Group>(null);
   const medals = useRef<Group>(null);
   const t0 = useRef(Math.random() * 4);
+  // 「後端工程師」 on the laptop screen, drawn once into a texture (no font loader needed)
+  const title = useMemo(() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 78;
+    const g = c.getContext('2d')!;
+    const zh = document.documentElement.lang.startsWith('zh');
+    g.fillStyle = '#e8f6ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${zh ? 54 : 46}px "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif`;
+    g.fillText(zh ? '後端工程師' : 'Backend Engineer', 256, 42);
+    const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4;
+    return tex;
+  }, []);
   const q = useRef(1);
 
   const suit = useMemo(() => {
@@ -296,9 +307,9 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
         {/* blazer: the lower body wrapped a hair wider, a rolled neckline, white shirt V and collar, navy lapels */}
         <mesh scale={[1, 1, R[2] / R[0]]} castShadow><latheGeometry args={[suit, 48]} />{clay(OG.suit)}</mesh>
         <mesh position={[0, SUIT_TOP, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, R[2] / R[0], 1]}><torusGeometry args={[bodyX(SUIT_TOP) * 1.03, 0.045, 10, 48]} />{clay(OG.suit)}</mesh>
-        <mesh position={[0, SUIT_TOP - 0.04, surfaceZ(0, SUIT_TOP) + 0.04]} rotation={[0.2, 0, Math.PI]} scale={[1, 1, 0.25]}><coneGeometry args={[0.24, 0.4, 3]} />{clay(OG.shirt, 0.7)}</mesh>
+        <mesh position={[0, SUIT_TOP - 0.13, surfaceZ(0, SUIT_TOP - 0.13) + 0.03]} rotation={[0.2, 0, Math.PI]} scale={[1, 1, 0.25]}><coneGeometry args={[0.2, 0.3, 3]} />{clay(OG.shirt, 0.7)}</mesh>
         {[-1, 1].map((s) => (
-          <mesh key={`l${s}`} position={[s * 0.33, SUIT_TOP - 0.1, surfaceZ(s * 0.33, SUIT_TOP - 0.1) + 0.05]} rotation={[0.3, s * 0.45, Math.PI + s * 0.3]} scale={[1.1, 1.2, 0.14]} castShadow>
+          <mesh key={`l${s}`} position={[s * 0.33, SUIT_TOP - 0.17, surfaceZ(s * 0.33, SUIT_TOP - 0.17) + 0.05]} rotation={[0.3, s * 0.45, Math.PI + s * 0.3]} scale={[1.1, 1.2, 0.14]} castShadow>
             <coneGeometry args={[0.17, 0.36, 3]} />{clay(OG.suit, 0.8)}
           </mesh>
         ))}
@@ -313,20 +324,16 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
           <mesh position={[0, 0.085, 0.017]}><boxGeometry args={[0.2, 0.06, 0.005]} />{clay('#3e64b8', 0.6)}</mesh>
           <mesh position={[0, -0.03, 0.017]}><boxGeometry args={[0.12, 0.02, 0.005]} />{clay('#b9c3d3', 0.6)}</mesh>
         </group>
-        {/* headphones resting round the neck: a band behind, cups on the shoulders */}
-        <mesh position={[0, 0.86, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1, R[2] / R[0], 1]}><torusGeometry args={[1.03, 0.06, 10, 40, Math.PI]} />{clay(DARK, 0.6)}</mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={`h${s}`} position={[s * 0.92, 0.86, 0.26]} rotation={[0.2, 0, s * (Math.PI / 2 - 0.75)]} castShadow><cylinderGeometry args={[0.23, 0.23, 0.16, 28]} />{clay(DARK, 0.6)}</mesh>
-        ))}
-        {/* hair: a smooth cap, a side-swept fringe, short sideburns */}
+        {/* hair: a smooth cap and a centre-parted fringe */}
         <mesh position={[0, BODY_Y + 0.02, -0.03]} scale={[R[0] * 1.05, R[1] * 1.04, R[2] * 1.07]} castShadow>
-          <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.9]} />{clay(OG.hair, 0.8)}
+          <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.8]} />{clay(OG.hair, 0.8)}
         </mesh>
-        {/* the fringe: a second cap tipped toward one brow, so its edge sweeps diagonally across the forehead */}
-        <mesh position={[0, BODY_Y + 0.02, -0.01]} rotation={[0.42, 0, 0.3]} scale={[R[0] * 1.07, R[1] * 1.05, R[2] * 1.09]} castShadow>
-          <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.78]} />{clay(OG.hair, 0.8)}
-        </mesh>
-        {[-1, 1].map((s) => <mesh key={`b${s}`} position={[s * 0.92, 1.5, 0.18]} rotation={[0, 0, s * 0.1]}><capsuleGeometry args={[0.07, 0.16, 4, 8]} />{clay(OG.hair, 0.8)}</mesh>)}
+        {/* a centre part: two caps, each tipped toward one brow, so the fringe falls to both sides and rises in the middle */}
+        {[-1, 1].map((s) => (
+          <mesh key={`f${s}`} position={[0, BODY_Y + 0.02, -0.01]} rotation={[0.3, 0, s * 0.55]} scale={[R[0] * 1.07, R[1] * 1.05, R[2] * 1.09]} castShadow>
+            <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, 0, 0.72]} />{clay(OG.hair, 0.8)}
+          </mesh>
+        ))}
         {/* the tea leaf from the crown (OG_Matcha) */}
         <group ref={leaf} position={[0.14, 2.22, 0.05]} rotation={[0, 0, -0.25]}>
           <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.022, 0.028, 0.22, 8]} />{clay(OG.leaf, 0.6)}</mesh>
@@ -345,12 +352,12 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
         {[-0.56, 0.56].map((x) => (
           <mesh key={x} position={[x, 1.02, surfaceZ(x, 1.02)]} rotation={[0, x * 0.9, 0]} scale={[1, 0.6, 0.35]}><sphereGeometry args={[0.13, 20, 14]} /><meshStandardMaterial color="#ff8ea0" roughness={0.9} transparent opacity={0.75} /></mesh>
         ))}
-        <mesh position={[0, 1.04, surfaceZ(0, 1.04) + 0.01]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.09, 0.022, 8, 16, Math.PI]} /><meshStandardMaterial color={INK} roughness={0.5} /></mesh>
+        <mesh position={[0, 1.1, surfaceZ(0, 1.1) + 0.01]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.08, 0.02, 8, 16, Math.PI]} /><meshStandardMaterial color={INK} roughness={0.5} /></mesh>
         <group ref={specs}>
           {[-1, 1].map((s) => (
             <mesh key={s} position={[s * 0.3, eyeY, surfaceZ(s * 0.3, eyeY) + 0.06]} rotation={[0, s * 0.32, 0]}><torusGeometry args={[0.175, 0.018, 10, 40]} />{gold}</mesh>
           ))}
-          <mesh position={[0, eyeY + 0.03, surfaceZ(0, eyeY) + 0.08]} rotation={[0, 0, 0]}><torusGeometry args={[0.06, 0.014, 8, 16, Math.PI]} />{gold}</mesh>
+          <mesh position={[0, eyeY + 0.01, surfaceZ(0.13, eyeY) + 0.07]} scale={[1, 0.55, 1]}><torusGeometry args={[0.13, 0.016, 8, 20, Math.PI]} />{gold}</mesh>
           <group ref={glint} position={[0.4, eyeY + 0.08, surfaceZ(0.4, eyeY) + 0.12]} scale={0.001}>
             <mesh><boxGeometry args={[0.26, 0.035, 0.01]} /><meshBasicMaterial color="#ffffff" /></mesh>
             <mesh rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.26, 0.035, 0.01]} /><meshBasicMaterial color="#ffffff" /></mesh>
@@ -376,9 +383,11 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
         <group position={[0, 0.025, -0.25]} rotation={[-0.22, 0, 0]}>
           <mesh position={[0, 0.26, 0]} castShadow><boxGeometry args={[0.8, 0.52, 0.035]} />{clay('#9aa4b2', 0.4)}</mesh>
           <mesh position={[0, 0.26, 0.019]}><planeGeometry args={[0.72, 0.44]} /><meshBasicMaterial color="#0f1b26" /></mesh>
+          {/* the owner's joke: like the meme, the screen he shows you says what he is */}
+          <mesh position={[0, 0.425, 0.022]}><planeGeometry args={[0.66, 0.1]} /><meshBasicMaterial map={title} transparent /></mesh>
           {[0, 1, 2].map((i) => (
-            <mesh key={i} ref={(m) => { candles.current[i] = m; }} position={[-0.2 + i * 0.2, 0.17 + i * 0.07, 0.024]} scale={[1, 0.001, 1]}>
-              <boxGeometry args={[0.12, 0.12 + i * 0.07, 0.004]} /><meshBasicMaterial color="#3ddc84" />
+            <mesh key={i} ref={(m) => { candles.current[i] = m; }} position={[-0.2 + i * 0.2, 0.12 + i * 0.045, 0.024]} scale={[1, 0.001, 1]}>
+              <boxGeometry args={[0.12, 0.1 + i * 0.05, 0.004]} /><meshBasicMaterial color="#3ddc84" />
             </mesh>
           ))}
         </group>
