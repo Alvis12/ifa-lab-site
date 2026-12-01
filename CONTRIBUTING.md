@@ -21,10 +21,14 @@
 
 ## 第一次：5 步驟做出自己的區塊
 
+先在 GitHub 打開 https://github.com/IFA-LAB/ifa-lab-site ，按右上角 **Fork**，複製一份到你自己的帳號。
+你在原專案只有讀取權限，所有修改都在自己的 fork 做，再開 PR 回來。
+
 ```sh
-# 1. 下載專案、裝套件（Node 22 以上）
-git clone https://github.com/IFA-LAB/ifa-lab-site.git
+# 1. 下載「你的 fork」、裝套件（Node 22 以上）
+git clone https://github.com/<你的 GitHub 帳號>/ifa-lab-site.git
 cd ifa-lab-site
+git remote add upstream https://github.com/IFA-LAB/ifa-lab-site.git
 npm install
 
 # 2. 開自己的分支
@@ -41,7 +45,11 @@ npm run dev
 npm run build
 ```
 
-`npm run build` 最後出現 `✓ 自訂區塊檢查通過`，再 push 開 PR。沒過的話，訊息會寫是哪個檔案、違反哪條規則、怎麼修。
+`npm run build` 最後出現 `✓ 自訂區塊檢查通過`，再 `git push -u origin custom/<你的 id>` 推到你的 fork，然後開 PR。
+
+沒過的話，訊息會寫是哪個檔案、違反哪條規則、怎麼修。
+
+之後要更新到網站最新版：`git fetch upstream && git rebase upstream/main`。
 
 ### 叫 AI 幫你做的時候
 
@@ -105,9 +113,9 @@ npm run build
 
 ## PR 流程
 
-1. push 你的分支，到 GitHub 開 PR，標題寫 `custom(<你的 id>): 做了什麼`。
-2. GitHub Actions 自動跑：規則檢查（R1–R9）→ 型別與資料格式檢查 → 建置 → 頁面重量檢查。全部綠燈才能合併。
-3. 維護者看一眼（中英文、隱私、內容），按合併。
+1. 把分支 push 到你的 fork，在 GitHub 按 **Compare & pull request**，目標選 `IFA-LAB/ifa-lab-site` 的 `main`，標題寫 `custom(<你的 id>): 做了什麼`。
+2. 維護者按一下「Approve and run」之後，GitHub Actions 才會開始跑（從 fork 來的 PR 都要先核准，避免有人拿 CI 做別的事）：PR 範圍檢查（R9）→ 規則檢查（R1–R8）→ 型別與資料格式檢查 → 建置 → 頁面重量檢查。
+3. 全部綠燈，而且維護者審查按下 Approve，才能合併。`main` 不能直接 push，也不能強制覆寫。
 4. 合併後幾分鐘，Cloudflare 自動部署上線。
 
 紅燈的話點進 Actions 的紀錄，最下面就是沒過的規則和修法；改好再 push，同一個 PR 會重跑。

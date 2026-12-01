@@ -1,4 +1,4 @@
-# Maintainers review everything by default. Replace the team name once the GitHub org is set up.
-* @IFA-LAB/maintainers
-# Members can be added as owners of their own folder, e.g.:
-# /src/custom/ju-shen-huang/ @OG-Matcha
+# Every change to main needs a review from a maintainer (the `main` ruleset requires a code-owner approval).
+# Members work on their own fork and open a PR; they do not own any path here, because a PR author cannot
+# approve their own PR and the scope check (scripts/check-custom.mjs --scope) already limits what they touch.
+* @OG-Matcha @hsinyuchiu
