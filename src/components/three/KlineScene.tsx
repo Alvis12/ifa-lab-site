@@ -220,7 +220,7 @@ function useZ() {
   return t;
 }
 
-function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: number | null; dark: boolean; onPet: () => void }) {
+function Cat({ reduce, targetX, dark, onPet, homeX = 4.0 }: { reduce: boolean; targetX: number | null; dark: boolean; onPet: () => void; homeX?: number }) {
   const tail = useRef<Mesh>(null);
   const hop = useRef(1);
   const head = useRef<Group>(null);
@@ -258,13 +258,13 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
     pose(clock.getElapsedTime(), 1);
   });
   // rests in the back-right corner, beside the last candle; trots to the front edge when a candle is hovered
-  const home = { x: 4.0, z: -1.25 }; // behind the last candle's shoulder, clear of its nameplate
+  const home = { x: homeX, z: -1.25 }; // behind the last candle's shoulder, clear of its nameplate
   useFrame(({ clock }, dt) => {
     if (reduce) return;
     const t = clock.getElapsedTime();
     const b = body.current;
     if (b) {
-      const gx = targetX === null ? home.x : Math.min(4.0, Math.max(-3.6, targetX + 0.66));
+      const gx = targetX === null ? home.x : Math.min(homeX, Math.max(-3.6, targetX + 0.66));
       const gz = targetX === null ? home.z : -1.15; // behind the picked candle's shoulder: it looks on without covering the nameplate or the tag
       const dx = gx - b.position.x, dz = gz - b.position.z;
       const d = Math.hypot(dx, dz);
@@ -281,7 +281,7 @@ function Cat({ reduce, targetX, dark, onPet }: { reduce: boolean; targetX: numbe
     }
     pose(t, 1);
   });
-  const fur = <meshStandardMaterial color={dark ? '#5d667a' : FUR} emissive={dark ? '#323c58' : '#000000'} roughness={0.9} />; // night: a faint moonlit sheen, or the cat vanishes into the dark
+  const fur = <meshStandardMaterial color={dark ? '#7d87a0' : FUR} emissive={dark ? '#46557c' : '#000000'} roughness={0.9} />; // night: a faint moonlit sheen, or the cat vanishes into the dark
   return (
     <group
       ref={body} position={[home.x, 0, home.z]} rotation={[0, -0.5, 0]} scale={0.72}
@@ -438,7 +438,7 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       <Coin position={[compact ? -2.9 : -4.3, compact ? 1.8 : 1.4, compact ? -1.2 : -1.6]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.4, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       <Coin position={[compact ? 2.6 : 3.0, compact ? 2.7 : 3.45, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />
-      <Cat onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} />
+      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} />
     </group>
   );
 }
