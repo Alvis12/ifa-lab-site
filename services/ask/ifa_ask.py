@@ -236,8 +236,16 @@ def t_areas(f, a, lang):
         nm = ar["name"]
         ps = [p for p in f["papers"] if p.get("area") == nm]
         ts = [x for x in f["theses"] if x.get("area") == nm]
-        out.append({"area": _bi(nm, lang), "works": len(ps) + len(ts), "journal_papers": sum(p["kind"] == "journal" for p in ps),
-                    "working_papers": sum(p["kind"] == "working" for p in ps), "theses": len(ts),
+        j, w, t = sum(p["kind"] == "journal" for p in ps), sum(p["kind"] == "working" for p in ps), len(ts)
+        # a ready sentence of what the count is made of: "5 works" read as "5 papers" when 2 of them were theses
+        if lang == "en":
+            parts = [f"{n} {lbl}" for n, lbl in ((j, "journal papers"), (w, "working papers"), (t, "master's theses")) if n]
+            say = f"{j + w + t} works ({', '.join(parts) or 'none'})"
+        else:
+            parts = [f"{lbl} {n} 篇" for n, lbl in ((j, "期刊論文"), (w, "工作論文"), (t, "碩士論文")) if n]
+            say = f"共 {j + w + t} 篇（{'、'.join(parts) or '無'}）"
+        out.append({"area": _bi(nm, lang), "count_as_said": say, "works": j + w + t, "journal_papers": j,
+                    "working_papers": w, "theses": t,
                     "titles": [p["title"] for p in ps] + [_bi(x["title"], lang) for x in ts]})
     m = _int(a.get("min_works"))
     if m:
@@ -268,15 +276,15 @@ TOOLS = {
 }
 TOOL_SPEC = [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": p}}} for n, (_, d, p) in TOOLS.items()]
 TOOL_HINT = {
-    "zh-tw": "\n\n網站資料最前面幾則是從網站資料庫查出來的清單（論文、碩士論文、成員、沿革、課程），每行一筆。問題要清單或數量時，照這些清單回答：符合問題條件的全部列出，不要漏也不要多，數量一律照該清單開頭寫的「共 N 筆」，不要自己數；清單裡沒有符合的就說網站上沒有。",
-    "en": "\n\nThe first passages are lists queried from the site's database (papers, theses, members, history, courses), one row per line. When the question asks for a list or a count, answer from these rows: list every row that fits the question, none left out and none added, and give the count exactly as the list's first line states it (N rows), never your own count; if no row fits, say the site lists none.",
+    "zh-tw": "\n\n網站資料最前面幾則是從網站資料庫查出來的清單（論文、碩士論文、成員、沿革、課程），每行一筆。問題要清單或數量時，照這些清單回答：符合問題條件的全部列出，不要漏也不要多，數量一律照該清單開頭寫的「共 N 筆」，不要自己數；各領域篇數照那一列的 count_as_said 講出組成（包含哪幾種、各幾篇），不要只說總數；清單裡沒有符合的就說網站上沒有。",
+    "en": "\n\nThe first passages are lists queried from the site's database (papers, theses, members, history, courses), one row per line. When the question asks for a list or a count, answer from these rows: list every row that fits the question, none left out and none added, and give the count exactly as the list's first line states it (N rows), never your own count; for works per area, say what the count is made of as that row's count_as_said gives it, not the total alone; if no row fits, say the site lists none.",
 }
 
 
 PLAN = ("You choose database queries for questions about IFA Lab (a university research lab). Call the tools whose rows "
         "would answer the question; use only filters the question states (a year, a journal, a person's name exactly as written, "
         "a cohort, a topic keyword). Papers of any kind (journal or working paper, 工作論文, 期刊論文), by year or otherwise, "
-        "come from search_papers with kind set when the question names it; search_history is only for milestones, awards and "
+        "come from search_papers with kind set when the question names it, but how many works or papers a research area has comes from area_counts (the same count the site shows); search_history is only for milestones, awards and "
         "what happened in a year in general. Grants come from search_grants, theses from search_theses. "
         "If no tool fits (e.g. opinions, how to apply, contact details, what a page says), reply NONE.")
 TITLES = {"zh-tw": {"search_papers": "論文清單", "search_theses": "碩士論文", "search_members": "成員資料", "search_history": "沿革", "search_courses": "老師開的課", "search_grants": "國科會計畫", "area_counts": "各領域篇數", "venue_counts": "各期刊篇數"},

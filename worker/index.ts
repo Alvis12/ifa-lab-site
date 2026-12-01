@@ -345,6 +345,27 @@ async function ask(req: Request, env: Env): Promise<Response> {
       ] });
     }
   }
+  // how many works one named area has: the count the home candle and the research page show, with what it is made of.
+  // The model, or the cloud fallback that has no database rows, said "5 works" to "how many papers" (2 were theses) and
+  // once counted grants in
+  {
+    const ALIAS: Record<string, RegExp> = {
+      empirical: /實證財務|empirical/i, behavioral: /行為財務|behaviou?ral/i, pricing: /資產定價|asset[- ]pricing/i,
+      ai: /\bAI\b|人工智慧|機器學習|machine learning/i, forecast: /財務預測|forecast/i, apps: /應用與視覺化|視覺化|visuali[sz]ation/i,
+    };
+    const named = Object.keys(ALIAS).filter((k) => ALIAS[k].test(q));
+    if (!deictic && named.length === 1 && /幾篇|幾件|多少|how many|number of/i.test(q)) {
+      const k = named[0];
+      const j = PS.filter((x) => x.area === k && x.kind === 'journal').length, w = PS.filter((x) => x.area === k && x.kind === 'working').length;
+      const t = TS.filter((x) => x.area === k).length, n = j + w + t;
+      const partsZh = ([[j, '期刊論文'], [w, '工作論文'], [t, '碩士論文']] as const).filter(([c]) => c).map(([c, l]) => `${l} ${c} 篇`);
+      const partsEn = ([[j, 'journal paper'], [w, 'working paper'], [t, "master's thesis"]] as const).filter(([c]) => c).map(([c, l]) => `${c} ${c === 1 ? l : l === "master's thesis" ? "master's theses" : l + 's'}`);
+      const answer = isEn
+        ? `${aName(k)} has ${n} works on the website: ${partsEn.join(', ') || 'none yet'}. That is the height of its candle on the home page [1].`
+        : `${aName(k)}在網站上共有 ${n} 篇：${partsZh.join('、') || '目前還沒有'}。首頁那根 K 棒的高度就是這個數字 [1]。`;
+      return json({ answer, mode: 'page', sources: [{ title: isEn ? `Research · ${aName(k)}` : `研究成果 · ${aName(k)}`, url: `/${lang}/research/#${k}`, text: '' }] });
+    }
+  }
   // which area has the most papers: say both wholes, so it agrees with the share answers
   if (!deictic && /(哪個|哪一個|哪類|什麼).{0,6}(領域|方向|主題)|\bwhich\b.{0,20}\b(area|field|topic)s?\b/i.test(q) && /最多|最常|most/i.test(q)) {
     const J = PS.filter((x) => x.kind === 'journal'), W = PS.filter((x) => x.kind === 'working');
