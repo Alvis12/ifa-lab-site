@@ -212,6 +212,7 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
   const glint = useRef<Group>(null);
   const medals = useRef<Group>(null);
   const t0 = useRef(Math.random() * 4);
+  const q = useRef(1);
 
   const suit = useMemo(() => {
     const pts: Vector2[] = [new Vector2(0, 0)];
@@ -238,13 +239,16 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
     if (eyes.current) eyes.current.scale.y = (T % 3.7) < 0.13 ? 0.15 : 1;
 
     // act 1, 0.4–4.4 s: two dumbbell curls with the left arm
-    const curl = win(t, 0.4, 4.4, 0.4);
+    // a tap or the medals put whatever he is doing aside (eased, so the laptop folds away rather than vanishing)
+    const sinceTap = now - ogTap.at, sinceMedals = now - ogTap.medals;
+    const free = (sinceTap >= 0 && sinceTap < 1.3) || (sinceMedals >= 0 && sinceMedals < 3.2) ? 0 : 1;
+    q.current += (free - q.current) * 0.12;
+    const curl = win(t, 0.4, 4.4, 0.4) * q.current;
     const rep = 0.5 - 0.5 * Math.cos((Math.max(0, t - 0.8) * Math.PI * 2) / 1.6);
     // act 2, 5–10.5 s: the laptop pops up, both hands type, three green candles grow one by one
-    const lap = win(t, 5, 10.5, 0.45);
+    const lap = win(t, 5, 10.5, 0.45) * q.current;
     // act 3, 11–13.4 s: looks left and right; at 13 s (or right after a tap) pushes the glasses up
-    const peek = win(t, 11, 13.4, 0.5);
-    const sinceTap = now - ogTap.at;
+    const peek = win(t, 11, 13.4, 0.5) * q.current;
     const push = sinceTap >= 0 && sinceTap < 1.2 ? sinceTap : t >= 13 && t < 14.2 ? t - 13 : -1;
     const raise = push >= 0 ? win(push, 0, 1.2, 0.3) : 0;
 
@@ -270,12 +274,14 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
     if (leaf.current) leaf.current.rotation.z = -0.25 + Math.sin(T * 2.3) * 0.16 + (sinceTap >= 0 && sinceTap < 2 ? Math.exp(-3 * sinceTap) * Math.sin(sinceTap * 22) * 0.45 : 0);
     // five quick taps: five gold medals pop over his head in a fan, spin, and go
     if (medals.current) {
-      const d = now - ogTap.medals;
+      const d = sinceMedals;
       medals.current.visible = d >= 0 && d < 3.2;
       if (medals.current.visible) medals.current.children.forEach((m, i) => {
         const k = smooth(i * 0.09, i * 0.09 + 0.35, d) * (1 - smooth(2.6, 3.2, d));
         m.scale.setScalar(Math.max(0.001, k));
-        m.position.y = 2.3 + Math.sin(((i + 0.5) / 5) * Math.PI) * 0.25 + d * 0.06;
+        // a halo round his head: −62° … +62° from the top
+        const a = ((i - 2) / 2) * 1.08;
+        m.position.set(Math.sin(a) * 1.3, 1.3 + Math.cos(a) * 0.95 + d * 0.04, 0.35);
         m.rotation.y = d * 5 + i;
       });
     }
