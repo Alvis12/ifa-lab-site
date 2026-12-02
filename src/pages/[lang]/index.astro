@@ -219,10 +219,23 @@ const description = zh
       [{ transform: 'none' }, { transform: 'scale(1.025, 0.92)', offset: 0.35 }, { transform: 'scale(0.995, 1.025)', offset: 0.7 }, { transform: 'none' }],
       { duration: 300, delay: i * 45, easing: 'ease-out' },
     ));
-    // R91: after the opening, one hint at what to do next, then it goes
-    const hint = document.querySelector<HTMLElement>('[data-kline-hint]');
-    if (hint) { hint.hidden = false; setTimeout(() => hint.classList.add('gone'), 3600); setTimeout(() => (hint.hidden = true), 4200); }
+    nudge(); // R91: after the opening, one hint at what to do next, then it goes
   }, { once: true });
+  let nudged = false;
+  function nudge() {
+    const hint = document.querySelector<HTMLElement>('[data-kline-hint]');
+    if (nudged || !hint) return;
+    nudged = true;
+    hint.hidden = false; setTimeout(() => hint.classList.add('gone'), 3600); setTimeout(() => (hint.hidden = true), 4200);
+  }
+  // jury 21: a returning visit skips the opening, so the hint never came; it now shows once the live board is up
+  const board = document.querySelector<HTMLElement>('.visual');
+  let skipped = false;
+  try { skipped = sessionStorage.getItem('kline-intro') === '1'; } catch {}
+  if (board && skipped) {
+    const mo = new MutationObserver(() => { if (board.hasAttribute('data-live')) { mo.disconnect(); setTimeout(nudge, 600); } });
+    if (board.hasAttribute('data-live')) setTimeout(nudge, 600); else mo.observe(board, { attributes: true, attributeFilter: ['data-live'] });
+  }
   // the six walls get built when they come into view: one brick per paper or thesis, laid bottom-up
   const wall = document.querySelector<HTMLElement>('[data-stack]');
   if (wall && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
