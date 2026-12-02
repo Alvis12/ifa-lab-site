@@ -384,6 +384,13 @@ const jsonld = journals.map((p) => ({
         const y = document.createElement('span'); y.textContent = li.querySelector('.block')?.textContent ?? '';
         const it = document.createElement('li'); it.append(y, a); return it;
       }));
+      // jury 27: the status line counted 5 hits while the peek showed 3; say how many more there are
+      const all = q ? items.filter((li) => !li.hidden) : [];
+      if (all.length > top.length) {
+        const a = document.createElement('a'), n = all.length - top.length;
+        a.href = `#${all[top.length].id}`; a.textContent = zh ? `還有 ${n} 筆 ↓` : `${n} more ↓`;
+        const it = document.createElement('li'); it.className = 'more'; it.append(document.createElement('span'), a); peek.append(it);
+      }
       peek.hidden = !top.length;
     }
     const jump = document.querySelector<HTMLElement>('.jump');

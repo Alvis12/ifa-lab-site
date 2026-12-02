@@ -10,7 +10,7 @@
           "src/pages/[lang]/index.astro"
         ],
         "createdAt": "2026-11-25T08:57:39.725Z",
-        "reason": "Claude triage: .row::after is a full-width 10px shelf plank under each cohort row (bottom edge, not a side tab)"
+        "reason": "Agent: the 6px bar is a clay K-line candle beside each record figure (site's candlestick motif, added after jury 24), not a card border"
       },
       {
         "rule": "side-tab",
