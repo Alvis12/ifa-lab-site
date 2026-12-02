@@ -170,11 +170,15 @@ const jsonld = journals.map((p) => ({
                   p.data.status === 'forthcoming' ? <><em>{c.tail}</em></> : <><em>{c.tail}</em><span class="vh">, {c.year}</span></>,
                   p.data.status === 'forthcoming' && String(c.year),
                   <span class="area-tag">{areaName(p.data.area)}</span>,
+                ].filter(Boolean).map((x, i) => <span class:list={['it', { nw: i > 0 }]}>{x}</span>)}
+                </p>
+                {/* jury 25: DOI and 複製引用 wrapped differently card by card; they are now their own row in every card */}
+                <p class="muted meta dots acts">{[
                   p.data.doi && <a href={`https://doi.org/${p.data.doi}`} target="_blank" rel="noopener">DOI</a>,
                   !p.data.doi && p.data.url && <a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a>,
                   p.data.slides && <a href={p.data.slides} target="_blank" rel="noopener">{zh ? '簡報' : 'Slides'}</a>,
                   <button type="button" class="copy" data-copy={citation(p.data)} data-done={zh ? '已複製引用' : 'Citation copied'}>{zh ? '複製引用' : 'Copy citation'}</button>,
-                ].filter(Boolean).map((x, i) => <span class:list={['it', { nw: i > 0 }]}>{x}</span>)}
+                ].filter(Boolean).map((x) => <span class="it nw">{x}</span>)}
                 </p>
                 {p.data.plain && <Bi text={p.data.plain} lang={lang} />}
               </div>
@@ -651,6 +655,7 @@ const jsonld = journals.map((p) => ({
   .meta a { display: inline-block; padding-block: 3px; margin-block: -3px; min-width: 24px; text-align: center; }
   /* a name and the comma after it break as one: the link is an inline-block, and the line could break before the comma */
   .meta .nw { white-space: nowrap; }
+  .meta.acts { margin-top: calc(-1 * var(--space-1)); }
   @media (max-width: 479px) { .meta .nw { white-space: normal; } } /* "NSTC College Student Research Scholarship" alone is wider than a 320px card */
   /* touch: DOI / 全文 / 複製引用 were ~30 px; an invisible pad brings them to ~44 without changing the line */
   @media (pointer: coarse) { .meta a, .meta .copy { position: relative; } .meta a::after, .meta .copy::after { content: ''; position: absolute; inset: -7px -4px; } }
