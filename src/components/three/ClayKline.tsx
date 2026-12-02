@@ -253,12 +253,20 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     word.animate([{ opacity: 0, transform: 'translateY(16px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
       { duration: 360, delay: DIVE_MS * 0.8, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
     document.documentElement.classList.add('kline-diving');
+    // jury 21: the zooming board was cut square by the canvas rect before the colour covered it; its edges now dissolve
+    // outward from the candle instead (global.css, --dive-m), and the colour starts growing a little sooner
+    const stage = el.firstElementChild as HTMLElement | null;
+    if (stage) {
+      stage.style.setProperty('--dive-at', `${(at.x * 100).toFixed(1)}% ${(at.y * 100).toFixed(1)}%`);
+      stage.animate([{ '--dive-m': '100%' }, { '--dive-m': '0%' }] as Keyframe[],
+        { duration: DIVE_MS * 0.55, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' });
+    }
     // jury 13 had cut the flood to a lump 42 % of the screen wide; the owner (12/02) wants the dive back: the colour grows
     // from the candle until it fills the screen (the research page is prerendered on hover, so it no longer waits on a load)
     const px = r.left + at.x * r.width, py = r.top + at.y * r.height;
     const R = Math.ceil(Math.hypot(Math.max(px, innerWidth - px), Math.max(py, innerHeight - py)));
     flood.animate([{ clipPath: `circle(0px at ${c})` }, { clipPath: `circle(${R}px at ${c})` }],
-      { duration: DIVE_MS * 0.55, delay: DIVE_MS * 0.45, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+      { duration: DIVE_MS * 0.62, delay: DIVE_MS * 0.33, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
     setTimeout(() => { flood.dataset.vtDive = bar.href; location.href = bar.href; }, DIVE_MS);
   };
   // coming back from the back-forward cache: the screen is the board again, not the colour it dived into

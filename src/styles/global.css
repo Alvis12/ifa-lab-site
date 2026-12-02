@@ -309,6 +309,10 @@ div.kline-dive > span {
   text-shadow: 0.03em 0.05em 0 rgb(255 255 255 / 0.35), 0 0.08em 0.2em rgb(0 0 0 / 0.18);
 }
 html.kline-diving .scrollcat { visibility: hidden; }
+@property --dive-m { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+.kline-canvas[data-diving] > :first-child {
+  mask-image: radial-gradient(farthest-corner at var(--dive-at, 50% 50%), #000 var(--dive-m), transparent calc(var(--dive-m) + 45%));
+}
 /* R110 K-meow shows the way (AskCat): the spot glows like pressed clay and K-meow's paw stamps beside it */
 .kmeow-here { border-radius: var(--r-sm); box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 30%, transparent); background-color: color-mix(in oklab, var(--accent) 10%, transparent); }
 .kmeow-here:focus { outline: none; }
