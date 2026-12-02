@@ -67,13 +67,14 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
           <li><a class="chip" href={advisor.researchGateUrl} target="_blank" rel="noopener">ResearchGate</a></li>
         </ul>
       </div>
-    </header>
-    <section class="lead" aria-label={t(ui.sections.bio, lang)}>
-      <p class="bio">{t(advisor.bio, lang)}</p>
+      {/* jury 26: the first screen's right 40% stood empty while his strongest facts sat low in a narrow column */}
       <dl class="facts">
         <div><dt>{zh ? '在大學任教' : 'Teaching since'}</dt><dd class="nw"><b>2017</b>{zh ? ' 年起' : ''}</dd></div>
         <div><dt>{zh ? '期刊論文' : 'Journal papers'}</dt><dd class="nw"><b>{journals}</b>{zh ? ' 篇' : ''}</dd></div>
       </dl>
+    </header>
+    <section class="lead" aria-label={t(ui.sections.bio, lang)}>
+      <p class="bio">{t(advisor.bio, lang)}</p>
     </section>
     <section class="sec">
       <h2 id="career-h">{zh ? '經歷' : 'Career'}</h2>
@@ -177,13 +178,13 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   .en { font: 500 20px/1.3 var(--f-display); color: var(--ink-2); }
   .links { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .links a { text-decoration: none; min-height: 40px; }
-  .lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-7); align-items: start; margin-bottom: var(--space-9); }
+  .lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); align-items: start; margin-bottom: var(--space-9); }
   .bio { margin: 0; font: 500 clamp(19px, 1.6vw, 22px)/1.8 var(--f-body); max-width: 38em; text-wrap: pretty; }
-  .facts { margin: 0; display: grid; gap: var(--space-4); }
+  .facts { margin: 0; display: grid; grid-auto-flow: column; gap: var(--space-7); align-self: center; }
   .facts div { display: grid; gap: 2px; padding-top: var(--space-2); border-top: 3px solid var(--clay-sun); }
   .facts dt { font-size: 15px; color: var(--ink-2); }
   .facts dd { margin: 0; font-size: 15px; }
-  .facts b { font: 700 36px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+  .facts b { font: 700 clamp(40px, 4vw, 60px)/1.05 var(--f-display); font-variant-numeric: tabular-nums; }
   .sec { display: grid; gap: var(--space-3); align-content: start; min-width: 0; margin-bottom: var(--space-9); }
   .sec h2, .band h2 { font-size: clamp(22px, 2.2vw, 28px); }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-8); }
@@ -202,12 +203,14 @@ const focus = t(advisor.bio, lang).split(/(?<=[。.])\s*/).filter(Boolean).at(-1
   /* a title ending "…the roles of ESG" left "ESG" alone on the last line */
   .recent li { text-wrap: balance; }
   .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
-  @media (max-width: 899px) { .lead { grid-template-columns: 1fr; gap: var(--space-6); } .facts { grid-template-columns: repeat(3, auto); justify-content: start; column-gap: var(--space-6); } }
+  /* beside the name only where both fit on one row (the English title is longer); otherwise a row of its own, from the left */
+  @media (min-width: 1200px) { :global(html[lang^='zh']) .facts { margin-left: auto; } }
+  @media (min-width: 1600px) { .facts { margin-left: auto; } }
   @media (max-width: 767px) {
     .two, .band { grid-template-columns: 1fr; }
     .band { padding: var(--space-6) var(--space-5) var(--space-8); }
     .sec, .lead, .band { margin-bottom: var(--space-8); }
-    .facts { grid-template-columns: 1fr 1fr; }
+    .facts { column-gap: var(--space-6); }
   }
   /* the title and 國立中央大學 管理學院 資訊管理學系 break only at their spaces */
   .role { word-break: keep-all; }
