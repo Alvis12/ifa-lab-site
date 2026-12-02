@@ -323,8 +323,8 @@ const description = zh
   .cta .btn { min-height: 52px; padding: 14px 26px; font-size: 17px; }
   .cta .partner { display: inline-flex; align-items: center; min-height: 52px; padding-inline: var(--space-2); font-size: 17px; text-underline-offset: 4px; }
   /* number over label, so all five fit one row beside the board */
-  .facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
-  .facts-note { margin: var(--space-2) 0 0; font-size: 13px; color: var(--ink-2); }
+  .facts { margin: var(--space-5) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-7); }
+  .facts-note { margin: var(--space-3) 0 0; font-size: 14px; color: var(--ink-2); }
   /* English labels stack one word per line (Journal / papers), keeping the five figures on one row */
   .facts.en { column-gap: var(--space-4); }
   /* four figures now (the member count left the row): the English labels fit on one line */
@@ -333,7 +333,11 @@ const description = zh
   @media (max-width: 767px) { .facts.en dt { white-space: normal; width: min-content; } }
   .facts div { position: relative; display: grid; gap: 4px; align-content: start; }
   /* the figures are the lab's record at a glance: large, and each one opens its list on the research page */
-  .facts dd { margin: 0; font: 600 clamp(30px, 3.2vw, 40px)/1 var(--f-display); font-variant-numeric: tabular-nums; }
+  /* jury 24: at 40px the record read as small print beside the advisor card; each figure now stands as a candle of its kind */
+  .facts dd { margin: 0; font: 600 clamp(44px, 5vw, 72px)/1 var(--f-display); font-variant-numeric: tabular-nums; }
+  .facts div { padding-left: var(--space-4); }
+  .facts div::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 4px; width: 6px; border-radius: 3px; background: var(--k, var(--clay-blue)); box-shadow: inset -1px -2px 2px rgb(0 0 0 / 0.15), inset 1px 1px 2px rgb(255 255 255 / 0.35); }
+  .facts div:nth-child(2) { --k: var(--clay-violet); } .facts div:nth-child(3) { --k: var(--clay-sun); } .facts div:nth-child(4) { --k: var(--clay-up); }
   .facts dd a { color: inherit; text-decoration: none; }
   .facts dd a::after { content: ''; position: absolute; inset: -6px -8px; border-radius: var(--r-md); }
   .facts dd a:focus-visible { outline: none; }
