@@ -11,6 +11,7 @@ interface Props { lang: Locale }
 const { lang } = Astro.props;
 const zh = lang === 'zh-tw';
 const t = (b: Bi) => (zh ? b.zh : b.en);
+const nm = (n: string | Bi) => (typeof n === 'string' ? n : t(n));
 
 const all = YEARS.flatMap((y) => y.items);
 const count = (k: string) => all.filter((i) => i.kind === k).length;
@@ -55,13 +56,13 @@ const lead = zh
       <li class="card" style={`--c: var(--clay-${w.clay})`}>
         <span class="slab" aria-hidden="true"></span>
         <p class="status"><i aria-hidden="true"></i>{t(w.status)}</p>
-        <h3>{w.name}</h3>
+        <h3>{nm(w.name)}</h3>
         <p class="line">{t(w.line)}</p>
         <dl class="facts">
           {w.facts.map((f) => <div><dt>{t(f.label)}</dt><dd>{f.n}</dd></div>)}
         </dl>
         <p class="role">{t(w.role)}</p>
-        <a class="go" href={w.href} target="_blank" rel="noopener">{zh ? '看作品' : 'See the work'}<span class="vh">{zh ? `：${w.name}` : `: ${w.name}`}</span> ↗</a>
+        <a class="go" href={w.href} target="_blank" rel="noopener">{zh ? '看作品' : 'See the work'}<span class="vh">{zh ? `：${nm(w.name)}` : `: ${nm(w.name)}`}</span> ↗</a>
       </li>
     ))}
   </ul>
@@ -69,7 +70,7 @@ const lead = zh
     {MORE.map((w) => (
       <li class="mini" style={`--c: var(--clay-${w.clay})`}>
         <span class="dot" aria-hidden="true"></span>
-        <p class="name"><a href={w.href} target="_blank" rel="noopener">{w.name}</a><span class:list={['chip', { off: !w.live }]}>{t(w.status)}</span></p>
+        <p class="name"><a href={w.href} target="_blank" rel="noopener">{nm(w.name)}</a><span class:list={['chip', { off: !w.live }]}>{t(w.status)}</span></p>
         <p class="line">{t(w.line)}</p>
         <p class="role">{t(w.role)}</p>
       </li>

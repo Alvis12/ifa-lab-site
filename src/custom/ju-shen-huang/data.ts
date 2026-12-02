@@ -76,24 +76,24 @@ export const YEARS: Year[] = [
 ];
 
 /** "Built, and still in use": status and the figures each work page states. */
-export type Work = { name: string; status: Bi; live: boolean; line: Bi; role: Bi; facts: { n: string; label: Bi }[]; href: string; clay: string };
+export type Work = { name: string | Bi; status: Bi; live: boolean; line: Bi; role: Bi; facts: { n: string; label: Bi }[]; href: string; clay: string };
 export const FEATURED: Work[] = [
   {
-    name: '醫數行銷 MedaLink', status: { zh: '上線中', en: 'Live' }, live: true, clay: 'up',
+    name: { zh: '醫數行銷 MedaLink', en: 'MedaLink' }, status: { zh: '上線中', en: 'Live' }, live: true, clay: 'up',
     line: { zh: '診所的 AI 櫃檯：回訊息、排時段、追回診，一套做完。', en: 'An AI front desk for clinics: replies, bookings and follow-ups in one place.' },
     role: { zh: '共同創辦人・前線部署工程師，AI 那一半由我一個人做', en: 'Co-founder and forward-deployed engineer; I built the AI half alone' },
     facts: [{ n: '4', label: { zh: '個通路進同一個收件匣', en: 'channels, one inbox' } }, { n: '2', label: { zh: '人從需求做到上線', en: 'people, idea to launch' } }],
     href: `${W}medalink/`,
   },
   {
-    name: '財伴 oSave', status: { zh: '上線中', en: 'Live' }, live: true, clay: 'blue',
+    name: { zh: '財伴 oSave', en: 'oSave' }, status: { zh: '上線中', en: 'Live' }, live: true, clay: 'blue',
     line: { zh: '回答「我的財務到底健不健康」的記帳 App。', en: 'A bookkeeping app that tells you whether your finances are healthy.' },
     role: { zh: '技術長・系統架構與後端', en: 'CTO; architecture and backend' },
     facts: [{ n: '+176%', label: { zh: '每週記帳天數（82 人準實驗）', en: 'logging days a week (82-person study)' } }, { n: '8', label: { zh: '項競賽獎，3 項首獎', en: 'competition awards, 3 first prizes' } }],
     href: `${W}osave/`,
   },
   {
-    name: '淘換算 Taobao Exchange', status: { zh: '上架中', en: 'Listed' }, live: true, clay: 'sun',
+    name: { zh: '淘換算 Taobao Exchange', en: 'Taobao Exchange' }, status: { zh: '上架中', en: 'Listed' }, live: true, clay: 'sun',
     line: { zh: '逛淘寶，價格旁邊直接出現台幣。', en: 'NT$ next to every Taobao price.' },
     role: { zh: '獨立開發，從零做到上架', en: 'Built solo, from zero to the store' },
     facts: [{ n: '278', label: { zh: '位 Chrome 商店使用者', en: 'Chrome Web Store users' } }, { n: '4.8★', label: { zh: '使用者評分', en: 'user rating' } }],
@@ -101,8 +101,8 @@ export const FEATURED: Work[] = [
   },
 ];
 export const MORE: Work[] = [
-  { name: '斐闊 Finctory', status: { zh: '營運中', en: 'Operating' }, live: true, clay: 'down', line: { zh: '學生時期創的金融科技公司，4 條產品線、競賽獎金與補助逾 NT$100 萬。', en: 'A fintech company started as students: 4 product lines, over NT$1M in prizes and grants.' }, role: { zh: '共同創辦人・技術長', en: 'Co-founder, CTO' }, facts: [], href: `${W}finctory/` },
-  { name: '找好康 SurPrice', status: { zh: '上線中', en: 'Live' }, live: true, clay: 'pink', line: { zh: '各家 DM 優惠收在同一頁，算好單位價格和剩幾天。', en: 'Every flyer’s deals on one page, with unit prices and days left.' }, role: { zh: '主要開發', en: 'Main developer' }, facts: [], href: `${W}surprice/` },
+  { name: { zh: '斐闊 Finctory', en: 'Finctory' }, status: { zh: '營運中', en: 'Operating' }, live: true, clay: 'down', line: { zh: '學生時期創的金融科技公司，4 條產品線、競賽獎金與補助逾 NT$100 萬。', en: 'A fintech company started as students: 4 product lines, over NT$1M in prizes and grants.' }, role: { zh: '共同創辦人・技術長', en: 'Co-founder, CTO' }, facts: [], href: `${W}finctory/` },
+  { name: { zh: '找好康 SurPrice', en: 'SurPrice' }, status: { zh: '上線中', en: 'Live' }, live: true, clay: 'pink', line: { zh: '各家 DM 優惠收在同一頁，算好單位價格和剩幾天。', en: 'Every flyer’s deals on one page, with unit prices and days left.' }, role: { zh: '主要開發', en: 'Main developer' }, facts: [], href: `${W}surprice/` },
   { name: 'tessera', status: { zh: '開源', en: 'Open source' }, live: true, clay: 'violet', line: { zh: 'Windows 與中日韓文字優先的 Claude Code mod。', en: 'A Claude Code mod built Windows- and CJK-first.' }, role: { zh: '作者', en: 'Author' }, facts: [], href: 'https://github.com/OG-Matcha/tessera' },
   { name: 'PhishForge', status: { zh: '已結案', en: 'Completed' }, live: false, clay: 'up', line: { zh: 'AI 依部門寫出客製釣魚信的資安演練平台；資安應用組第一名。', en: 'Phishing drills that AI writes per department; 1st place, InnoServe security track.' }, role: { zh: '後端・AI 工程', en: 'Backend and AI' }, facts: [], href: `${W}phishforge/` },
   { name: 'Catalyst', status: { zh: '競賽作品', en: 'Hackathon' }, live: false, clay: 'blue', line: { zh: 'AI agent 小組接力改程式、測試、部署；台積電黑客松第一名。', en: 'AI agents that rewrite, test and deploy code in relay; 1st place, TSMC IT CareerHack.' }, role: { zh: '介面設計', en: 'Interface design' }, facts: [], href: `${W}catalyst/` },

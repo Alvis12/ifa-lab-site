@@ -210,9 +210,10 @@ div.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; disp
      six clay bars in the area colours, each its own layer moved only by translate (the compositor moves it; the old try
      animated background-size, a full-screen repaint every frame), one smooth in-out curve, a 30-60 ms stagger for the wave.
      They rise and cover (440 ms), hold together (the page swaps behind them at 533 ms), then carry on up and off.
-     The bars are the transition groups of empty fixed columns (.vt-bars, Base.astro); 1.075 s in all.
+     The bars are the transition groups of empty fixed columns (.vt-bars, Base.astro); 1.075 s in all at first.
      R110 (blind jury 6: 'by the third time it is waiting'; owner agreed): the hold went from 220 to 120 ms and the stagger
-     was halved (a stagger wider than the hold leaves no moment when all six cover the page), rise and exit unchanged. */
+     was halved (a stagger wider than the hold leaves no moment when all six cover the page), rise and exit unchanged.
+     jury 16/17 ('still long'; owner 12/02 agreed): rise and exit 440 -> 260 ms, hold kept at 120 ms; 715 ms in all. */
   html.vt-wipe .vt-bars i:nth-child(1) { view-transition-name: vt-bar-1; }
   html.vt-wipe .vt-bars i:nth-child(2) { view-transition-name: vt-bar-2; }
   html.vt-wipe .vt-bars i:nth-child(3) { view-transition-name: vt-bar-3; }
@@ -221,7 +222,7 @@ div.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; disp
   html.vt-wipe .vt-bars i:nth-child(6) { view-transition-name: vt-bar-6; }
   ::view-transition-group(vt-bar-1), ::view-transition-group(vt-bar-2), ::view-transition-group(vt-bar-3),
   ::view-transition-group(vt-bar-4), ::view-transition-group(vt-bar-5), ::view-transition-group(vt-bar-6) {
-    z-index: 10; animation: 1000ms both vt-bar;
+    z-index: 10; animation: 640ms both vt-bar;
     /* a touch of clay: the right side of each bar in shade */
     box-shadow: inset -10px 0 0 rgb(0 0 0 / 0.1);
   }
@@ -234,12 +235,12 @@ div.vt-bars { position: fixed; inset: 0; z-index: -1; pointer-events: none; disp
   /* Life cycle (owner, 11/30: nothing may render over the transition). The bars are the top layer; everything else,
      header, K-meow and the shared elements (z-index 2) included, sits under them:
        0 ms        the old page, header and K-meow freeze as one picture
-       0-515 ms    the bars rise and cover all of it
-       533 ms      everything swaps to the new page behind them (all six cover 515-560 ms)
-       560-1075 ms the bars leave upward over the finished new page
+       0-335 ms    the bars rise and cover all of it
+       357 ms      everything swaps to the new page behind them (all six cover 335-380 ms)
+       380-715 ms  the bars leave upward over the finished new page
        after       the page's own entrances (3D islands wait for window.__revealed, Base.astro) */
-  html.vt-wipe::view-transition-old(root) { animation: 1075ms linear both vt-hold-out; }
-  html.vt-wipe::view-transition-new(root) { animation: 1075ms linear both vt-hold-in; }
+  html.vt-wipe::view-transition-old(root) { animation: 715ms linear both vt-hold-out; }
+  html.vt-wipe::view-transition-new(root) { animation: 715ms linear both vt-hold-in; }
   /* every other page change (a paper, a member, a filter, the way back to them): the shared elements carry it, over a
      quick settle of the page (owner, 11/30: the bars only between the pages of the top menu, so these stay visible) */
   ::view-transition-old(root) { animation: 120ms var(--ease-out) both vt-out; }
@@ -283,13 +284,13 @@ html.theme-vt * { view-transition-name: none !important; }
 @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes vt-bar {
   0% { translate: 0 100%; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
-  44% { translate: 0 0; }
-  56% { translate: 0 0; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  40.6% { translate: 0 0; }
+  59.4% { translate: 0 0; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
   100% { translate: 0 -100%; }
 }
-/* the page swaps at 533 ms (49.6 % of 1075), when every bar is up (bar k covers from its delay + 440 to its delay + 560 ms) */
-@keyframes vt-hold-out { 0%, 49.6% { opacity: 1; } 49.7%, 100% { opacity: 0; } }
-@keyframes vt-hold-in { 0%, 49.6% { opacity: 0; } 49.7%, 100% { opacity: 1; } }
+/* the page swaps at 357 ms (49.9 % of 715), when every bar is up (bar k covers from its delay + 260 to its delay + 380 ms) */
+@keyframes vt-hold-out { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes vt-hold-in { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 /* the chip's label shows only at the very end, when the block is chip-sized (earlier it showed blown up and blurred) */
 @keyframes vt-dive-old { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
