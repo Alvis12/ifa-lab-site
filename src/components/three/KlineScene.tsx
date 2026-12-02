@@ -27,6 +27,9 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
     g.fillStyle = dark && !on ? '#eef3ff' : '#1d2633'; // R111 night: pale letters on a dark plate, like a lit stall sign
     g.font = '400 120px Huninn, Fredoka, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
+    // jury 25: ~11 px tall and seen at a slant, the thin strokes faded on the pale plate: each line is drawn with a stroke of its own colour (a heavier weight)
+    g.strokeStyle = g.fillStyle as string; g.lineWidth = 4; g.lineJoin = 'round';
+    const put = (s: string, x: number, y: number, m?: number) => { g.strokeText(s, x, y, m); g.fillText(s, x, y, m); };
     // long names: CJK splits in half, Latin splits at a space; a single long word shrinks to fit instead
     const w = g.measureText(text).width;
     const cjk = /[㐀-鿿]/.test(text);
@@ -40,17 +43,17 @@ function Label({ text, x, dark, on, fill }: { text: string; x: number; dark: boo
       : [text];
     if (lines.length === 1) {
       if (w > 480) g.font = g.font.replace('120px', `${Math.floor((120 * 480) / w)}px`);
-      g.fillText(text, 256, 148);
-    } else { g.font = g.font.replace('120px', '104px'); g.fillText(lines[0], 256, 84, 490); g.fillText(lines[1], 256, 204, 490); }
+      put(text, 256, 148);
+    } else { g.font = g.font.replace('120px', '104px'); put(lines[0], 256, 84, 490); put(lines[1], 256, 204, 490); }
     const t = new CanvasTexture(c);
     t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
     return t;
   }, [text, dark, fontReady, on]);
   useEffect(() => () => tex.dispose(), [tex]);
   // the plate wears a pale coat of its area colour, so board, legend and cards all speak one colour code
-  const tint = useMemo(() => '#' + new Color(fill).lerp(new Color(dark ? '#1c2334' : '#ffffff'), dark ? 0.55 : 0.5).getHexString(), [fill, dark]);
+  const tint = useMemo(() => '#' + new Color(fill).lerp(new Color(dark ? '#1c2334' : '#ffffff'), dark ? 0.6 : 0.66).getHexString(), [fill, dark]);
   return (
-    <group position={[x, on ? 0.18 : 0, 0.82]} rotation={[on ? -0.45 : -0.62, 0, 0]}>
+    <group position={[x, on ? 0.18 : 0, 0.82]} rotation={[on ? -0.42 : -0.56, 0, 0]}>
       <RoundedBox args={[1.14, 0.62, 0.12]} radius={0.05} smoothness={3} position={[0, 0.31, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={on ? fill : tint} roughness={0.9} />
       </RoundedBox>
@@ -475,7 +478,8 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {/* jury 12: two coins on desktop (the third, behind the candles, was one more thing on a busy first screen) */}
       {compact && <Coin position={[-2.9, 1.8, -1.2]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />}
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
-      <Coin position={[compact ? 2.6 : 3.0, compact ? 2.7 : 3.45, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />
+      {/* jury 25: the desktop first screen had too many things asking to be looked at; one coin there */}
+      {compact && <Coin position={[2.6, 2.7, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />}
       <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} targetZ={!(active?.key ?? lookAt) && mine ? mine.z : null} />
     </group>
   );
