@@ -188,7 +188,10 @@ const other = otherLocale(lang);
     .menu .links {
       position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 68px;
       flex-direction: column; padding: var(--space-3); background: var(--surface); border-radius: var(--r-md);
-      box-shadow: 10px 14px 28px var(--lo);
+      /* jury 26: the page showed through around the open menu, its buttons looking live: a dim veil below the header
+         (a spread shadow clipped at the menu's top edge, so the header and its 關閉 button stay clear) */
+      box-shadow: 10px 14px 28px var(--lo), 0 0 0 100vmax rgb(0 0 0 / 0.32);
+      clip-path: inset(-4px -100vmax -100vmax -100vmax);
       max-height: calc(100dvh - 84px); overflow-y: auto; overscroll-behavior: contain;
     }
     .menu .links a { width: 100%; }
