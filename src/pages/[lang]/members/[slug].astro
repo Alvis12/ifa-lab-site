@@ -281,6 +281,14 @@ const links = [
   .who { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 320px; }
   .head .research { flex: 1 1 100%; }
   .head .research h2 { font-size: 18px; }
+  /* jury 21: five pills beside the name pulled the eye away from the photo and the name; beside the name they are a
+     quiet list (the pills stay for the hobbies in the side column) */
+  @media (min-width: 1200px) {
+    .head .research { padding-left: var(--space-5); border-left: 1px solid var(--line); }
+    .head .research h2 { font: 600 13px/1.4 var(--f-body); color: var(--ink-2); letter-spacing: 0.04em; margin-bottom: var(--space-2); }
+    .head .research .tags { display: grid; gap: var(--space-1); }
+    .head .research .tags li { padding: 0; background: none; border-radius: 0; font: 500 15px/1.5 var(--f-body); color: var(--ink); }
+  }
   @media (min-width: 1200px) {
     .head:has(.research) { display: grid; grid-template-columns: 240px minmax(0, 1fr) 320px; column-gap: var(--space-6); }
     .head .research { align-self: center; }

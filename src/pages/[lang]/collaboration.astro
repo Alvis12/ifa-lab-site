@@ -38,12 +38,13 @@ const mail = zh
   <div class="wrap section">
     <div class="section-head">
       <h1 class="clay-h1">{zh ? '跟 IFA Lab 合作' : 'Work with IFA Lab'}</h1>
-      {/* jury 12: the first screen had words only; the record in three clay numbers is what a partner asks first */}
-      <ul class="facts">
-        <li><a href="#co-h"><b>{people.length}</b><span>{zh ? '位校外合寫者' : 'outside co-authors'}</span></a></li>
-        <li><a href="#ve-h"><b>{venues.length}</b><span>{zh ? '本刊登過的期刊' : 'journals published in'}</span></a></li>
-        <li><a href="#case-h"><b>1</b><span>{zh ? '個金融業產學案' : 'financial-industry project'}</span></a></li>
-      </ul>
+      {/* jury 21: three number cards, the map and the journal list weighed the same on the first screen, and the two
+          headings below repeat the numbers. The record is one sentence under the title, with the way to act beside it,
+          and the map is the one big thing */}
+      <p class="lead">{zh
+        ? <>和 <a href="#co-h">{people.length} 位校外研究者</a>合寫過論文，刊登在 <a href="#ve-h">{venues.length} 本期刊</a>，也做過<a href="#case-h">金融業的產學案</a>。</>
+        : <>Papers with <a href="#co-h">{people.length} outside researchers</a> in <a href="#ve-h">{venues.length} journals</a>, and a <a href="#case-h">project with the financial industry</a>.</>}</p>
+      <p class="cta first"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a></p>
     </div>
     {/* jury 16: the first screen had words only; the co-author map is the proof a partner looks for, so it comes right under the title */}
     <div class="record">
@@ -55,8 +56,6 @@ const mail = zh
       <section aria-labelledby="ve-h">
         <h2 id="ve-h">{zh ? `刊登過的 ${venues.length} 本期刊` : `${venues.length} journals we have published in`}</h2>
         <ul class="tags venues">{venues.map((v) => <li lang="en">{v}</li>)}</ul>
-        {/* with the map on the first screen, the way to act sits beside it too (the full pair stays under the ways) */}
-        <p class="cta first"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a></p>
       </section>
     </div>
     <h2 class="ways-h">{zh ? '可以怎麼合作' : 'Ways to work with us'}</h2>
@@ -90,21 +89,6 @@ const mail = zh
 
 <style>
   .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5) var(--space-7); max-width: none; }
-  .facts { display: flex; gap: var(--space-3); list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
-  .facts a {
-    display: grid; gap: 2px; min-width: 128px; padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
-    color: var(--ink-2); text-decoration: none; font-size: 14px;
-    box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-  .facts b { font: 600 40px/1 var(--f-display); color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  @media (hover: hover) { .facts a:hover { transform: translateY(-3px); } }
-  @media (max-width: 559px) {
-    .facts { flex-wrap: nowrap; width: 100%; gap: var(--space-2); }
-    .facts li { flex: 1 1 0; min-width: 0; }
-    .facts a { min-width: 0; height: 100%; align-content: start; padding: var(--space-2) var(--space-3); font-size: 13px; line-height: 1.35; }
-    .facts b { font-size: 28px; }
-  }
   /* a finished project, kept as part of the record: a quiet card under the ways to work together, not the page's headline */
   .case {
     margin-top: var(--space-9); padding: var(--space-6); display: grid; gap: var(--space-3);
@@ -129,7 +113,9 @@ const mail = zh
   .who-list button { font: inherit; font-size: 14px; color: inherit; min-height: 44px; padding: 6px 14px; border: 0; border-radius: var(--r-full); background: var(--surface-2); cursor: var(--cur-paw, pointer); transition: background var(--dur-fast) var(--ease-out); }
   .who-list button[aria-pressed='true'] { background: var(--clay-sun); color: var(--ink); }
   .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-7); }
-  .cta.first { margin-top: var(--space-4); }
+  .cta.first { margin: var(--space-2) 0 0; }
+  .lead { margin: 0; max-width: 40em; font-size: 18px; line-height: 1.7; color: var(--ink-2); text-wrap: pretty; }
+  .lead a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
   @media (max-width: 899px) { .record, .ways { grid-template-columns: 1fr; } .ways { gap: var(--space-6); } }
   @media (max-width: 767px) { .case { padding: var(--space-5); } }
 
