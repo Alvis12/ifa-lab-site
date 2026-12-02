@@ -384,10 +384,10 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // regress: 「哪些成員的研究跟台股有關？」 went to the model, which listed every member with "not mentioned". Members whose
   // interests, thesis, papers or projects name the topic come from the data; the rest are left out
   {
-    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)/);
+    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*(?:相關|有關)的?(?:研究|題目|論文)/);
     const te = q.match(/\b(?:which|who|any)\b.*\b(?:members?|students?|alumni|people)\b.*?\b(?:research\w*|work\w*|stud\w*)\b\s+(?:on|about|related to|in|with)\s+(?:the\s+)?([a-z][\w &'-]{1,40}?)\s*\??$/i);
-    const raw = (tz?.[1] ?? tz?.[2] ?? te?.[1] ?? '').trim();
-    if (raw && /成員|學生|學長姐|同學|誰|哪些人|哪位|\b(members?|students?|alumni|who)\b/i.test(q) && !/^(這|那|什麼|哪)/.test(raw)) {
+    const raw = (tz?.[1] ?? tz?.[2] ?? tz?.[3] ?? te?.[1] ?? '').trim();
+    if (raw && /成員|學生|學長姐|同學|誰|哪些人|哪位|\b(members?|students?|alumni|who)\b/i.test(q) && !/^(這|那|什麼|哪)/.test(raw) && !/誰|哪|什麼|甚麼|\b(who|which|what)\b/i.test(raw) && !/這篇|那篇|本篇/.test(q)) {
       const SYN: [RegExp, string[]][] = [
         [/^(台股|臺股|台灣股市|臺灣股市|台灣股票|taiwan(ese)? stocks?|taiwan stock market|twse)$/i, ['台股', '臺股', '台灣股', '臺灣股', '台灣上市', 'taiwan stock', 'taiwanese stock', 'in taiwan', 'taiwan equit', 'twse']],
         [/^(區塊鏈|blockchain|加密貨幣|crypto\w*)$/i, ['區塊鏈', 'blockchain', '加密', 'crypto', 'bitcoin', '比特幣']],
@@ -426,7 +426,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // jury 18: 「黃鉅燊做過什麼研究？」 went to the model, which gave him another member's thesis. A named member's research
   // comes from the data: interests, thesis, papers they wrote and grants they ran
   if (/(做過|做了|在做|有做|研究了?)(什麼|哪些|甚麼)(研究|題目|主題)?|研究(什麼|哪些|方向|主題|題目|領域|興趣)|\b(research|worked on|work on|studied|studies)\b/i.test(q)
-    && !/得獎|獎項|\bawards?\b|畢業後|去向|課程?|\bcourses?\b|幾篇|多少篇|\bhow many\b/i.test(q)) {
+    && !/得獎|獎項|\bawards?\b|畢業後|去向|課程?|\bcourses?\b|幾篇|多少篇|碩論|碩士論文|\bthesis\b|\bhow many\b/i.test(q)) {
     type MR = { id: string; name: Bi; research?: string[] };
     type FR = { members: MR[]; papers: { title: string; year: number; kind: string; status?: string; venue: string | null; authors: string[] }[]; theses: { member: string; academicYear: number; title: Bi }[]; grants: { title: Bi; period: string; pi?: string; kind?: Bi }[] };
     let f: FR | null = null;
