@@ -26,15 +26,36 @@ const GLOW = new Color('#4f7fc4');
 /** The cohort's name plate, fixed to the plank's front edge on the left. */
 function PlankLabel({ text, y }: { text: string; y: number }) {
   // phones: a shorter, larger plate ("第四屆"), hung a little lower so it stays under the figures' feet
+  // jury 22: the short form everywhere ("第四屆"), hung under the edge, so the members' nameplates fit on the plank
   const narrow = useThree((s) => s.size.width) < 520;
-  const { t, aspect } = useTextTexture(narrow ? text.replace('研究生', '') : text, 88, false);
+  const { t, aspect } = useTextTexture(text.replace('研究生', ''), 88, false);
   const h = narrow ? 0.8 : 0.54, w = h * aspect;
   return (
-    <group position={[-W / 2 + 0.3 + (w + 0.34) / 2, y - (narrow ? 0.42 : 0.23), DEPTH / 2 + 0.03]}>
+    <group position={[-W / 2 + 0.3 + (w + 0.34) / 2, y - (narrow ? 0.62 : 0.5), DEPTH / 2 + 0.03]}>
       <RoundedBox args={[w + 0.34, h + 0.18, 0.1]} radius={0.07} smoothness={3}>
         <meshStandardMaterial color="#fffaf1" roughness={0.9} />
       </RoundedBox>
       <mesh position={[0, 0, 0.052]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={t} transparent toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** jury 22: the figures had no names until pointed at (phones never showed one); each now has a small desk
+    nameplate on the plank in front of its feet, tilted toward the viewer like the home board's (the cohort plate
+    hangs under the plank's edge to make room). */
+function NameTag({ text, x, y, dim }: { text: string; x: number; y: number; dim: boolean }) {
+  const { t, aspect } = useTextTexture(text, 72, false);
+  // a long English name gets a lower line rather than squeezed letters; it must fit between two figures
+  const h = Math.min(0.46, 1.95 / aspect), w = h * aspect;
+  return (
+    <group position={[x, y + 0.14, DEPTH / 2 - 0.1]} rotation={[-0.55, 0, 0]} visible={!dim}>
+      <RoundedBox args={[w + 0.2, 0.56, 0.06]} radius={0.05} smoothness={3}>
+        <meshStandardMaterial color="#fffaf1" roughness={0.9} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.032]}>
         <planeGeometry args={[w, h]} />
         <meshBasicMaterial map={t} transparent toneMapped={false} />
       </mesh>
@@ -185,6 +206,7 @@ export default function ShelfScene({ rows, visible, reduce, active, onHover, onP
                   {/* picked: a soft pool of accent light on the plank, and the name over the head */}
                   {hot && <mesh position={[x, y + 0.012, 0.15]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.95, 40]} /><meshBasicMaterial color={GLOW} transparent opacity={0.28} depthWrite={false} /></mesh>}
                   {hot && <TagSprite text={m.name} position={[x, y + 1.88, 0.9]} height={0.56} />}
+                  {!hot && <NameTag text={m.name} x={x} y={y} dim={!!active} />}
                 </group>
               );
             })}
