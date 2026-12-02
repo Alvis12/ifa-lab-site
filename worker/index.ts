@@ -795,6 +795,34 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
       : `刊在 ${venue} 的有 ${vs.length} 篇：${vs.map((p, i) => `〈${p.title}〉（${p.year}${soon(p)}）[${i + 1}]`).join('；')}。`;
     return json({ answer, mode: 'page', sources });
   }
+  // regress 21: with the Spark away, the cloud model said "couldn't find" for working papers by year and for journals
+  // published in more than once. Both come from the publication list
+  {
+    type WP = { id: string; kind: string; year: number; status?: string; title: string; venue?: string };
+    const all = pubs as WP[];
+    const wy = q.match(/\b(20[12]\d)\b/)?.[1];
+    if (!deictic && wy && /工作論文|\bworking papers?\b/i.test(q) && !/碩士論文|碩論|\bthes[ie]s\b|延伸|\bextend\w*/i.test(q)) {
+      const after = /以後|之後|以來|起|\b(or later|since|after|onwards?|and later)\b/i.test(q);
+      const ws = all.filter((x) => x.kind === 'working' && (after ? x.year >= +wy : x.year === +wy)).sort((a, b) => b.year - a.year);
+      const when = (lang === 'en') ? `${after ? `from ${wy} on` : `in ${wy}`}` : `${wy} 年${after ? '以後' : ''}`;
+      const answer = ws.length
+        ? ((lang === 'en') ? `${ws.length} working paper${ws.length === 1 ? '' : 's'} ${when}: ` : `${when}的工作論文有 ${ws.length} 篇：`) + ws.map((x, i) => (lang === 'en') ? `"${x.title}" (${x.year}) [${i + 1}]` : `〈${x.title}〉（${x.year}）[${i + 1}]`).join((lang === 'en') ? '; ' : '；') + ((lang === 'en') ? '.' : '。')
+        : ((lang === 'en') ? `The site lists no working papers ${when}.` : `網站上沒有${when}的工作論文。`);
+      return json({ answer, mode: 'page', sources: ws.length ? ws.map((x) => ({ title: x.title, url: `/${lang}/papers/${x.id}/`, text: `${x.year}` })) : [{ title: (lang === 'en') ? 'Research' : '研究', url: `/${lang}/research/`, text: '' }] });
+    }
+    if (!deictic && /期刊|\bjournals?\b/i.test(q) && /不只一次|超過一次|多次|重複|兩篇以上|一篇以上|\b(more than once|multiple times|repeatedly|twice|two or more|more than one paper)\b/i.test(q)) {
+      const by = new Map<string, WP[]>();
+      for (const x of all) if (x.kind === 'journal' && x.venue) by.set(x.venue, [...(by.get(x.venue) ?? []), x]);
+      const rep = [...by].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length);
+      const flat = rep.flatMap(([, v]) => v);
+      let n = 0;
+      const answer = rep.length
+        ? ((lang === 'en') ? `${rep.length} journal${rep.length === 1 ? '' : 's'} carry more than one of the lab's papers:\n` : `刊過不只一篇的期刊有 ${rep.length} 本：\n`)
+          + rep.map(([v, ps]) => `- ${v}${(lang === 'en') ? ` (${ps.length}): ` : `（${ps.length} 篇）：`}${ps.map((x) => (lang === 'en') ? `"${x.title}" (${x.year || 'forthcoming'}) [${++n}]` : `〈${x.title}〉（${x.year || '即將刊出'}）[${++n}]`).join((lang === 'en') ? '; ' : '；')}`).join('\n')
+        : ((lang === 'en') ? 'No journal on the site carries more than one of the lab’s papers.' : '網站上沒有刊過兩篇以上的期刊。');
+      return json({ answer, mode: 'page', sources: flat.map((x) => ({ title: x.title, url: `/${lang}/papers/${x.id}/`, text: `${x.year} · ${x.venue}` })) });
+    }
+  }
   // R88: questions the join page answers (FAQ and the two-year plan). Left to the model, "do I need to publish to
   // graduate?" came back with an invented journal-or-conference rule, and Room 712, the Mid-Autumn barbecue and
   // conference travel came back "couldn't find". Every part of the question (split at ？) has to be one of these
