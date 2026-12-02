@@ -54,6 +54,10 @@ const jsonld = people.map((m) => ({
       </div>
       <div class="cabinet has-cat" data-shelf>
         <span class="cat-perch"><LabCat lang={lang} bubble="left" lines={[{ zh: '每個公仔都是成員自己挑顏色和配件的。', en: 'Each member picks their own figure color and prop.' }, { zh: '耳機、吉他、眼鏡……配件會透露他們的興趣。', en: 'Headphones, a guitar, glasses: the props give away their hobbies.' }, { zh: '我住在櫃子頂上，最高的那一層歸我。', en: 'I live on top of the cabinet. The top shelf is mine.' }]} /></span>
+        {/* jury 21: before three.js the cabinet is a capture of the 3D one (scripts/shelf-posters.py), so the swap to the
+            live canvas is a fade between matching frames; the CSS cabinet stays only if the capture fails to load */}
+        <img class="poster pl" src={`/shelf/${zh ? 'zh' : 'en'}-light.webp`} alt="" aria-hidden="true" width="520" height="530" decoding="async" onerror="this.remove()" />
+        <img class="poster pd" src={`/shelf/${zh ? 'zh' : 'en'}-dark.webp`} alt="" aria-hidden="true" width="520" height="530" decoding="async" onerror="this.remove()" />
         {/* CSS cabinet: what shows before the 3D one draws, and on devices without WebGL */}
         <div class="stage" aria-hidden="true">
           {rows.map((r) => (
@@ -120,7 +124,7 @@ const jsonld = people.map((m) => ({
   .roster dd { margin: 0; line-height: 1.6; }
   /* touch: each name was 51×25 px; an invisible pad makes it ~45 px tall without moving the line (sideways it stops at the 、) */
   @media (pointer: coarse) { .roster dd a { position: relative; } .roster dd a::after { content: ''; position: absolute; inset: -10px -2px; } }
-  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: var(--space-7); align-items: center; } /* the heading sits level with the middle of the cabinet, not stranded above empty space */
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--space-7); align-items: center; } /* jury 21: the cabinet is the page's focus: 600 px, up from 520 */ /* the heading sits level with the middle of the cabinet, not stranded above empty space */
   /* R116 phones: the cat sits past the last figure on the top shelf instead of on its head */
   .cat-perch { right: 28px; top: -52px; }
   @media (max-width: 559px) { .cat-perch { right: 0; } }
@@ -132,6 +136,16 @@ const jsonld = people.map((m) => ({
   /* jury 20: a 480 ms overlap showed both cabinets at once (two sets of labels); now the CSS one goes first and the 3D one
      follows, overlapping by only 60 ms */
   .cabinet[data-live] .stage { opacity: 0; transition: opacity 220ms var(--ease-out); }
+  .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .pd { display: none; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) .pl { display: none; } :global(:root:not([data-theme='light'])) .pd { display: block; } }
+  :global(:root[data-theme='dark']) .pl { display: none; }
+  :global(:root[data-theme='dark']) .pd { display: block; }
+  .cabinet:has(.poster) .stage { visibility: hidden; }
+  /* the canvas fades in over the matching capture, then the capture goes */
+  .cabinet[data-live] .poster { opacity: 0; transition: opacity 0s linear 420ms; }
+  .cabinet:has(.poster)[data-live] :global(.shelf-canvas canvas) { animation: shelf-fade 360ms var(--ease-out) both; }
+  @keyframes shelf-fade { from { opacity: 0; } }
   /* the canvas waits for data-live: three.js holds the main thread ~1.5 s right after inserting it, and a fade keyed to
      the insert ran out inside that freeze (measured), which still looked like a cut */
   .cabinet:not([data-live]) :global(.shelf-canvas canvas) { opacity: 0; }
