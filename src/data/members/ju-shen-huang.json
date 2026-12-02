@@ -210,6 +210,33 @@
         "en": "An open-source Claude Code mod built Windows- and CJK-first: pasted images in any terminal, CJK-aligned tables, long diffs folded."
       },
       "url": "https://github.com/OG-Matcha/tessera"
+    },
+    {
+      "name": "推し看板 oshi",
+      "year": "2026",
+      "desc": {
+        "zh": "台灣和日本的動漫快閃店、原畫展、同人市集、主題咖啡廳與聯名活動，每天早上整理一次：日期、地點、入場方式、商品與特典，每筆附原始來源；可依作品或地區找，也能在地圖上看會場。",
+        "en": "Anime pop-up shops, exhibitions, doujin markets, collab cafés and tie-ins in Taiwan and Japan, gathered every morning: dates, venues, entry, goods and bonuses, each with its source; browse by series or area, or on a map."
+      },
+      "url": "https://oshi.ogmatcha.com/"
+    },
+    {
+      "name": "Orca Companion Kit",
+      "year": "2026",
+      "desc": {
+        "zh": "開源工具包：讓 AI agent 幫你做一套自己的 Orca 外觀，主題配色、會陪你寫程式的桌面小寵物、自訂游標；只放在自己電腦裡，Orca 更新後照樣能用。",
+        "en": "An open-source kit for having an AI agent build your own Orca look: a theme, a desktop pet that keeps you company while you code, custom cursors. It lives on your machine and survives Orca updates."
+      },
+      "url": "https://github.com/OG-Matcha/orca-companion-kit"
+    },
+    {
+      "name": "IFA Lab",
+      "year": "2026",
+      "desc": {
+        "zh": "就是這個網站：Astro 靜態網站加上 three.js 黏土 3D，論文、成員和沿革都從資料生成，成員可以用 Pull Request 自己改個人頁；部署在 Cloudflare。",
+        "en": "This site: static Astro with clay 3D in three.js; papers, members and history are generated from data, and each member edits their own page by pull request. Deployed on Cloudflare."
+      },
+      "url": "https://ifalab-ncu.com/"
     }
   ],
   "awards": [
