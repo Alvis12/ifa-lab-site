@@ -12,7 +12,7 @@ const lang = Astro.params.lang as Locale;
 const zh = lang === 'zh-tw';
 const ways: { title: Bi; body: Bi; clay: string }[] = [
   { clay: 'blue', title: { zh: '產業合作', en: 'Industry partners' }, body: { zh: '帶著資料和想問的問題來談，我們一起把它做成可以驗證的模型。', en: 'Bring a dataset and a question, and we turn it into a model you can check.' } },
-  { clay: 'sun', title: { zh: '學術合作', en: 'Academic collaboration' }, body: { zh: '已和 {n} 位校外研究者合寫論文，名單和合寫篇數在下方地圖。', en: 'We have written papers with {n} outside researchers; the map below shows who and how many.' } },
+  { clay: 'sun', title: { zh: '學術合作', en: 'Academic collaboration' }, body: { zh: '已和 {n} 位校外研究者合寫論文，名單和合寫篇數在上方地圖。', en: 'We have written papers with {n} outside researchers; the map above shows who and how many.' } },
   { clay: 'pink', title: { zh: '跨領域研究', en: 'Interdisciplinary research' }, body: { zh: '做語言模型或網路分析的研究者：實驗室已用 LLM 讀過財報、用格蘭傑網路預測台股報酬，有現成的資料和流程可以一起驗證方法。', en: 'Researchers in language models or network analysis: the lab has read financial reports with LLMs and forecast Taiwan returns with Granger networks, so data and pipelines are ready to test new methods on.' } },
 ];
 // Real collaboration record, computed from the publication list
@@ -67,7 +67,6 @@ const mail = zh
         </li>
       ))}
     </ul>
-    <p class="cta"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a> <a class="btn secondary" href={href(lang, 'research')}>{zh ? '先看研究成果' : 'See our research first'}</a></p>
 
     <section class="case" aria-labelledby="case-h">
       <div class="cat-head top">
@@ -83,6 +82,13 @@ const mail = zh
       <p class="team">{zh ? '2025–2026 · 參與成員：' : '2025–2026 · Team: '}<a href={href(lang, 'members/wei-hua-hou')}>{zh ? '侯威華' : 'Wei-Hua Hou'}</a>{zh ? '、' : ', '}<a href={href(lang, 'members/yu-bin-chen')}>{zh ? '陳昱斌' : 'Yu-Bin Chen'}</a>{zh ? '，指導：邱信瑜' : '; advisor Hsin-Yu Chiu'}</p>
     </section>
 
+    {/* jury 24: the page ended on the case card with the buttons stranded above it; the way to act now closes the page */}
+    <section class="close" aria-labelledby="close-h">
+      <h2 id="close-h">{zh ? '有題目想一起做？' : 'Have a question worth studying together?'}</h2>
+      <p class="muted">{zh ? '寄信給邱老師，說說你手上的資料和想解決的問題。' : 'Email Prof. Chiu about the data you have and the problem you want solved.'}</p>
+    <p class="cta"><a class="btn" href={`mailto:${lab.contact.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`}>{zh ? '寫信談合作' : 'Email us about a project'}</a> <a class="btn secondary" href={href(lang, 'research')}>{zh ? '先看研究成果' : 'See our research first'}</a></p>
+    </section>
+
 
   </div>
 </Base>
@@ -96,6 +102,10 @@ const mail = zh
     border-radius: var(--r-lg); background: var(--surface); box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi);
   }
   .case h2 { font-size: 22px; }
+  .close { display: grid; justify-items: start; gap: var(--space-3); margin-top: var(--space-9); padding-top: var(--space-7); border-top: 1px solid var(--line); }
+  .close h2 { margin: 0; }
+  .close p { margin: 0; max-width: 40em; }
+  .close .cta { margin-top: var(--space-2); }
   .case p { margin: 0; max-width: 46em; }
   .lede { margin: 0; max-width: 40em; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.8; }
   .team { margin: var(--space-2) 0 0; color: var(--ink-2); }
