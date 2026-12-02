@@ -699,6 +699,35 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
       return json({ answer, mode: 'page', sources });
     }
   }
+  // regress 20: "What did the lab publish in 2025?" went to the model, which found nothing. A year's output comes from
+  // the data: papers dated that year (journal and working) and theses finished that summer
+  {
+    const yo = q.match(/\b(20[12]\d)\b/)?.[1];
+    if (yo && !deictic && /發表|成果|產出|出了什麼|\b(publish\w*|output|produce\w*|put out)\b/i.test(q)
+      && !/碩士論文|碩論|工作論文|期刊|計畫|獎|畢業|最早|最新|\b(thes[ie]s|working papers?|journals?|grants?|awards?|graduat\w*|earliest|latest|newest)\b/i.test(q)) {
+      type YP = { id: string; kind: string; year: number; status?: string; title: string; venue?: string };
+      type YT = { member: string; academicYear: number; title: { zh: string; en: string } };
+      const ps = (pubs as YP[]).filter((x) => x.year === +yo);
+      const ts = (theses as YT[]).filter((x) => x.academicYear + 1912 === +yo);
+      const nm = (id: string) => ix.ps.find((x) => x.lang === lang && x.url === `/${lang}/members/${id}/`)?.title.split(/\s*[｜|]\s*/)[0] ?? id;
+      const sources = [
+        ...ps.map((x) => ({ title: x.title, url: `/${lang}/papers/${x.id}/`, text: '' })),
+        ...ts.map((x) => ({ title: x.title[isEn ? 'en' : 'zh'], url: `/${lang}/members/${x.member}/`, text: '' })),
+      ];
+      const pl = ps.map((x, i) => isEn
+        ? `- ${x.kind === 'working' ? 'Working paper' : 'Journal paper'}: "${x.title}"${x.venue ? `, ${x.venue}` : ''}${x.status === 'forthcoming' ? ' (forthcoming)' : ''} [${i + 1}]`
+        : `- ${x.kind === 'working' ? '工作論文' : '期刊論文'}：〈${x.title}〉${x.venue ? `，${x.venue}` : ''}${x.status === 'forthcoming' ? '（即將刊出）' : ''} [${i + 1}]`);
+      const tl = ts.map((x, i) => isEn
+        ? `- Master's thesis: ${nm(x.member)}, "${x.title.en}" [${ps.length + i + 1}]`
+        : `- 碩士論文：${nm(x.member)}〈${x.title.zh}〉[${ps.length + i + 1}]`);
+      if (ps.length || ts.length) {
+        const answer = (isEn
+          ? `In ${yo} the site lists ${ps.length} paper${ps.length === 1 ? '' : 's'} and ${ts.length} master's thes${ts.length === 1 ? 'is' : 'es'}:\n`
+          : `網站上 ${yo} 年有 ${ps.length} 篇論文、${ts.length} 本碩士論文：\n`) + [...pl, ...tl].join('\n');
+        return json({ answer, mode: 'page', sources });
+      }
+    }
+  }
   if (!deictic && !onMember && thesisQ && !/多久|多長|隔了|\bhow long\b/i.test(q) && /幾|多少|哪些|哪幾|哪位|哪一位|誰|列出|有什麼|有哪|完成|\b(how many|which|who|list|what are|wrote|by whom|finished|completed)\b/i.test(q)) {
     type T = { member: string; academicYear: number; area: string; title: { zh: string; en: string }; plain?: { zh: string; en: string } };
     let ts = (theses as T[]).slice().sort((a, b) => a.academicYear - b.academicYear);
