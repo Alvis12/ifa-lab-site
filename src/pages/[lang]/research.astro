@@ -106,7 +106,7 @@ const jsonld = journals.map((p) => ({
 
     {/* jury 23: the search box sat at y 808 of 900, under the wall; finding a paper is the page's job, so it comes first */}
     <div class="seek">
-        <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
+        <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find data-names={JSON.stringify([advisor.name.en, ...byName.keys()].map((en) => [zhOf(en), en.toLowerCase()]).filter(([z]) => z))} placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
         <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset go" data-go hidden>{zh ? '看結果 ↓' : 'See results ↓'}</button><button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
     </div>
 
@@ -271,6 +271,12 @@ const jsonld = journals.map((p) => ({
   // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
   const own = new Map(items.map((li) => [li, `${li.textContent ?? ''} ${li.dataset.own ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
   const hay = new Map(items.map((li) => [li, `${own.get(li)} ${li.dataset.also ?? ''}`]));
+  // jury 24: a synonym (台股 → taiwan) matched journal names (Taiwan …), so the widened words skip the journal
+  const bare = (li: HTMLElement) => { const c = li.cloneNode(true) as HTMLElement; c.querySelectorAll('.meta em').forEach((e) => e.remove()); return c.textContent ?? ''; };
+  const ownS = new Map(items.map((li) => [li, `${bare(li)} ${li.dataset.own ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
+  const haySy = new Map(items.map((li) => [li, `${ownS.get(li)} ${li.dataset.also ?? ''}`]));
+  const syn = new Map([[own, ownS], [hay, haySy]]);
+  const zhPage = document.documentElement.lang.startsWith('zh');
   let current = '';
   // jury 20: 「台股」「台灣股市」「Taiwan」 found different sets. A word from one of these groups finds the whole group
   const SYN = [
@@ -279,14 +285,23 @@ const jsonld = journals.map((p) => ({
     ['機器學習', 'machine learning', '深度學習', 'deep learning'],
     ['推薦', 'recommend'], ['基金', 'fund'], ['永續', 'esg', 'sustainab'], ['資安', 'cyber'], ['碳', 'carbon', 'eua'],
     ['保險', '壽險', 'insur', 'mortality', 'longevity', '長壽'],
+    ['圖神經', 'graph neural', 'gnn'],
+    // jury 24: 邱信瑜 found 18 papers but marked nothing (the list shows English names): a Chinese name also marks its English one
+    ...(JSON.parse(find?.dataset.names ?? '[]') as string[][]),
   ];
   // jury 23: 「推薦系統」 also finds 推薦模型: a word that starts with a group's word (2+ CJK characters) takes the group
   const alts = (w: string) => SYN.find((g) => g.some((x) => x === w || (w.length >= 3 && x.startsWith(w)) || (/^[\u3400-\u9fff]{2,}$/.test(x) && w.startsWith(x))))?.concat(w) ?? [w];
+  function why(li: HTMLElement, text: string) {
+    let p = li.querySelector<HTMLElement>(':scope > div > .why');
+    if (!text) { if (p) p.hidden = true; return; }
+    if (!p) { p = document.createElement('p'); p.className = 'why'; li.querySelector(':scope > div')!.append(p); }
+    p.textContent = text; p.hidden = false;
+  }
   function apply(area: string, scroll = false) {
     current = area;
     const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
-    const hit = (m: Map<HTMLElement, string>, li: HTMLElement) => q.split(/\s+/).every((w) => alts(w).some((a) => m.get(li)!.includes(a)));
+    const hit = (m: Map<HTMLElement, string>, li: HTMLElement) => q.split(/\s+/).every((w) => alts(w).some((a) => (a === w ? m : syn.get(m)!).get(li)!.includes(a)));
     const pool = items.filter((li) => !area || li.dataset.area === area);
     const bag = q && pool.some((li) => hit(own, li)) ? own : hay;
     for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !hit(bag, li));
@@ -294,8 +309,9 @@ const jsonld = journals.map((p) => ({
     if ('highlights' in CSS) {
       const ranges: Range[] = [];
       const words = q ? [...new Set(q.split(/\s+/).filter(Boolean).flatMap(alts))] : [];
-      if (words.length) for (const li of items) {
-        if (li.hidden) continue;
+      for (const li of items) {
+        const before = ranges.length;
+        if (li.hidden || !words.length) { why(li, ''); continue; }
         // the zh word-break script splits a title over several text nodes: search their joined text, map back to nodes
         const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
         const nodes: Text[] = [], starts: number[] = [];
@@ -307,6 +323,11 @@ const jsonld = journals.map((p) => ({
           const [sn, so] = at(i), [en, eo] = at(i + w.length - 1);
           const r = new Range(); r.setStart(sn, so); r.setEnd(en, eo + 1); ranges.push(r);
         }
+        // jury 24: found by its keywords, its authors' Chinese names or its area, nothing on screen was marked: say why
+        const area = li.querySelector('.area-tag')?.textContent ?? '';
+        why(li, ranges.length > before ? '' : bag === hay && !hit(own, li)
+          ? (zhPage ? `同屬「${area}」，和「${q}」相關` : `Related to “${q}” through its area, ${area}`)
+          : (zhPage ? `關鍵字或作者中文名符合「${q}」` : `Its keywords or authors match “${q}”`));
       }
       (CSS as unknown as { highlights: Map<string, unknown> }).highlights.set('find', new (window as unknown as { Highlight: new (...r: Range[]) => unknown }).Highlight(...ranges));
     }
@@ -554,6 +575,8 @@ const jsonld = journals.map((p) => ({
   .num { font: 600 28px/1 var(--f-display); }
   .yr { font: 600 14px/1 var(--f-mono); color: var(--ink-2); padding-top: var(--space-2); border-top: 2px solid var(--line); width: 100%; text-align: center; }
   .wall figcaption { font-size: 15px; }
+  .pub :global(.why) { margin: 0; font-size: 15px; color: var(--ink-2); }
+  .pub :global(.why)::before { content: '↳ '; color: var(--clay-sun); }
   ::highlight(find) { background-color: color-mix(in oklab, var(--clay-sun) 55%, transparent); color: inherit; }
   .col { position: relative; }
   .perch { position: absolute; bottom: 100%; left: 50%; translate: -50% 4px; }
