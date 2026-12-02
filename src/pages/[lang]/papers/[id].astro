@@ -147,7 +147,7 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
         </div>
       </div>
       <nav class="pile clay" aria-labelledby="rel-h">
-        <h2 id="rel-h">{zh ? `${t(area.name, lang)}・${sameArea.length} 篇` : `${t(area.name, lang)} · ${sameArea.length}`}</h2>
+        <h2 id="rel-h">{zh ? `${t(area.name, lang)}的論文・${sameArea.length} 篇` : `${t(area.name, lang)} papers · ${sameArea.length}`}</h2>
         {/* one brick per paper in the area, newest on top; this paper is the lit one */}
         <ol class="bricks">
           {sameArea.map((p) => (

@@ -201,6 +201,8 @@ const T = {
       return out.map((x) => x.trim()).filter(Boolean);
     };
     function shape(text: string) {
+      // jury 18: steps written inline ("三步：1. … 2. … 3. …") came out as bullets with stray numbers; each step on its own line
+      if (/(?:^|[:：。.;；]\s*)1[.)]\s.+?\s*2[.)]\s/s.test(text)) text = text.replace(/(^|[:：。.;；])\s*(\d)[.)]\s+/g, (_m, before, n) => `${before}\n${n}. `);
       if (/^\s*(?:[-*•]|\d+[.)])\s+/m.test(text)) return text; // the model already wrote a list
       const zh = /[\u3400-\u9fff]/.test(text);
       const out: string[] = [];
@@ -262,7 +264,8 @@ const T = {
         let list: HTMLElement | null = null;
         for (const line of para.split('\n').filter((l) => l.trim())) {
           if (bullet.test(line)) {
-            if (!list) { list = el('ul', ''); p.append(list); }
+            // numbered lines are an ordered list: the browser numbers them, the hand-typed digits go
+            if (!list) { list = el(/^\s*\d/.test(line) ? 'ol' : 'ul', ''); p.append(list); }
             const li = el('li', ''); fill(li, line.replace(bullet, '')); list.append(li);
           } else {
             list = null;
@@ -416,7 +419,9 @@ const T = {
   .ask :global(.cite) { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin: 0 2px; padding: 0 5px; border-radius: var(--r-full); background: var(--surface-2); font: 600 12px/1 var(--f-mono); text-decoration: none; vertical-align: 2px; }
   .ask :global(.src) { padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; }
   .ask :global(.src-h) { font: 600 13px/1.4 var(--f-mono); color: var(--ink-2); margin-bottom: var(--space-1); }
-  .ask :global(.a ul) { margin: 0 0 var(--space-1); padding-left: 1.2em; display: grid; gap: 6px; }
+  .ask :global(.a ul), .ask :global(.a ol) { margin: 0 0 var(--space-1); padding-left: 1.2em; display: grid; gap: 6px; }
+  .ask :global(.a ol) { padding-left: 1.5em; }
+  .ask :global(.a ol li::marker) { font-weight: 600; }
   .ask :global(.a li) { padding-left: 2px; line-height: 1.6; }
   .ask :global(.a li::marker) { color: var(--accent); }
   .ask :global(.a .lbl) { font-weight: 600; margin-top: var(--space-1); }

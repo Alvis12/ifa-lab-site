@@ -46,6 +46,9 @@ const alsoOf = (area: string, extra: (string | undefined)[] = []) => {
   const a = areas.find((x) => x.key === area);
   return [a?.name.zh, a?.name.en, a?.blurb.zh, a?.blurb.en, SYN[area], ...extra].filter(Boolean).join(' ').toLowerCase();
 };
+// jury 18: 「邱」 found nothing: journal authors are printed in English. Search also reads the lab people's Chinese names
+const zhOf = (en: string) => (en === advisor.name.en ? advisor.name.zh : members.find((m) => m.id === byName.get(en))?.data.name.zh);
+const authorsZh = (list: string[]) => list.map(zhOf).filter(Boolean).join(' ');
 const areaClay =(k: string) => areas.find((a) => a.key === k)?.clay ?? 'grey';
 /** Who works on each area: thesis writers plus lab members among a paper's authors (the advisor is in every area, so left out). */
 const peopleByArea = new Map<string, string[]>();
@@ -143,7 +146,7 @@ const jsonld = journals.map((p) => ({
         {journals.map((p) => {
           const c = apa(p.data, lang);
           return (
-            <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+            <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
               <span class="block" aria-hidden="true" data-vt="brick">{p.data.status === 'forthcoming' ? (zh ? '即將' : 'Soon') : p.data.year}</span>
               <div>
                 <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -173,7 +176,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="w-h">{t(ui.pubs.working, lang)} <span class="n">{working.length}</span></h2>
       <ol class="pubs two">
         {working.map((p) => (
-          <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+          <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{p.data.year}</span>
             <div>
               <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -503,6 +506,10 @@ const jsonld = journals.map((p) => ({
     .yr .cent { display: none; }
     .yr:not(.soon)::before { content: '’'; }
   .col.empty .yr { visibility: hidden; }
+    /* jury 18: thirteen columns left 5 px bricks and a lone ’ for a year on a 390 phone; years with no work step aside
+       here (the count above each pile still says the year), so nine piles get about 30 px each */
+    .col.empty { display: none; }
+    .pile a { height: 14px; }
     /* a column may be narrower than its label: the track can shrink, the label never pushes the wall wider */
     .col { grid-template-columns: minmax(0, 1fr); }
     .yr { overflow: hidden; white-space: nowrap; }

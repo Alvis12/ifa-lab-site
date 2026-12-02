@@ -381,6 +381,35 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q)
     // R103: 「已經畢業的有誰？」 names no member word; the model then listed all twelve as graduated
     || /(已經?|有誰|哪些人|誰).{0,3}畢業(?!後)|畢業的.{0,3}(有誰|是誰|有哪些)|\bwho\b.{0,12}\bgraduated\b/i.test(q);
+  // jury 18: 「黃鉅燊做過什麼研究？」 went to the model, which gave him another member's thesis. A named member's research
+  // comes from the data: interests, thesis, papers they wrote and grants they ran
+  if (/(做過|做了|在做|有做|研究了?)(什麼|哪些|甚麼)(研究|題目|主題)?|研究(什麼|哪些|方向|主題|題目|領域|興趣)|\b(research|worked on|work on|studied|studies)\b/i.test(q)
+    && !/得獎|獎項|\bawards?\b|畢業後|去向|課程?|\bcourses?\b|幾篇|多少篇|\bhow many\b/i.test(q)) {
+    type MR = { id: string; name: Bi; research?: string[] };
+    type FR = { members: MR[]; papers: { title: string; year: number; kind: string; status?: string; venue: string | null; authors: string[] }[]; theses: { member: string; academicYear: number; title: Bi }[]; grants: { title: Bi; period: string; pi?: string; kind?: Bi }[] };
+    let f: FR | null = null;
+    try { f = (await loadFacts(env, origin)) as unknown as FR; } catch { /* the model then */ }
+    const pageId = onMemberPage ? at.split('/')[3] : '';
+    const who = f?.members.find((m) => q.includes(m.name.zh) || (m.name.en && q.toLowerCase().includes(m.name.en.toLowerCase())))
+      ?? (deictic && pageId ? f?.members.find((m) => m.id === pageId) : undefined);
+    if (f && who) {
+      const k = isEn ? 'en' : 'zh';
+      const nm = who.name[k];
+      const lines: string[] = [];
+      if (who.research?.length) lines.push(isEn ? `- Interests: ${who.research.join(', ')}` : `- 研究興趣：${who.research.join('、')}`);
+      for (const x of f.theses.filter((x) => x.member === who.id)) lines.push(isEn ? `- Master's thesis: "${x.title.en}" (AY ${x.academicYear + 1911}–${String(x.academicYear + 1912).slice(2)})` : `- 碩士論文：〈${x.title.zh}〉（${x.academicYear} 學年度）`);
+      for (const x of f.papers.filter((x) => who.name.en && x.authors.includes(who.name.en))) {
+        const what = x.kind === 'working' ? (isEn ? 'working paper' : '工作論文') : (x.venue ?? (isEn ? 'journal paper' : '期刊論文'));
+        lines.push(isEn ? `- Paper: "${x.title}" (${x.year || 'forthcoming'}, ${what})` : `- 論文：〈${x.title}〉（${x.year || '即將刊出'}，${what}）`);
+      }
+      for (const g of f.grants.filter((g) => who.name.en && g.pi === who.name.en)) lines.push(isEn ? `- Grant (PI): "${g.title.en}" (${g.period}${g.kind ? `, ${g.kind.en}` : ''})` : `- 主持計畫：〈${g.title.zh}〉（${g.period}${g.kind ? `，${g.kind.zh}` : ''}）`);
+      const src = [{ title: isEn ? `${nm} · IFA Lab` : `${nm}｜IFA Lab`, url: `/${lang}/members/${who.id}/`, text: '' }];
+      const answer = lines.length
+        ? (isEn ? `${nm}'s research [1]:\n${lines.join('\n')}` : `${nm}的研究[1]：\n${lines.join('\n')}`)
+        : (isEn ? `${nm}'s page does not list any research yet [1].` : `${nm}的個人頁還沒有列出研究[1]。`);
+      return json({ answer, mode: 'page', sources: src });
+    }
+  }
   // where graduates went: every graduate, from the same field the join page lists (R104: the model left out the one
   // graduate without a destination; now she is listed as "not on the site")
   if (!deictic && !onMemberPage && /畢業後|出路|去向|去哪|去了哪|\bwhere\b.{0,30}\b(go|went|gone|work\w*|end\w* up)\b|\bafter (they )?graduat\w*/i.test(q) && /學長姐|畢業|校友|成員|\b(graduates?|alumni|members?|graduat\w*)\b/i.test(q)) {
