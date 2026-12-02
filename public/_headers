@@ -10,3 +10,9 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /site.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
