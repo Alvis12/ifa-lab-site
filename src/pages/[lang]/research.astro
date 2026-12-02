@@ -259,15 +259,24 @@ const jsonld = journals.map((p) => ({
   // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
   const hay = new Map(items.map((li) => [li, `${li.textContent ?? ''} ${li.dataset.also ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
   let current = '';
+  // jury 20: 「台股」「台灣股市」「Taiwan」 found different sets. A word from one of these groups finds the whole group
+  const SYN = [
+    ['台股', '臺股', '台灣股市', '臺灣股市', '台灣股票', '台灣上市', 'taiwan stock', 'taiwanese stock', 'twse', 'taiwan'],
+    ['區塊鏈', 'blockchain', '加密貨幣', 'crypto', 'bitcoin', '比特幣'],
+    ['機器學習', 'machine learning', '深度學習', 'deep learning'],
+    ['推薦', 'recommend'], ['基金', 'fund'], ['永續', 'esg', 'sustainab'], ['資安', 'cyber'], ['碳', 'carbon', 'eua'],
+    ['保險', '壽險', 'insur', 'mortality', 'longevity', '長壽'],
+  ];
+  const alts = (w: string) => SYN.find((g) => g.some((x) => x === w || (w.length >= 3 && x.startsWith(w))))?.concat(w) ?? [w];
   function apply(area: string, scroll = false) {
     current = area;
     const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
-    for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !q.split(/\s+/).every((w) => hay.get(li)!.includes(w)));
+    for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !q.split(/\s+/).every((w) => alts(w).some((a) => hay.get(li)!.includes(a))));
     // jury 19: the words searched for are marked in what is shown (CSS highlights: no change to the text nodes)
     if ('highlights' in CSS) {
       const ranges: Range[] = [];
-      const words = q ? q.split(/\s+/).filter(Boolean) : [];
+      const words = q ? [...new Set(q.split(/\s+/).filter(Boolean).flatMap(alts))] : [];
       if (words.length) for (const li of items) {
         if (li.hidden) continue;
         // the zh word-break script splits a title over several text nodes: search their joined text, map back to nodes
