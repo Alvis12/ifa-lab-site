@@ -32,7 +32,7 @@ const faq: { q: Bi; a: Bi }[] = [
   },
   {
     q: { zh: '一定要做金融題目嗎？', en: 'Do I have to work on finance?' },
-    a: { zh: '不用，也不用先會金融。老師是金融背景，但實驗室的題目從資料分析、統計、資料科學、機器學習到生成式 AI 都有；金融多半是資料的來源和應用的場景，需要的金融知識進來邊做邊學。資訊管理領域裡你有興趣的方向，都可以找老師討論。', en: 'No, and you do not need to know finance first. Prof. Chiu’s background is finance, but lab topics run from data analysis, statistics and data science to machine learning and generative AI; finance is mostly where the data and the use cases come from, and you pick up what you need along the way. Any direction in information management you care about is open to discuss with him.' },
+    a: { zh: '不用，也不用先會金融。老師是金融背景，但實驗室的題目從資料分析、統計、資料科學、機器學習到生成式 AI 都有；金融多半是資料的來源和應用的場景，需要的金融知識進來邊做邊學。資訊管理領域裡你有興趣的方向，都可以找老師討論。', en: 'No, and you do not need to know finance first. Prof. Chiu’s background is finance, but lab topics run from data analysis, statistics and data science to machine learning and generative AI; finance is mostly where the data and the use cases come from, and you pick up what you need along the way. Any direction in information management you care about is open to discuss with Prof. Chiu.' },
   },
   {
     q: { zh: '要會寫程式嗎？', en: 'Do I need to know programming?' },
@@ -101,6 +101,8 @@ const faqLd = {
     <div class="section-head">
       <h1 class="lines clay-h1">{(zh ? ['加入 IFA Lab：', '碩士班與研究助理'] : ['Join IFA Lab:', 'master’s students and RAs']).map((l, i) => <>{i && !zh ? ' ' : ''}<span>{l}</span></>)}</h1>
       <p class="muted">{zh ? '2026 年秋天收了 3 位碩士生。' : 'Three master’s students joined in fall 2026.'}</p>
+      {/* jury 22: the button sat under the green block, the smallest of three things on the first screen; it comes first now */}
+      <p class="cta top"><a class="btn" href="#yours-h">{zh ? `寄信給${advisor.name.zh}老師` : `Email Prof. ${advisor.name.en}`}</a></p>
       <div class="nofin">
         <p class="nofin-h">{zh ? '不用先會金融。' : 'You do not need to know finance first.'}</p>
         <p>{zh ? '金融是我們常用的資料和應用場景，不是門檻。資料分析、統計、資料科學、機器學習和生成式 AI 的題目都可以做，需要的金融知識進來邊做邊學。學長姐做過的題目：' : 'Finance is where much of our data and many use cases come from, not an entry requirement. Data analysis, statistics, data science, machine learning and generative AI topics are all welcome, and you learn the finance you need along the way. Topics members have worked on:'}</p>
@@ -113,7 +115,6 @@ const faqLd = {
         </div>
         <a class="you" href="#yours-h" aria-label={zh ? '下一位：你？寄信給老師' : 'Next: you? Email the professor'}><span class="you-q" aria-hidden="true">{zh ? '你？' : 'You?'}</span><span class="you-s" aria-hidden="true">{zh ? `第 ${newest + 1} 屆的位子` : `A place in cohort ${newest + 1}`}</span></a>
       </div>
-      <p class="cta top"><a class="btn" href="#yours-h">{zh ? `寄信給${advisor.name.zh}老師` : `Email Prof. ${advisor.name.en}`}</a></p>
     </div>
     <section class="steps-wrap" aria-labelledby="steps-h">
       <h2 id="steps-h">{zh ? '三步加入' : 'How to join, in three steps'}</h2>
@@ -279,7 +280,7 @@ const faqLd = {
   .past .area { white-space: nowrap; }
   .past .area i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--c); vertical-align: 0; }
   .small { font-size: 14px; }
-  .cta.top { margin: var(--space-4) 0 var(--space-7); display: flex; align-items: end; gap: var(--space-4); }
+  .cta.top { margin: var(--space-4) 0 0; display: flex; align-items: end; gap: var(--space-4); }
   .when { margin-top: var(--space-4); }
   @media (max-width: 767px) {
     .steps, .faq { grid-template-columns: 1fr; }
@@ -289,7 +290,7 @@ const faqLd = {
     .steps-wrap { margin-top: 0; }
   }
   /* "do I need finance?" answered at the top, before anyone gives up (the FAQ is far down the page) */
-  .nofin { margin-top: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--r-lg); background: color-mix(in oklab, var(--clay-down) 16%, var(--surface)); max-width: 46em; }
+  .nofin { margin: var(--space-6) 0 var(--space-7); padding: var(--space-4) var(--space-5); border-radius: var(--r-lg); background: color-mix(in oklab, var(--clay-down) 16%, var(--surface)); max-width: 46em; }
   .nofin p { margin: 0; }
   .nofin p.nofin-h { font: 600 clamp(20px, 2.2vw, 24px)/1.3 var(--f-display); margin-bottom: var(--space-2); }
   .topics { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
