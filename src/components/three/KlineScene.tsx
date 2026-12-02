@@ -202,8 +202,9 @@ function Coin({ position, phase, reduce, onFlip }: { position: [number, number, 
       onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
-      <cylinderGeometry args={[0.38, 0.38, 0.14, 40]} />
-      <meshStandardMaterial ref={mat} color={SUN} roughness={0.75} emissive={SUN} emissiveIntensity={0} />
+      {/* jury 26: the most saturated patch on the first screen, and it is only a toy: smaller and paler, the title leads */}
+      <cylinderGeometry args={[0.3, 0.3, 0.12, 40]} />
+      <meshStandardMaterial ref={mat} color="#e8d39c" roughness={0.75} emissive={SUN} emissiveIntensity={0} />
       <pointLight ref={lamp} color="#ffc768" intensity={0} distance={6} decay={1.6} />
     </mesh>
   );
@@ -477,7 +478,6 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       {/* jury 25: the cat stood inside a candle kneaded at the right end; it now comes to sit beside it (above) */}
       {/* jury 12: two coins on desktop (the third, behind the candles, was one more thing on a busy first screen) */}
-      {compact && <Coin position={[-2.9, 1.8, -1.2]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />}
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       {/* jury 25: the desktop first screen had too many things asking to be looked at; one coin there */}
       {compact && <Coin position={[2.6, 2.7, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />}

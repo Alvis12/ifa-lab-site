@@ -382,6 +382,8 @@ const description = zh
   .visual :global(.kline-hint b) { color: var(--ink); }
   /* the knead menu takes the place under the board; the how-to pill steps aside meanwhile */
   .visual :global(.kline-canvas:has(.kline-mine) .kline-hint) { visibility: hidden; }
+  /* jury 26: on a phone the after-opening tip and the knead tip showed at once, one over the board: one tip at a time */
+  .visual:has(.kline-nudge:not([hidden])) :global(.kline-hint) { visibility: hidden; }
   /* R110 knead: the visitor's own candle asks for its area, then offers the way to the join page */
   .visual :global(.kline-mine) {
     /* R115 clear of the cat scrollbar on the right edge (it reached x 1408 at 1440 wide) */
@@ -458,8 +460,9 @@ const description = zh
   @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
     .visual :global(.kline-time) { transition: opacity var(--dur-slow) var(--ease-out), background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
     .visual :global(.kline-time input) { transition: opacity var(--dur-base) var(--ease-out); }
-    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time) { background-color: transparent; box-shadow: none; }
-    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time input) { opacity: 0; }
+    /* jury 26: with no card under it the button and words floated like an unfinished part; at rest a pale card stays */
+    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time) { background-color: color-mix(in oklab, var(--surface) 55%, transparent); box-shadow: none; }
+    .visual:not(:hover):not(:focus-within) :global(.kline-canvas:not([data-busy]) .kline-time input) { opacity: 0.45; }
     /* jury 12: the how-to pill under the board joins in when the pointer comes to the board (it says what to do there) */
     .visual :global(.kline-hint) { transition: opacity var(--dur-base) var(--ease-out); }
     .visual:not(:hover):not(:focus-within) :global(.kline-hint) { opacity: 0; }
