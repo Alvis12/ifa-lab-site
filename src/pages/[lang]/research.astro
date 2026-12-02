@@ -108,6 +108,8 @@ const jsonld = journals.map((p) => ({
     <div class="seek">
         <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find data-names={JSON.stringify([advisor.name.en, ...byName.keys()].map((en) => [zhOf(en), en.toLowerCase()]).filter(([z]) => z))} placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
         <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset go" data-go hidden>{zh ? '看結果 ↓' : 'See results ↓'}</button><button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
+        {/* jury 25: typing showed only counts; the list starts a screen lower. The first three hits now show right here */}
+        <ol class="peek" data-peek hidden></ol>
     </div>
 
     <figure class="wall clay" aria-label={zh ? `成果牆：${wall.map((c) => `${c.year}${typeof c.year === 'number' ? ' 年' : ''} ${c.bricks.length} 件`).join('、')}` : `Output wall: ${wall.map((c) => `${c.year}: ${c.bricks.length}`).join(', ')}`}>
@@ -373,6 +375,17 @@ const jsonld = journals.map((p) => ({
     reset.hidden = !what;
     const go = document.querySelector<HTMLElement>('[data-go]');
     if (go) go.hidden = !q || !items.some((li) => !li.hidden);
+    const peek = document.querySelector<HTMLElement>('[data-peek]');
+    if (peek) {
+      const top = q ? items.filter((li) => !li.hidden).slice(0, 3) : [];
+      peek.replaceChildren(...top.map((li) => {
+        const a = document.createElement('a'), t = li.querySelector('.title a');
+        a.href = `#${li.id}`; a.textContent = t?.textContent ?? ''; a.lang = 'en';
+        const y = document.createElement('span'); y.textContent = li.querySelector('.block')?.textContent ?? '';
+        const it = document.createElement('li'); it.append(y, a); return it;
+      }));
+      peek.hidden = !top.length;
+    }
     const jump = document.querySelector<HTMLElement>('.jump');
     if (jump) jump.hidden = ![...jump.querySelectorAll('a')].some((a) => !a.hidden);
     moreHint();
@@ -675,6 +688,10 @@ const jsonld = journals.map((p) => ({
   .empty[hidden] { display: none; }
   .empty p { margin: 0; }
   .find { display: block; max-width: 28em; }
+  .peek { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); max-width: 46em; }
+  .peek :global(li) { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }
+  .peek :global(span) { font: 600 13px/1.4 var(--f-mono); color: var(--ink-2); }
+  .peek :global(a) { color: var(--ink); text-underline-offset: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .seek { display: grid; gap: var(--space-1); margin: calc(-1 * var(--space-3)) 0 var(--space-5); }
   .seek .status:empty, .seek .status:not(:has(:not([hidden]))):has([data-status]:empty) { display: none; }
   .find input { width: 100%; font: inherit; min-height: 44px; padding: 0 var(--space-4); border-radius: var(--r-full); border: 1.5px solid color-mix(in oklab, var(--ink) 30%, transparent); background: var(--surface); color: var(--ink); }
