@@ -91,7 +91,8 @@ export default function LabWalk({ steps, crew, text }: { steps: WalkStep[]; crew
         </>}
         {(cumPeople[idx] ? text.totals : text.solo) && <p className="walk-tot">{(cumPeople[idx] ? text.totals : text.solo).replace('{w}', String(cumWorks[idx])).replace('{m}', String(cumPeople[idx]))}</p>}
         {/* inside the card, so it never sits on top of the scene */}
-        {!end && idx === 0 && <a className="walk-skip" href={text.skipHref} tabIndex={-1}>{text.skip}</a>}
+        {/* jury 26: the way out of the corridor was only on its first card */}
+        {!end && <a className="walk-skip" href={text.skipHref} tabIndex={-1}>{text.skip}</a>}
       </div>
   );
   // R114: the first year's card is in the page's HTML and shows at once; the 3D comes in behind it when ready (on a
