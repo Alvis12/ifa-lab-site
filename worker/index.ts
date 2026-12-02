@@ -381,6 +381,48 @@ async function ask(req: Request, env: Env): Promise<Response> {
   const memberWords = /成員|學生|學長姐|同學|\bmembers?\b|\bstudents?\b|\balumni\b|\bgraduates\b/i.test(q)
     // R103: 「已經畢業的有誰？」 names no member word; the model then listed all twelve as graduated
     || /(已經?|有誰|哪些人|誰).{0,3}畢業(?!後)|畢業的.{0,3}(有誰|是誰|有哪些)|\bwho\b.{0,12}\bgraduated\b/i.test(q);
+  // regress: 「哪些成員的研究跟台股有關？」 went to the model, which listed every member with "not mentioned". Members whose
+  // interests, thesis, papers or projects name the topic come from the data; the rest are left out
+  {
+    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)/);
+    const te = q.match(/\b(?:which|who|any)\b.*\b(?:members?|students?|alumni|people)\b.*?\b(?:research\w*|work\w*|stud\w*)\b\s+(?:on|about|related to|in|with)\s+(?:the\s+)?([a-z][\w &'-]{1,40}?)\s*\??$/i);
+    const raw = (tz?.[1] ?? tz?.[2] ?? te?.[1] ?? '').trim();
+    if (raw && /成員|學生|學長姐|同學|誰|哪些人|哪位|\b(members?|students?|alumni|who)\b/i.test(q) && !/^(這|那|什麼|哪)/.test(raw)) {
+      const SYN: [RegExp, string[]][] = [
+        [/^(台股|臺股|台灣股市|臺灣股市|台灣股票|taiwan(ese)? stocks?|taiwan stock market|twse)$/i, ['台股', '臺股', '台灣股', '臺灣股', '台灣上市', 'taiwan stock', 'taiwanese stock', 'in taiwan', 'taiwan equit', 'twse']],
+        [/^(區塊鏈|blockchain|加密貨幣|crypto\w*)$/i, ['區塊鏈', 'blockchain', '加密', 'crypto', 'bitcoin', '比特幣']],
+        [/^(基金|共同基金|mutual funds?|funds?)$/i, ['基金', 'fund']],
+        [/^(esg|永續|sustainab\w*)$/i, ['esg', '永續', 'sustainab']],
+        [/^(推薦|推薦系統|recommender( systems?)?|recommendation)$/i, ['推薦', 'recommend']],
+      ];
+      const words = (SYN.find(([re]) => re.test(raw))?.[1] ?? [raw]).map((w) => w.toLowerCase());
+      type TM = { id: string; name: Bi; status: string; research?: string[]; projects?: { name: string; desc?: Bi }[] };
+      type TF = { members: TM[]; papers: { title: string; tags?: string[]; plain?: Bi; authors: string[] }[]; theses: { member: string; title: Bi; plain?: Bi | null }[] };
+      let f: TF | null = null;
+      try { f = (await loadFacts(env, origin)) as unknown as TF; } catch { /* the model then */ }
+      if (f) {
+        const k = isEn ? 'en' : 'zh';
+        const hit = (txt: string | undefined | null) => !!txt && words.some((w) => txt.toLowerCase().includes(w));
+        const rows: { m: TM; why: string }[] = [];
+        for (const m of f.members) {
+          const th = f.theses.find((x) => x.member === m.id && (hit(x.title.zh) || hit(x.title.en) || hit(x.plain?.zh) || hit(x.plain?.en)));
+          const pa = f.papers.find((x) => m.name.en && x.authors.includes(m.name.en) && (hit(x.title) || x.tags?.some(hit) || hit(x.plain?.zh) || hit(x.plain?.en)));
+          const pr = m.projects?.find((x) => hit(x.name) || hit(x.desc?.zh) || hit(x.desc?.en));
+          const ri = m.research?.find(hit);
+          const why = th ? (isEn ? `master's thesis "${th.title.en}"` : `碩士論文〈${th.title.zh}〉`)
+            : pa ? (isEn ? `paper "${pa.title}"` : `論文〈${pa.title}〉`)
+            : pr ? (isEn ? `project ${pr.name}` : `專案「${pr.name}」`)
+            : ri ? (isEn ? `research interest: ${ri}` : `研究興趣：${ri}`) : '';
+          if (why) rows.push({ m, why });
+        }
+        const sources = rows.map(({ m }) => ({ title: isEn ? `${m.name.en} · IFA Lab` : `${m.name.zh}｜IFA Lab`, url: `/${lang}/members/${m.id}/`, text: '' }));
+        const answer = rows.length
+          ? (isEn ? `${rows.length} member${rows.length > 1 ? 's' : ''} whose work relates to "${raw}":\n` : `研究跟「${raw}」有關的成員有 ${rows.length} 位：\n`) + rows.map(({ m, why }, i) => `- ${m.name[k]}${isEn ? ': ' : '：'}${why} [${i + 1}]`).join('\n')
+          : (isEn ? `No member's interests, thesis, papers or projects on the site mention "${raw}" [1].` : `網站上沒有成員的研究興趣、碩論、論文或專案提到「${raw}」[1]。`);
+        return json({ answer, mode: 'page', sources: rows.length ? sources : [{ title: isEn ? 'Members' : '成員', url: `/${lang}/members/`, text: '' }] });
+      }
+    }
+  }
   // jury 18: 「黃鉅燊做過什麼研究？」 went to the model, which gave him another member's thesis. A named member's research
   // comes from the data: interests, thesis, papers they wrote and grants they ran
   if (/(做過|做了|在做|有做|研究了?)(什麼|哪些|甚麼)(研究|題目|主題)?|研究(什麼|哪些|方向|主題|題目|領域|興趣)|\b(research|worked on|work on|studied|studies)\b/i.test(q)
