@@ -721,9 +721,10 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
         ? `- Master's thesis: ${nm(x.member)}, "${x.title.en}" [${ps.length + i + 1}]`
         : `- 碩士論文：${nm(x.member)}〈${x.title.zh}〉[${ps.length + i + 1}]`);
       if (ps.length || ts.length) {
-        const answer = (isEn
-          ? `In ${yo} the site lists ${ps.length} paper${ps.length === 1 ? '' : 's'} and ${ts.length} master's thes${ts.length === 1 ? 'is' : 'es'}:\n`
-          : `網站上 ${yo} 年有 ${ps.length} 篇論文、${ts.length} 本碩士論文：\n`) + [...pl, ...tl].join('\n');
+        const what = isEn
+          ? [ps.length && `${ps.length} paper${ps.length === 1 ? '' : 's'}`, ts.length && `${ts.length} master's thes${ts.length === 1 ? 'is' : 'es'}`].filter(Boolean).join(' and ')
+          : [ps.length && `${ps.length} 篇論文`, ts.length && `${ts.length} 本碩士論文`].filter(Boolean).join('、');
+        const answer = (isEn ? `In ${yo} the site lists ${what}:\n` : `網站上 ${yo} 年有 ${what}：\n`) + [...pl, ...tl].join('\n');
         return json({ answer, mode: 'page', sources });
       }
     }
