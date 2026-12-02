@@ -911,7 +911,7 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
       src: ['#faq-h'] },
   ];
   // jury 21: 「老師的 email 跟辦公室在哪？」 matched 'where' first and lost the email; the contact answer gives both
-  const faqHit = parts.map((s) => { const hs = faqTopics.filter((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)); return hs.find((t) => t.id === 'contact') ?? hs[0]; });
+  const faqHit = parts.map((s) => { const hs = faqTopics.filter((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)); return hs.find((t) => t.id === 'contact') ?? hs.at(0); });
   // the contact answer already gives both rooms: asked together with "where is the office", it answers once
   if (faqHit.some((t) => t?.id === 'contact')) faqHit.forEach((t, k) => { if (t?.id === 'where') faqHit[k] = faqHit.find((x) => x?.id === 'contact'); });
   if (!deictic && parts.length && faqHit.every(Boolean)) {
