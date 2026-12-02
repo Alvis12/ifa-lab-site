@@ -385,10 +385,22 @@ async function ask(req: Request, env: Env): Promise<Response> {
   // graduate without a destination; now she is listed as "not on the site")
   if (!deictic && !onMemberPage && /畢業後|出路|去向|去哪|去了哪|\bwhere\b.{0,30}\b(go|went|gone|work\w*|end\w* up)\b|\bafter (they )?graduat\w*/i.test(q) && /學長姐|畢業|校友|成員|\b(graduates?|alumni|members?|graduat\w*)\b/i.test(q)) {
     type GF = { id: string; name: Bi; cohort: number; status: string; now?: Bi | null };
-    let gs: GF[] = [];
-    try { gs = ((await loadFacts(env, origin)) as unknown as { members: GF[] }).members.filter((m) => m.status === 'graduated'); } catch { /* the model then */ }
+    let all: GF[] = [];
+    try { all = ((await loadFacts(env, origin)) as unknown as { members: GF[] }).members; } catch { /* the model then */ }
+    const gs = all.filter((m) => m.status === 'graduated');
+    const k = isEn ? 'en' : 'zh';
+    // regress: 「江昱潔畢業後去哪裡工作？」 got every graduate; a named member gets only their own line
+    const one = all.find((m) => q.includes(m.name.zh) || (m.name.en && q.toLowerCase().includes(m.name.en.toLowerCase())));
+    if (one) {
+      const src = [{ title: isEn ? 'Join us · Where graduates went' : '加入我們 · 學長姐畢業後去哪裡', url: `/${lang}/join/#where-h`, text: '' }];
+      const answer = one.status !== 'graduated'
+        ? (isEn ? `${one.name.en} has not graduated yet; still studying at the lab [1].` : `${one.name.zh}還沒畢業，目前仍在實驗室就讀[1]。`)
+        : one.now
+          ? (isEn ? `After graduating, ${one.name.en} went to ${one.now.en} [1].` : `${one.name.zh}畢業後到${one.now.zh}[1]。`)
+          : (isEn ? `${one.name.en} has graduated, but the site does not list where ${one.name.en} went [1].` : `${one.name.zh}已經畢業，網站上沒有列出畢業後的去向[1]。`);
+      return json({ answer, mode: 'page', sources: src });
+    }
     if (gs.length) {
-      const k = isEn ? 'en' : 'zh';
       const lines = gs.map((m) => `- ${m.name[k]}${isEn ? ': ' : '：'}${m.now ? m.now[k] : isEn ? 'not listed on the site' : '網站未列'}`).join('\n');
       const answer = isEn ? `Where the lab's ${gs.length} graduates went [1]:\n${lines}` : `實驗室 ${gs.length} 位畢業的學長姐去向 [1]：\n${lines}`;
       return json({ answer, mode: 'page', sources: [{ title: isEn ? 'Join us · Where graduates went' : '加入我們 · 學長姐畢業後去哪裡', url: `/${lang}/join/#where-h`, text: '' }] });
