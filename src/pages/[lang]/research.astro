@@ -155,8 +155,10 @@ const jsonld = journals.map((p) => ({
                 ))}</p>
                 {/* R115 a · sits before each item; the one that lands at a line start is clipped (.dots): no · dangles at either end */}
                 <p class="muted meta dots">{[
-                  <em>{c.tail}</em>,
-                  String(c.year),
+                  // jury 20: the brick beside it already shows the year; it stays here only for screen readers (the brick is
+                  // aria-hidden). A forthcoming paper's brick says 即將, so its year stays visible
+                  p.data.status === 'forthcoming' ? <><em>{c.tail}</em></> : <><em>{c.tail}</em><span class="vh">, {c.year}</span></>,
+                  p.data.status === 'forthcoming' && String(c.year),
                   <span class="area-tag">{areaName(p.data.area)}</span>,
                   p.data.doi && <a href={`https://doi.org/${p.data.doi}`} target="_blank" rel="noopener">DOI</a>,
                   !p.data.doi && p.data.url && <a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a>,
@@ -184,7 +186,7 @@ const jsonld = journals.map((p) => ({
                 <>{i > 0 && ', '}<span class="nm">{byName.has(a) || a === 'Hsin-Yu Chiu' ? <strong>{a}</strong> : a}{p.data.corresponding.includes(i) && '*'}</span></>
               ))}</p>
               {p.data.plain && <Bi text={p.data.plain} lang={lang} />}
-              <p class="muted meta dots"><span class="it">{p.data.year}</span><span class="it nw"><span class="area-tag">{areaName(p.data.area)}</span></span>{p.data.url && <span class="it nw"><a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a></span>}</p>
+              <p class="muted meta dots"><span class="vh">{p.data.year}</span><span class="it"><span class="area-tag">{areaName(p.data.area)}</span></span>{p.data.url && <span class="it nw"><a href={p.data.url} target="_blank" rel="noopener">{zh ? '全文' : 'Full text'}</a></span>}</p>
             </div>
           </li>
         ))}
