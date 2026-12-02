@@ -88,7 +88,8 @@ const mail = zh
 </Base>
 
 <style>
-  .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-5) var(--space-7); max-width: none; }
+  /* jury 22: the sentence sat far right on the title's baseline, cut off from it; title, sentence and button now read as one block */
+  .section-head { display: grid; justify-items: start; gap: var(--space-4); max-width: none; }
   /* a finished project, kept as part of the record: a quiet card under the ways to work together, not the page's headline */
   .case {
     margin-top: var(--space-9); padding: var(--space-6); display: grid; gap: var(--space-3);
@@ -113,7 +114,7 @@ const mail = zh
   .who-list button { font: inherit; font-size: 14px; color: inherit; min-height: 44px; padding: 6px 14px; border: 0; border-radius: var(--r-full); background: var(--surface-2); cursor: var(--cur-paw, pointer); transition: background var(--dur-fast) var(--ease-out); }
   .who-list button[aria-pressed='true'] { background: var(--clay-sun); color: var(--ink); }
   .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-7); }
-  .cta.first { margin: var(--space-2) 0 0; }
+  .cta.first { margin: var(--space-1) 0 0; }
   .lead { margin: 0; max-width: 40em; font-size: 18px; line-height: 1.7; color: var(--ink-2); text-wrap: pretty; }
   .lead a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
   @media (max-width: 899px) { .record, .ways { grid-template-columns: 1fr; } .ways { gap: var(--space-6); } }
