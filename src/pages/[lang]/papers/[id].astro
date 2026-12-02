@@ -242,7 +242,6 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   :global(:root[data-theme='dark']) .brick:not(.here) { background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--ink); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.25), 0 4px 8px var(--lo); }
   :global(:root[data-theme='dark']) .points dl div { background: var(--surface); box-shadow: inset 4px 0 0 var(--c), inset 0 -4px 0 rgb(0 0 0 / 0.2), 3px 5px 10px var(--lo); }
   .points dl div:nth-child(3) { --mix: 32%; }
-  @media (min-width: 900px) { .points dl div:nth-child(2) { margin-left: var(--space-5); } .points dl div:nth-child(3) { margin-left: var(--space-7); } }
   .points dt { font-weight: 600; color: var(--ink); display: flex; align-items: baseline; gap: var(--space-2); }
   .points dt::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18); translate: 0 -1px; }
   .points dd { margin: 0; text-wrap: pretty; }

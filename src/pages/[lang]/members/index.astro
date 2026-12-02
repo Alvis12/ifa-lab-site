@@ -129,11 +129,13 @@ const jsonld = people.map((m) => ({
   .stage { position: absolute; inset: 4% 8% 8%; display: flex; flex-direction: column-reverse; padding: var(--space-3); border-radius: var(--r-lg); background: var(--surface-2); box-shadow: inset 0 0 0 12px var(--surface), 8px 12px 24px var(--lo); }
   /* R117 the swap to 3D is a dissolve, not a cut (jury 9: "the style jumps"): the 3D cabinet settles in from 97 % while
      the CSS one fades under it */
-  .cabinet[data-live] .stage { opacity: 0; transition: opacity 480ms var(--ease-out) 60ms; }
+  /* jury 20: a 480 ms overlap showed both cabinets at once (two sets of labels); now the CSS one goes first and the 3D one
+     follows, overlapping by only 60 ms */
+  .cabinet[data-live] .stage { opacity: 0; transition: opacity 220ms var(--ease-out); }
   /* the canvas waits for data-live: three.js holds the main thread ~1.5 s right after inserting it, and a fade keyed to
      the insert ran out inside that freeze (measured), which still looked like a cut */
   .cabinet:not([data-live]) :global(.shelf-canvas canvas) { opacity: 0; }
-  .cabinet[data-live] :global(.shelf-canvas canvas) { animation: shelf-in 520ms var(--ease-out) both; }
+  .cabinet[data-live] :global(.shelf-canvas canvas) { animation: shelf-in 420ms var(--ease-out) 160ms both; }
   @keyframes shelf-in { from { opacity: 0; scale: 0.97; } }
   @media (prefers-reduced-motion: reduce) { .cabinet[data-live] :global(.shelf-canvas canvas) { animation-name: shelf-fade; } @keyframes shelf-fade { from { opacity: 0; } } }
   .plank-row { flex: 1; display: grid; grid-template-rows: 1fr auto; padding-inline: var(--space-3); }

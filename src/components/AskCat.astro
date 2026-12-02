@@ -308,7 +308,7 @@ const T = {
       busy = true;
       send.disabled = true;
       dlg.querySelector('.chips')?.remove();
-      log.append(el('p', 'q', q));
+      const asked = el('p', 'q', q); log.append(asked);
       // K-meow stacking clay K-line bricks while reading. Screen readers hear "thinking" once; the turning lines are hidden from them
       const wait = el('div', 'wait');
       wait.innerHTML = `<svg class="kw" viewBox="0 0 132 64" width="132" height="64" aria-hidden="true">
@@ -371,7 +371,10 @@ const T = {
       keep();
       busy = false;
       send.disabled = false;
-      log.lastElementChild?.scrollIntoView({ block: 'nearest' });
+      // jury 20: scrolling to the last line pushed a long answer's question out of view; the question stays at the top
+      // when question and answer don't fit together
+      if (log.scrollHeight - asked.offsetTop + log.offsetTop > log.clientHeight) log.scrollTop = asked.offsetTop - log.offsetTop - 16;
+      else log.lastElementChild?.scrollIntoView({ block: 'nearest' });
       input.focus();
     });
   }

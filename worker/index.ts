@@ -337,7 +337,11 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
     const b = (await req.json()) as { q?: unknown; lang?: unknown; page?: unknown };
     q = String(b.q ?? '').trim().slice(0, 400);
     lang = b.lang === 'en' ? 'en' : 'zh-tw';
-    at = String(b.page ?? '').slice(0, 200);
+    // jury 20: "Who is the advisor…" asked on a Chinese page came back in Chinese. The answer follows the question's
+    // language: English words and no Chinese is English, Chinese characters are Chinese, whatever page it was asked on
+    if (/[\u3400-\u9fff]/.test(String(b.q ?? ''))) lang = 'zh-tw';
+    else if ((String(b.q ?? '').match(/[a-z]{2,}/gi) ?? []).length >= 3) lang = 'en';
+    at = String(b.page ?? '').slice(0, 200).replace(/^\/(zh-tw|en)\//, `/${lang}/`); // the same page in the answer's language
   } catch { return json({ error: 'bad request' }, 400); }
   if (q.length < 2) return json({ error: 'empty question' }, 400);
   // R78: 「江彌修老師跟實驗室合寫過幾篇？」 found nothing: the co-author list names him only in English

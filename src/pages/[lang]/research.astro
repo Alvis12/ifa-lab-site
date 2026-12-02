@@ -297,10 +297,15 @@ const jsonld = journals.map((p) => ({
       const chip = document.querySelector<HTMLElement>(`.jump [data-for="${id}"]`);
       if (chip) { chip.querySelector('b')!.textContent = String(shown); chip.hidden = shown === 0; }
     }
-    // the wall above follows the filter: other areas fade, each year's number counts only this area
+    // the wall above follows the filter and the search (jury 20: typing changed nothing in the first screen): bricks
+    // whose entry is filtered out fade, each year's number counts what is left
     for (const col of document.querySelectorAll<HTMLElement>('.wall .col')) {
       let k = 0;
-      for (const a of col.querySelectorAll<HTMLElement>('[data-brick]')) { const on = !area || a.dataset.area === area; a.classList.toggle('off', !on); if (on) k++; }
+      for (const a of col.querySelectorAll<HTMLElement>('[data-brick]')) {
+        const li = document.getElementById(a.getAttribute('href')!.slice(1));
+        const on = li?.matches('.pub') ? !li.hidden : !area || a.dataset.area === area;
+        a.classList.toggle('off', !on); if (on) k++;
+      }
       const num = col.querySelector<HTMLElement>('.num');
       if (num) num.textContent = k ? String(k) : '';
     }
@@ -341,6 +346,13 @@ const jsonld = journals.map((p) => ({
     history.replaceState(null, '', area ? `#${area}` : location.pathname);
   });
   find?.addEventListener('input', () => apply(current));
+  // Enter takes you down to the first result (the list starts below the first screen)
+  find?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const g = items.find((li) => !li.hidden)?.closest('.group');
+    (g && document.getElementById(g.getAttribute('aria-labelledby') ?? ''))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  });
   reset.addEventListener('click', () => {
     if (find) find.value = '';
     apply('');
