@@ -51,6 +51,13 @@ def main():
             b.close()
     finally:
         srv.shutdown()
+    # the page shows the capture only while its figures match (members/index.astro compares this stamp)
+    import json, re
+    with open(os.path.join(DIST, 'zh-tw', 'members', 'index.html'), encoding='utf-8') as f:
+        stamp = re.search(r'data-shelf-stamp="([0-9a-f]+)"', f.read()).group(1)
+    with open(os.path.join(OUT, 'stamp.json'), 'w', encoding='utf-8') as f:
+        json.dump({'shelf': stamp}, f)
+    print('stamp', stamp)
 
 
 if __name__ == '__main__':
