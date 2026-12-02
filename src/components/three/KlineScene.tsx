@@ -475,12 +475,13 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {mine && <MineCandle m={{ ...mine, clay: mineClay }} h={mineH} reduce={reduce} />}
       {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
+      {/* jury 25: the cat stood inside a candle kneaded at the right end; it now comes to sit beside it (above) */}
       {/* jury 12: two coins on desktop (the third, behind the candles, was one more thing on a busy first screen) */}
       {compact && <Coin position={[-2.9, 1.8, -1.2]} phase={0} reduce={reduce} onFlip={() => onToy('coin')} />}
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       {/* jury 25: the desktop first screen had too many things asking to be looked at; one coin there */}
       {compact && <Coin position={[2.6, 2.7, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />}
-      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x : null; })()} targetZ={!(active?.key ?? lookAt) && mine ? mine.z : null} />
+      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x + (mine.x > 2.4 ? -1.1 : 1.1) : null; })()} targetZ={!(active?.key ?? lookAt) && mine ? mine.z : null} />
     </group>
   );
 }

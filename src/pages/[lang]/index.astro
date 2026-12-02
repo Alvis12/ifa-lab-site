@@ -385,13 +385,15 @@ const description = zh
   /* R110 knead: the visitor's own candle asks for its area, then offers the way to the join page */
   .visual :global(.kline-mine) {
     /* R115 clear of the cat scrollbar on the right edge (it reached x 1408 at 1440 wide) */
-    /* jury 13: at the top right it covered the new candle (it rises in the back row); under the board it never does */
-    position: absolute; left: 50%; translate: -50% 0; bottom: -12px; z-index: 3; width: min(420px, 92%); display: grid; gap: var(--space-2);
+    /* jury 13: at the top right it covered the new candle (it rises in the back row); under the board it never does.
+       jury 25: it still lay over the board's front edge; it now hangs below the board, which makes room for it */
+    position: absolute; left: 50%; translate: -50% 0; top: calc(100% + 4px); z-index: 3; width: min(420px, 92%); display: grid; gap: var(--space-2);
     padding: var(--space-3) var(--space-4); border-radius: var(--r-lg); background: var(--surface);
     box-shadow: 6px 8px 18px var(--lo), inset 0 2px 0 var(--hi), inset 0 -4px 0 rgb(0 0 0 / 0.05);
     font: 500 14px/1.4 var(--f-body);
   }
   .visual :global(.kline-mine p) { margin: 0; font-weight: 600; }
+  .visual:has(.kline-mine) { margin-bottom: 140px; }
   .visual :global(.kline-mine:focus) { outline: none; }
   /* jury 14: the keyboard way to knead: out of sight until Tab lands on it, then a chip under the board */
   .visual :global(.kline-knead) {
