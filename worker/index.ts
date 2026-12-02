@@ -284,7 +284,7 @@ const json = (o: unknown, status = 200) => Response.json(o, { status, headers: {
 // return on the first thing they recognise. A question that asks two or three separate things is asked part by part;
 // when every part has a fixed answer from the data they are joined, otherwise the whole question goes on as before.
 // The inner calls carry a per-instance token so they skip the rate limit (an outside caller cannot forge it).
-const PART = crypto.randomUUID();
+let PART = ''; // made on the first request: random values are not allowed at a Worker's global scope
 function splitAsk(q: string): string[] | null {
   const en = /[a-z]{3}/i.test(q) && !/[\u3400-\u9fff]/.test(q);
   const raw = en
@@ -299,6 +299,7 @@ function splitAsk(q: string): string[] | null {
 }
 
 async function ask(req: Request, env: Env): Promise<Response> {
+  PART ||= crypto.randomUUID();
   const inner = req.headers.get('X-Ask-Part') === PART;
   if (!inner && req.method === 'POST') {
     try {
