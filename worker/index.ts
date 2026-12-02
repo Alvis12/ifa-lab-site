@@ -437,7 +437,7 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
   // regress: 「哪些成員的研究跟台股有關？」 went to the model, which listed every member with "not mentioned". Members whose
   // interests, thesis, papers or projects name the topic come from the data; the rest are left out
   {
-    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*(?:相關|有關)的?(?:研究|題目|論文)|(?:成員|誰|哪些人|哪位|哪幾位)\s*(?:有在|在|有)?\s*(?:做|研究|碰)\s*「?([^「」？?，,。]{1,24}?)」?\s*(?:的?(?:研究|題目|主題))?\s*[？?]?$/);
+    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)過?\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)|(?:研究|做|在做)過?\s*「?([^「」？?，,。的]{1,16}?)」?\s*(?:相關|有關)的?(?:研究|題目|論文)|(?:成員|誰|哪些人|哪位|哪幾位)\s*(?:有在|在|有)?\s*(?:做|研究|碰)過?\s*「?([^「」？?，,。]{1,24}?)」?\s*(?:的?(?:研究|題目|主題))?\s*[？?]?$/);
     const te = q.match(/\b(?:which|who|any)\b.*\b(?:members?|students?|alumni|people)\b.*?\b(?:research\w*|work\w*|stud\w*)\b\s+(?:on|about|related to|in|with)\s+(?:the\s+)?([a-z][\w &'-]{1,40}?)\s*\??$/i);
     const raw = (tz?.[1] ?? tz?.[2] ?? tz?.[3] ?? tz?.[4] ?? te?.[1] ?? '').trim();
     if (raw && /成員|學生|學長姐|同學|誰|哪些人|哪位|\b(members?|students?|alumni|who)\b/i.test(q) && !/^(這|那|什麼|哪)/.test(raw) && !/誰|哪|什麼|甚麼|\b(who|which|what)\b/i.test(raw) && !/這篇|那篇|本篇/.test(q)) {

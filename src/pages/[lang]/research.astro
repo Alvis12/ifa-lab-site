@@ -42,9 +42,15 @@ const SYN: Record<string, string> = {
   empirical: '實證 empirical 資安 cyber esg 同步性 synchronicity 台股 taiwan',
   apps: '推薦 recommender recommendation 視覺化 visualization 助手 assistant 系統 system',
 };
-const alsoOf = (area: string, extra: (string | undefined)[] = []) => {
+const alsoOf = (area: string) => {
   const a = areas.find((x) => x.key === area);
-  return [a?.name.zh, a?.name.en, a?.blurb.zh, a?.blurb.en, SYN[area], ...extra].filter(Boolean).join(' ').toLowerCase();
+  return [a?.name.zh, a?.name.en, a?.blurb.zh, a?.blurb.en, SYN[area]].filter(Boolean).join(' ').toLowerCase();
+};
+// jury 23: 「選擇權」 listed 9 papers, 7 of them only because their area's synonyms say option. The entry's own words
+// (tags, plain summary, Chinese author names) are kept apart: they win, and the area's words count only when none match
+const ownOf = (area: string, extra: (string | undefined)[]) => {
+  const a = areas.find((x) => x.key === area);
+  return [a?.name.zh, a?.name.en, ...extra].filter(Boolean).join(' ').toLowerCase();
 };
 // jury 18: 「邱」 found nothing: journal authors are printed in English. Search also reads the lab people's Chinese names
 const zhOf = (en: string) => (en === advisor.name.en ? advisor.name.zh : members.find((m) => m.id === byName.get(en))?.data.name.zh);
@@ -146,7 +152,7 @@ const jsonld = journals.map((p) => ({
         {journals.map((p) => {
           const c = apa(p.data, lang);
           return (
-            <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+            <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area)} data-own={ownOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[c.year, p.data.venue].filter(Boolean).join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
               <span class="block" aria-hidden="true" data-vt="brick">{p.data.status === 'forthcoming' ? (zh ? '即將' : 'Soon') : p.data.year}</span>
               <div>
                 <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -178,7 +184,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="w-h">{t(ui.pubs.working, lang)} <span class="n">{working.length}</span></h2>
       <ol class="pubs two">
         {working.map((p) => (
-          <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
+          <li id={p.id} class="pub" data-area={p.data.area} data-also={alsoOf(p.data.area)} data-own={ownOf(p.data.area, [...(p.data.tags ?? []), p.data.plain?.zh, p.data.plain?.en, authorsZh(p.data.authors)])} data-tip="" data-k={towerOf.get(p.id)} data-meta={[p.data.year, p.data.venue ?? areaName(p.data.area)].join(' · ')} style={`--c: var(--clay-${areaClay(p.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{p.data.year}</span>
             <div>
               <p class="title" lang="en"><a href={href(lang, `papers/${p.id}`)} data-vt="title">{p.data.title}</a></p>
@@ -197,7 +203,7 @@ const jsonld = journals.map((p) => ({
       <h2 id="t-h">{t(ui.pubs.theses, lang)} <span class="n">{theses.length}</span></h2>
       <ol class="pubs two">
         {theses.map((x) => (
-          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-also={alsoOf(x.data.area, [x.data.plain?.zh, x.data.plain?.en])} data-tip={tip(x.data.plain)} data-k={towerOf.get(`t-${x.id}`)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
+          <li id={`t-${x.id}`} class="pub" data-area={x.data.area} data-also={alsoOf(x.data.area)} data-own={ownOf(x.data.area, [x.data.plain?.zh, x.data.plain?.en])} data-tip={tip(x.data.plain)} data-k={towerOf.get(`t-${x.id}`)} data-meta={`${thesisYear(x.data.academicYear)} · ${t(nameOf(x.data.member), lang)}`} style={`--c: var(--clay-${areaClay(x.data.area)})`}>
             <span class="block" aria-hidden="true" data-vt="brick">{thesisYear(x.data.academicYear)}</span>
             <div>
               <p class="title"><a href={`${href(lang, `members/${x.data.member}`)}#thesis`}><Bi as="span" text={x.data.title} lang={lang} /></a></p>
@@ -259,7 +265,8 @@ const jsonld = journals.map((p) => ({
   const zh = document.documentElement.lang.startsWith('zh');
   const find = document.querySelector<HTMLInputElement>('[data-find]');
   // what each entry can be found by: its visible text (title, authors, journal, year, area), lower-cased once
-  const hay = new Map(items.map((li) => [li, `${li.textContent ?? ''} ${li.dataset.also ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
+  const own = new Map(items.map((li) => [li, `${li.textContent ?? ''} ${li.dataset.own ?? ''}`.toLowerCase().replace(/\s+/g, ' ')]));
+  const hay = new Map(items.map((li) => [li, `${own.get(li)} ${li.dataset.also ?? ''}`]));
   let current = '';
   // jury 20: 「台股」「台灣股市」「Taiwan」 found different sets. A word from one of these groups finds the whole group
   const SYN = [
@@ -269,12 +276,16 @@ const jsonld = journals.map((p) => ({
     ['推薦', 'recommend'], ['基金', 'fund'], ['永續', 'esg', 'sustainab'], ['資安', 'cyber'], ['碳', 'carbon', 'eua'],
     ['保險', '壽險', 'insur', 'mortality', 'longevity', '長壽'],
   ];
-  const alts = (w: string) => SYN.find((g) => g.some((x) => x === w || (w.length >= 3 && x.startsWith(w))))?.concat(w) ?? [w];
+  // jury 23: 「推薦系統」 also finds 推薦模型: a word that starts with a group's word (2+ CJK characters) takes the group
+  const alts = (w: string) => SYN.find((g) => g.some((x) => x === w || (w.length >= 3 && x.startsWith(w)) || (/^[\u3400-\u9fff]{2,}$/.test(x) && w.startsWith(x))))?.concat(w) ?? [w];
   function apply(area: string, scroll = false) {
     current = area;
     const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
-    for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !q.split(/\s+/).every((w) => alts(w).some((a) => hay.get(li)!.includes(a))));
+    const hit = (m: Map<HTMLElement, string>, li: HTMLElement) => q.split(/\s+/).every((w) => alts(w).some((a) => m.get(li)!.includes(a)));
+    const pool = items.filter((li) => !area || li.dataset.area === area);
+    const bag = q && pool.some((li) => hit(own, li)) ? own : hay;
+    for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !hit(bag, li));
     // jury 19: the words searched for are marked in what is shown (CSS highlights: no change to the text nodes)
     if ('highlights' in CSS) {
       const ranges: Range[] = [];

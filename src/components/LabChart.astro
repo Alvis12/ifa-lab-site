@@ -59,10 +59,10 @@ const steps = [
     const caption = ev ? t(ev.text, lang)
       : ms.length ? (zh ? `${names.join('、')}加入。` : `${names.join(', ')} joined.`)
       : firstPaper ? (zh ? `〈${firstPaper.title}〉` : `“${firstPaper.title}”`)
-      : zh ? '這年沒有新成果，K 線上是一根十字線。' : 'No new work this year: a doji on the chart.';
+      : zh ? '這年沒有新論文，K 線上是一根十字線。' : 'No new work this year: a doji on the chart.';
     const areasHere = [...new Set(ws.map((w) => areaName(w.area)))];
     const sub = [
-      ws.length ? (zh ? `${ws.length} 件新成果：${areasHere.join('、')}` : `${ws.length} new ${ws.length > 1 ? 'works' : 'work'}: ${areasHere.join(', ')}`) : '',
+      ws.length ? (zh ? `${ws.length} 篇新論文：${areasHere.join('、')}` : `${ws.length} new ${ws.length > 1 ? 'papers' : 'paper'}: ${areasHere.join(', ')}`) : '',
       ev && ms.length ? (zh ? `${names.join('、')}加入` : `${names.join(', ')} joined`) : '',
     ].filter(Boolean).join(zh ? '；' : '; ');
     return { label: String(y), caption, sub, soon: false, bricks: ws.map(brick), joins: ms.map((m) => m.id), anchor: events.some((e) => e.date.startsWith(String(y))) ? `#${listId}-${y}` : '' };
@@ -80,7 +80,7 @@ const crew = [{ id: 'advisor', name: zh ? `${advisor.name.zh}老師` : `Prof. ${
 const text = {
   // the page's name on its first screen (the h1 waits below the walk); shown on the first step only
   eyebrow: zh ? 'IFA Lab 沿革' : 'IFA Lab history',
-  totals: zh ? '累積 {w} 件成果・{m} 位成員' : '{w} works so far · {m} members',
+  totals: zh ? '累積 {w} 篇論文・{m} 位成員' : '{w} papers so far · {m} members', // jury 23: papers and theses, the home board's unit (not awards or grants)
   // the step's own caption already says how much came before the lab
   solo: '',
   more: zh ? '這年的紀錄 ↓' : 'This year’s record ↓',
