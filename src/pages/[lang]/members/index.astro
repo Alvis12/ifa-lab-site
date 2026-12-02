@@ -15,6 +15,7 @@ export const getStaticPaths = langPaths;
 const lang = Astro.params.lang as Locale;
 const zh = lang === 'zh-tw';
 const cohorts = await membersByCohort();
+const nextCohort = Math.max(...cohorts.map(([c]) => Number(c))) + 1;
 const site = Astro.site!;
 
 // the cabinet: one plank per cohort, everyone on it (a member who has not filled in a profile stands as their grey
@@ -57,10 +58,12 @@ const jsonld = people.map((m) => ({
           {[...cohorts].reverse().map(([c, ms]) => (
             <div>
               <dt><a href={`#c${c}`}>{t(ui.cohort(c), lang)}</a></dt>
-              <dd>{ms.map((m, i) => <>{i > 0 && (zh ? '、' : ', ')}<a class="nw" href={href(lang, `members/${m.id}`)}>{t(m.data.name, lang)}</a></>)}</dd>
+              <dd>{ms.map((m, i) => <>{i > 0 && (zh ? '、' : ', ')}<a class="nw" href={href(lang, `members/${m.id}`)} data-member={m.id}>{t(m.data.name, lang)}</a></>)}</dd>
             </div>
           ))}
         </dl>
+        {/* jury 24: under the roster the column stood empty beside the tall cabinet; the shelf that is still empty */}
+        <a class="next" href={href(lang, 'join')}><b>{zh ? `第 ${nextCohort} 屆` : `Cohort ${nextCohort}`}</b><span>{zh ? '下一層還空著，想放上自己的公仔？' : 'The next shelf is still empty. Want your figure on it?'}</span><span class="go">{zh ? '看怎麼加入 →' : 'How to join →'}</span></a>
       </div>
       <div class="cabinet has-cat" data-shelf data-shelf-stamp={shelfStamp}>
         <span class="cat-perch"><LabCat lang={lang} bubble="left" lines={[{ zh: '每個公仔都是成員自己挑顏色和配件的。', en: 'Each member picks their own figure color and prop.' }, { zh: '耳機、吉他、眼鏡……配件會透露他們的興趣。', en: 'Headphones, a guitar, glasses: the props give away their hobbies.' }, { zh: '我住在櫃子頂上，最高的那一層歸我。', en: 'I live on top of the cabinet. The top shelf is mine.' }]} /></span>
@@ -126,15 +129,23 @@ const jsonld = people.map((m) => ({
   .roster dd { min-width: 0; }
   /* 320 px: a 9em label column leaves ~150 px, narrower than "Yun-Cheng Chiang" kept on one line; label goes above */
   @media (max-width: 400px) { :global(html:lang(en)) .roster div { grid-template-columns: 1fr; gap: 0; } }
-  .roster dt { font: 600 14px/1.4 var(--f-body); color: var(--ink-2); }
+  .roster dt { font: 600 15px/1.4 var(--f-body); color: var(--ink-2); }
+  .next { display: grid; gap: var(--space-1); margin-top: var(--space-7); max-width: 26em; padding: var(--space-5); border: 2px dashed color-mix(in oklab, var(--accent) 55%, transparent); border-radius: var(--r-lg); color: var(--ink); text-decoration: none; transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+  .next b { font: 600 14px/1.4 var(--f-mono); color: var(--ink-2); }
+  .next span { font-size: 18px; line-height: 1.5; }
+  .next .go { font-size: 16px; font-weight: 600; color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) { .next:hover { transform: translateY(-3px); background: color-mix(in oklab, var(--accent) 6%, transparent); } }
+  @media (max-width: 899px) { .next { display: none; } }
   .roster dt a { color: inherit; text-decoration: none; }
   .roster dt a:hover { color: var(--accent); }
   /* touch: the cohort link was 84×21 px; a taller box, same look */
   @media (pointer: coarse) { .roster dt a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -11px; } }
-  .roster dd { margin: 0; line-height: 1.6; }
+  .roster dd { margin: 0; font-size: 18px; line-height: 1.6; }
+  .roster dd a.lit { color: var(--ink); background: color-mix(in oklab, var(--accent) 16%, transparent); border-radius: 4px; }
   /* touch: each name was 51×25 px; an invisible pad makes it ~45 px tall without moving the line (sideways it stops at the 、) */
   @media (pointer: coarse) { .roster dd a { position: relative; } .roster dd a::after { content: ''; position: absolute; inset: -10px -2px; } }
-  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--space-7); align-items: center; } /* jury 21: the cabinet is the page's focus: 600 px, up from 520 */ /* the heading sits level with the middle of the cabinet, not stranded above empty space */
+  /* jury 24: centred on the cabinet the title sat at y 327 under an empty band; it starts at the top like every other page */
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--space-7); align-items: start; } /* jury 21: the cabinet is the page's focus: 600 px, up from 520 */ /* the heading sits level with the middle of the cabinet, not stranded above empty space */
   /* R116 phones: the cat sits past the last figure on the top shelf instead of on its head */
   .cat-perch { right: 28px; top: -52px; }
   @media (max-width: 559px) { .cat-perch { right: 0; } }

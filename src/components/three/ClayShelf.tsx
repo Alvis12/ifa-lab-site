@@ -52,7 +52,7 @@ export default function ClayShelf({ rows, hint, hintTouch, open, openTouch }: Pr
   // the member's card further down lights up too, so the cabinet and the list point at the same person
   useEffect(() => {
     document.querySelectorAll('[data-member].lit').forEach((e) => e.classList.remove('lit'));
-    if (active) document.querySelector(`[data-member="${active.id}"]`)?.classList.add('lit');
+    if (active) document.querySelectorAll(`[data-member="${active.id}"]`).forEach((e) => e.classList.add('lit')); // card and roster name
   }, [active]);
 
   const onHover = (m: ShelfMember | null) => { if (!touch) setActive(m); };
