@@ -29,6 +29,21 @@ const [first, last] = (d.pages ?? '').split(/[–-]/);
 const url = new URL(href(lang, `papers/${paper.id}`), site).href;
 
 const plain = d.plain ? t(d.plain, lang) : '';
+// jury 24: 36 paper pages had no picture. Each gets its own short K-line, drawn from its id (same paper, same chart):
+// red up, green down (Taiwan), and the last candle, in the area's colour, is this paper
+const cover = (() => {
+  let h = 2166136261; for (const ch of paper.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+  const n = 16, out: { o: number; c: number; hi: number; lo: number }[] = [];
+  let v = 50;
+  for (let i = 0; i < n; i++) {
+    const o = v, c = i === n - 1 ? Math.max(...out.map((x) => x.hi), v) + 8 : v + (rnd() - 0.44) * 18;
+    out.push({ o, c, hi: Math.max(o, c) + rnd() * 5, lo: Math.min(o, c) - rnd() * 5 }); v = c;
+  }
+  const top = Math.max(...out.map((x) => x.hi)), bot = Math.min(...out.map((x) => x.lo));
+  const y = (x: number) => 8 + ((top - x) / (top - bot || 1)) * 84;
+  return out.map((k, i) => ({ x: 6 + i * 17, up: k.c >= k.o, y0: y(Math.max(k.o, k.c)), y1: y(Math.min(k.o, k.c)), hi: y(k.hi), lo: y(k.lo), me: i === n - 1 }));
+})();
 // 120–160 characters (describe): the plain summary, then facts the page shows: title, kind, year, venue, authors, area
 const description = zh
   ? describe([plain || d.title, plain && `論文原題：${d.title}。`, `${kindLabel}，${d.year} 年${d.venue ? `${d.status === 'forthcoming' ? '，即將刊登於' : '，刊於'} ${d.venue}` : ''}。`, `作者：${d.authors.join('、')}。`, `中央大學資管系 IFA Lab（邱信瑜老師）的${area.name.zh}研究。`], lang)
@@ -134,6 +149,14 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
     <aside class="side">
       {/* the paper at a glance beside the reading column: where it appeared, and the two things people come to do (read it, cite it) */}
       <div class="glance clay">
+        <svg class="cover" viewBox="0 0 280 100" preserveAspectRatio="none" aria-hidden="true">
+          {cover.map((k, i) => (
+            <g class:list={[k.me ? 'me' : k.up ? 'up' : 'dn']} style={`--i: ${i}`}>
+              <line x1={k.x + 6} x2={k.x + 6} y1={k.hi} y2={k.lo} />
+              <rect x={k.x} y={k.y0} width="12" height={Math.max(3, k.y1 - k.y0)} rx="3" />
+            </g>
+          ))}
+        </svg>
         <dl>
           <div><dt>{zh ? '類型' : 'Type'}</dt><dd>{kindLabel}{d.status === 'forthcoming' && (zh ? '（即將刊登）' : ' (forthcoming)')}</dd></div>
           {d.venue && <div><dt>{zh ? '期刊' : 'Journal'}</dt><dd lang="en"><em>{d.venue}</em></dd></div>}
@@ -267,6 +290,14 @@ const coAuthor = d.authors.find((a) => a !== 'Hsin-Yu Chiu');
   /* glance card above the related-papers pile; on one-column screens the main column already has these, so it hides */
   .side { display: grid; gap: var(--space-5); }
   .glance { display: grid; gap: var(--space-4); padding: var(--space-5); border-radius: var(--r-lg); background: color-mix(in oklab, var(--c) 10%, var(--surface)); }
+  .cover { display: block; width: calc(100% + 2 * var(--space-5)); max-width: none; height: 112px; margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0; padding: var(--space-3) var(--space-4) 0; box-sizing: border-box; border-radius: var(--r-lg) var(--r-lg) 0 0; background: color-mix(in oklab, var(--c) 18%, transparent); overflow: visible; }
+  .cover g { transform-box: fill-box; transform-origin: 50% 100%; animation: cover-rise var(--dur-slow) var(--ease-out) both; animation-delay: calc(var(--i) * 14ms); }
+  .cover line { stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+  .cover .up rect { fill: color-mix(in oklab, var(--clay-up) 70%, transparent); } .cover .up line { stroke: color-mix(in oklab, var(--clay-up) 70%, transparent); }
+  .cover .dn rect { fill: color-mix(in oklab, var(--clay-down) 70%, transparent); } .cover .dn line { stroke: color-mix(in oklab, var(--clay-down) 70%, transparent); }
+  .cover .me rect { fill: var(--c); stroke: var(--ink); stroke-width: 1.2; vector-effect: non-scaling-stroke; } .cover .me line { stroke: var(--ink); }
+  @keyframes cover-rise { from { opacity: 0; transform: scaleY(0.3); } }
+  @media (prefers-reduced-motion: reduce) { .cover g { animation: none; } }
   .glance dl { margin: 0; display: grid; gap: var(--space-2); }
   .glance dl div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: var(--space-3); align-items: baseline; }
   .glance dt { font: 600 14px/1.5 var(--f-body); color: var(--ink-2); }
