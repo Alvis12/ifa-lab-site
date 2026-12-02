@@ -510,13 +510,13 @@ const jsonld = journals.map((p) => ({
   .areas button[aria-pressed='true'] { background: var(--ink); color: var(--bg); }
   /* tablets: a touch tighter so all seven chips share one row instead of leaving one alone */
   @media (min-width: 768px) and (max-width: 1023px) { .areas { gap: 6px; } .areas button { padding-inline: 10px; gap: 6px; font-size: 14px; } }
-  .status { font-size: 14px; min-height: 1.5em; }
+  .status { font-size: 15px; min-height: 1.5em; }
   .reset.go { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
   .reset { min-height: 32px; padding: 0 var(--space-3); margin-left: var(--space-2); border: 1px solid var(--line, color-mix(in oklab, var(--ink) 25%, transparent)); border-radius: var(--r-full); background: none; color: var(--ink); font: inherit; cursor: var(--cur-paw, pointer); }
   .reset[hidden] { display: none; }
   .reset:hover { color: var(--accent); border-color: currentColor; }
   .jump[hidden] { display: none; }
-  .people { font-size: 14px; margin-top: calc(-1 * var(--space-1)); }
+  .people { font-size: 15px; margin-top: calc(-1 * var(--space-1)); }
   .title a { color: var(--ink); text-decoration-color: color-mix(in oklab, var(--ink) 30%, transparent); text-underline-offset: 4px; }
   .title a:hover { text-decoration-color: currentColor; }
   .copy { background: none; border: 0; padding: 0; min-height: 32px; color: var(--accent); font: 500 14px/1.4 var(--f-body); cursor: var(--cur-paw, pointer); text-decoration: underline; text-underline-offset: 3px; }
@@ -553,7 +553,7 @@ const jsonld = journals.map((p) => ({
   .pile a.working { background: color-mix(in oklab, var(--c) 14%, var(--bg)); box-shadow: inset 0 0 0 2.5px var(--c), 0 3px 5px var(--lo); }
   .num { font: 600 28px/1 var(--f-display); }
   .yr { font: 600 14px/1 var(--f-mono); color: var(--ink-2); padding-top: var(--space-2); border-top: 2px solid var(--line); width: 100%; text-align: center; }
-  .wall figcaption { font-size: 14px; }
+  .wall figcaption { font-size: 15px; }
   ::highlight(find) { background-color: color-mix(in oklab, var(--clay-sun) 55%, transparent); color: inherit; }
   .col { position: relative; }
   .perch { position: absolute; bottom: 100%; left: 50%; translate: -50% 4px; }
@@ -600,7 +600,7 @@ const jsonld = journals.map((p) => ({
   .authors { font-size: 15px; }
   /* a name never splits at its hyphen (Ya-|Ching), and a ' · ' never starts a line */
   .nm { white-space: nowrap; }
-  .meta { font-size: 14px; }
+  .meta { font-size: 15px; }
   /* R115 facts split by ·: the · rides in front of each item, and the p reaches 1.1em left of the column so a line's
      first · falls outside the clip (a wrap used to leave "2024 ·" dangling at a line end) */
   .dots { display: flex; flex-wrap: wrap; align-items: baseline; margin-left: -1.1em; clip-path: inset(-8px -8px -8px calc(1.1em - 4px)); }
@@ -628,13 +628,14 @@ const jsonld = journals.map((p) => ({
   .meta a { display: inline-block; padding-block: 3px; margin-block: -3px; min-width: 24px; text-align: center; }
   /* a name and the comma after it break as one: the link is an inline-block, and the line could break before the comma */
   .meta .nw { white-space: nowrap; }
+  @media (max-width: 479px) { .meta .nw { white-space: normal; } } /* "NSTC College Student Research Scholarship" alone is wider than a 320px card */
   /* touch: DOI / 全文 / 複製引用 were ~30 px; an invisible pad brings them to ~44 without changing the line */
   @media (pointer: coarse) { .meta a, .meta .copy { position: relative; } .meta a::after, .meta .copy::after { content: ''; position: absolute; inset: -7px -4px; } }
   .meta:has(.copy) { line-height: 2.2; }
   .pub :global(p:last-child) { overflow-wrap: anywhere; max-width: 42em; } /* about 40 characters a line, so the eye finds the next line */
   .grants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
-  .grants li { padding: var(--space-5); display: grid; gap: var(--space-2); align-content: start; }
-  @media (max-width: 767px) { .grants { grid-template-columns: 1fr; } }
+  .grants li { padding: var(--space-5); display: grid; gap: var(--space-2); align-content: start; min-width: 0; overflow-wrap: anywhere; }
+  @media (max-width: 767px) { .grants { grid-template-columns: minmax(0, 1fr); } } /* 1fr let a long English title push the card past a 320px screen */
   .pub:target, .pub.lit { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
   /* working papers and theses are short entries: two columns on wide screens */
   @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }

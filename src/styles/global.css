@@ -79,7 +79,7 @@
   color-scheme: light;
 }
 /* R118 large screens (jury 10 at 1920: content locked to 1168 with 376 px either side): the page grows to 1400 */
-@media (min-width: 1600px) { :root { --page: 1400px; } }
+@media (min-width: 1600px) { :root { --page: 1400px; } body { font-size: 18px; } } /* jury 24: at 1920 the body stayed 17px in a wider page */
 
 :root[data-theme='dark'] {
   --bg: #131922; --surface: #232d3b; --surface-2: #2f3a4b;
