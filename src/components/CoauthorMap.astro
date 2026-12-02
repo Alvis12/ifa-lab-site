@@ -61,7 +61,8 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
         <circle cx={q.x} cy={q.y} r={r(a)} />
         <text x={q.x + (right ? r(a) + 6 : left ? -r(a) - 6 : 0)} y={q.y + (left || right ? 4 : Math.sin(q.t) < 0 ? -r(a) - 6 : r(a) + 14)} text-anchor={right ? 'start' : left ? 'end' : 'middle'}>{a}</text>
         {/* jury 21: on a phone only the hub had a name; the repeat co-authors keep theirs, written toward the hub so they fit */}
-        {count.get(a)! > 1 && <text class="m" x={q.x + (right ? -r(a) - 8 : left ? r(a) + 8 : 0)} y={q.y + (left || right ? 8 : Math.sin(q.t) < 0 ? r(a) + 26 : -r(a) - 10)} text-anchor={right ? 'end' : left ? 'start' : 'middle'}>{a}</text>}
+        {/* jury 25: near the top or bottom a name written sideways ran across the next circle: there it goes toward the hub vertically */}
+        {count.get(a)! > 1 && (() => { const v = Math.abs(Math.sin(q.t)) > 0.75, sr = !v && right, sl = !v && left; return <text class="m" x={q.x + (sr ? -r(a) - 8 : sl ? r(a) + 8 : 0)} y={q.y + (sr || sl ? 8 : Math.sin(q.t) < 0 ? r(a) + 26 : -r(a) - 10)} text-anchor={sr ? 'end' : sl ? 'start' : 'middle'}>{a}</text>; })()}
       </g>
     ); })}
   </svg>
@@ -109,7 +110,9 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
     .who text { display: none; } .who circle { stroke-width: 2.5; }
     .who.many text.m { display: inline; font-size: 22px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
     [data-on] .who.lit text.m { display: none; }
-    .hub text { font-size: 24px; }
+    /* jury 25: at this size the hub's name touched its circle, and the names written inward touched the paper blocks: a halo in the page colour and a step down */
+    .hub text { font-size: 24px; transform: translateY(8px); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+    .who.many text.m { transform: translateY(4px); }
     [data-on] .who.lit text { display: inline; font-size: 24px; font-weight: 600; fill: var(--ink); }
   }
   @media (prefers-reduced-motion: reduce) { .edges line, .blk, .who circle, .who text { transition: none; } }
