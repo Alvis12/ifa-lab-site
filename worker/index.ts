@@ -904,6 +904,8 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
     { re: /\bESG\b|永續|\bsustainab\w*/i, tag: 'ESG', label: { zh: 'ESG', en: 'ESG' } },
     { re: /碳|排放|綠色|氣候|環保|\b(green|climate|environmental|carbon|emissions?|EUA)\b|\bthe environment\b/i, tag: 'carbon', label: { zh: '碳排放（歐盟碳權 EUA）', en: 'carbon emissions (EU carbon allowances, EUA)' } },
     { re: /資安|網路安全|駭客|被駭|\b(cyber\w*|hack\w*)\b/i, tag: 'cybersecurity', label: { zh: '資安事件', en: 'cybersecurity incidents' } },
+    // regress 20: "Has Prof. Chiu done any insurance-related research?" was refused by the model
+    { re: /保險|壽險|年金|長壽風險|死亡率|\b(insurance|insurers?|annuit\w*|longevity|mortality)\b/i, tag: 'insurance', label: { zh: '保險（死亡率連結商品）', en: 'insurance (mortality-linked products)' } },
   ];
   const topic = topics.find((t) => t.re.test(q));
   if (topic && !deictic && !/^\/(zh-tw|en)\/papers\//.test(at)
