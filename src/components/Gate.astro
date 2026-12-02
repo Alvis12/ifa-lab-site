@@ -34,7 +34,7 @@ const bars = [
       const wait = Math.max(0, 450 - (performance.now() - t0)); // never a flash
       setTimeout(() => {
         root.setAttribute('data-gate', 'out');
-        setTimeout(() => { root.removeAttribute('data-gate'); document.querySelector('.gate')?.remove(); }, 420);
+        setTimeout(() => { root.removeAttribute('data-gate'); document.querySelector('.gate')?.remove(); }, 320);
       }, wait);
     };
     const ready = () => { const hs = [...document.querySelectorAll(HOSTS)]; return hs.length > 0 && hs.every((h) => h.hasAttribute('data-live') || h.hasAttribute('data-flat')); };
@@ -42,7 +42,7 @@ const bars = [
     const mo = new MutationObserver(check);
     const arm = () => {
       mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-live', 'data-flat'] });
-      setTimeout(open, 900); // R91: the opening waits for the scene itself, the loader need not (jury 12: 1400 felt long)
+      setTimeout(open, 700); // R91: the opening waits for the scene itself, the loader need not (jury 12: 1400 felt long; jury 20: 900 + the fade still read as 1.5–2 s of waiting)
       // a click or a key lets an impatient visitor in at once
       addEventListener('pointerdown', open, { once: true });
       addEventListener('keydown', open, { once: true });
@@ -58,10 +58,10 @@ const bars = [
   .gate { display: none; }
   :global(html[data-gate]) .gate {
     position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg);
-    transition: opacity 400ms var(--ease-out), visibility 0s linear 400ms;
+    transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
   }
   :global(html[data-gate='out']) .gate { opacity: 0; visibility: hidden; }
-  :global(html[data-gate='out']) .bars { transform: translateY(-12px) scale(0.96); transition: transform 400ms var(--ease-out); }
+  :global(html[data-gate='out']) .bars { transform: translateY(-12px) scale(0.96); transition: transform 300ms var(--ease-out); }
   .inner { display: grid; justify-items: center; gap: var(--space-3); }
   .bars { display: flex; align-items: flex-end; gap: 10px; height: 96px; }
   .bar { position: relative; width: 22px; height: calc(var(--h) + var(--o)); display: flex; align-items: flex-end; }
