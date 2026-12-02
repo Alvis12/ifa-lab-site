@@ -57,9 +57,11 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
     {blocks.map((b) => <rect class={`blk ${b.who.map((a) => `p-${slug(a)}`).join(' ')}`} x={b.x - 7} y={b.y - 7} width="14" height="14" rx="4" style={`--c: ${clay(b.area)}`} />)}
     <g class="hub"><circle cx={cx} cy={cy} r="22" /><text x={cx} y={cy + 42} text-anchor="middle">{zh ? '邱信瑜' : 'H.-Y. Chiu'}</text></g>
     {order.map((a) => { const q = pos.get(a)!, left = Math.cos(q.t) < -0.2, right = Math.cos(q.t) > 0.2; return (
-      <g class={`who p-${slug(a)}`} data-who={slug(a)}>
+      <g class={`who p-${slug(a)}${count.get(a)! > 1 ? ' many' : ''}`} data-who={slug(a)}>
         <circle cx={q.x} cy={q.y} r={r(a)} />
         <text x={q.x + (right ? r(a) + 6 : left ? -r(a) - 6 : 0)} y={q.y + (left || right ? 4 : Math.sin(q.t) < 0 ? -r(a) - 6 : r(a) + 14)} text-anchor={right ? 'start' : left ? 'end' : 'middle'}>{a}</text>
+        {/* jury 21: on a phone only the hub had a name; the repeat co-authors keep theirs, written toward the hub so they fit */}
+        {count.get(a)! > 1 && <text class="m" x={q.x + (right ? -r(a) - 8 : left ? r(a) + 8 : 0)} y={q.y + (left || right ? 8 : Math.sin(q.t) < 0 ? r(a) + 26 : -r(a) - 10)} text-anchor={right ? 'end' : left ? 'start' : 'middle'}>{a}</text>}
       </g>
     ); })}
   </svg>
@@ -94,6 +96,7 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
   .hub circle { fill: var(--clay-blue); filter: drop-shadow(2px 3px 3px var(--lo)); }
   .hub text, .who text { font: 600 13px/1 var(--f-body); fill: var(--ink); }
   .who circle { fill: var(--surface); stroke: color-mix(in oklab, var(--ink) 30%, transparent); stroke-width: 1.5; filter: drop-shadow(1px 2px 2px var(--lo)); transition: fill var(--dur-fast) var(--ease-out); }
+  .who text.m { display: none; }
   .who text { fill: var(--ink-2); font-weight: 500; transition: opacity var(--dur-fast) var(--ease-out); }
   [data-on] .edges line, [data-on] .blk, [data-on] .who text { opacity: 0.25; }
   [data-on] .lit, [data-on] .who.lit text { opacity: 1; }
@@ -104,6 +107,8 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
      its name, and picking a name below shows that person and their co-authors at a readable size (24 units ≈ 12 px) */
   @media (max-width: 599px) {
     .who text { display: none; } .who circle { stroke-width: 2.5; }
+    .who.many text.m { display: inline; font-size: 22px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+    [data-on] .who.lit text.m { display: none; }
     .hub text { font-size: 24px; }
     [data-on] .who.lit text { display: inline; font-size: 24px; font-weight: 600; fill: var(--ink); }
   }
