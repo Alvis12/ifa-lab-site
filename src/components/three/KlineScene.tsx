@@ -376,6 +376,8 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       onMine(true);
       return;
     }
+    // jury 21: a pull that left the board selected the year text beside it; a mouse pull starts no text selection
+    e.nativeEvent.preventDefault();
     if (!same) { setMine({ x, z }); mineH.current.to = 0.18; }
     const h0 = same ? mineH.current.to : 0.18;
     pull.current = { y: e.nativeEvent.clientY };

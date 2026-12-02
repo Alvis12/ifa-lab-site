@@ -25,6 +25,8 @@ const bars = [
   (() => {
     const root = document.documentElement;
     if (!root.hasAttribute('data-gate')) return;
+    const showWord = () => document.querySelector('.gate')?.classList.add('fonts');
+    if (document.fonts) { document.fonts.ready.then(showWord); setTimeout(showWord, 400); } else showWord();
     const HOSTS = '[data-kline],[data-walk],[data-shelf]';
     const t0 = performance.now();
     let opened = false;
@@ -34,7 +36,7 @@ const bars = [
       const wait = Math.max(0, 450 - (performance.now() - t0)); // never a flash
       setTimeout(() => {
         root.setAttribute('data-gate', 'out');
-        setTimeout(() => { root.removeAttribute('data-gate'); document.querySelector('.gate')?.remove(); }, 320);
+        setTimeout(() => { root.removeAttribute('data-gate'); document.querySelector('.gate')?.remove(); }, 440);
       }, wait);
     };
     const ready = () => { const hs = [...document.querySelectorAll(HOSTS)]; return hs.length > 0 && hs.every((h) => h.hasAttribute('data-live') || h.hasAttribute('data-flat')); };
@@ -62,6 +64,10 @@ const bars = [
   }
   :global(html[data-gate='out']) .gate { opacity: 0; visibility: hidden; }
   :global(html[data-gate='out']) .bars { transform: translateY(-12px) scale(0.96); transition: transform 300ms var(--ease-out); }
+  /* jury 21: while the cover faded, its words and bars showed on top of the page's text. The words and bars go first
+     (160 ms), then the cover (from 120 ms) */
+  :global(html[data-gate='out']) .inner { opacity: 0; transition: opacity 160ms var(--ease-out); }
+  :global(html[data-gate='out']) .gate { transition-delay: 120ms, 420ms; }
   .inner { display: grid; justify-items: center; gap: var(--space-3); }
   .bars { display: flex; align-items: flex-end; gap: 10px; height: 96px; }
   .bar { position: relative; width: 22px; height: calc(var(--h) + var(--o)); display: flex; align-items: flex-end; }
@@ -77,6 +83,8 @@ const bars = [
     22%, 78% { transform: none; opacity: 1; }
     100% { transform: translateY(-6px); opacity: 0; }
   }
-  .word { margin: var(--space-2) 0 0; font: 600 22px/1 var(--f-display); letter-spacing: -0.01em; }
+  /* jury 21: the name showed in the fallback face first, then swapped; it waits (up to 400 ms) for the brand face */
+  .word { margin: var(--space-2) 0 0; font: 600 22px/1 var(--f-display); letter-spacing: -0.01em; opacity: 0; transition: opacity 160ms var(--ease-out); }
+  .gate.fonts .word { opacity: 1; }
   .note { margin: 0; font-size: 14px; color: var(--ink-2); }
 </style>

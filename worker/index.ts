@@ -875,7 +875,7 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
       src: ['#faq-h', '#road-h'] },
     { // coming from another field
       re: /(不是讀|不是唸|沒學過|沒修過|沒讀過|沒有.{0,6}背景|非本科|非資管|跨領域|轉領域|外系|\b(background|not from|never (?:studied|took)|didn't study|non-(?:it|im|cs|finance))\b)/i,
-      also: /申請|加入|進|可以|能不能|收|\b(apply|join|get in|accept\w*|admit\w*|can i)\b/i, not: /老師|教授|\bprof\w*|\bchiu\b|銀行|\bbank\w*/i,
+      also: /申請|加入|進|可以|能不能|收|需要|要先|一定要|\b(apply|join|get in|accept\w*|admit\w*|can i|need|have to|must)\b/i, not: /老師|教授|\bprof\w*|\bchiu\b|銀行|\bbank\w*/i,
       zh: (s) => `${needQ.test(s) && !/可以|能不能/.test(s) ? '不用。' : '可以。'}實驗室適合「想拿真實資料做研究的學生」，不懂金融也沒關係[1]。不是資管背景的話，系上規定的先修課（資料庫管理、系統分析與設計；管理組另要經濟、會計、統計三選二，資訊系統組要程式設計 6 學分和資料結構 3 學分）沒修過的要先排進課表，先修課不列入畢業學分[2]。`,
       en: (s) => `${needQ.test(s) && !/\bcan i\b/i.test(s) ? 'No.' : 'Yes.'} The lab is for "students who want to do research on real data", and no finance background is needed [1]. Coming from outside information management, plan in the department’s prerequisites you have not taken (database management and systems analysis & design; two of economics, accounting and statistics on the management track, or 6 credits of programming and 3 of data structures on the information systems track); they do not count toward the degree [2].`,
       src: ['#faq-h', '#road-h'] },

@@ -354,9 +354,11 @@ const jsonld = journals.map((p) => ({
   for (const b of buttons) b.addEventListener('click', () => {
     const area = b.dataset.area ?? '';
     apply(area);
-    history.replaceState(null, '', area ? `#${area}` : location.pathname);
+    history.replaceState(null, '', `${location.pathname}${location.search}${area ? `#${area}` : ''}`);
   });
-  find?.addEventListener('input', () => apply(current));
+  // jury 21: a search could not be shared; the words go into ?q= (kept with the area's #hash), and a link with ?q= opens searched
+  const keepQ = () => { const v = find?.value.trim() ?? ''; history.replaceState(null, '', `${location.pathname}${v ? `?q=${encodeURIComponent(v)}` : ''}${location.hash}`); };
+  find?.addEventListener('input', () => { apply(current); keepQ(); });
   // Enter takes you down to the first result (the list starts below the first screen)
   find?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
@@ -373,7 +375,10 @@ const jsonld = journals.map((p) => ({
   // R113 K-meow shows the way to one paper (AskCat): a filtered-out row is shown again first
   addEventListener('kmeow:reveal', (e) => { const el = (e as CustomEvent).detail as HTMLElement; if (el?.closest('[hidden]')) apply(''); });
   const fromHash = location.hash.slice(1);
-  if (buttons.some((b) => b.dataset.area === fromHash && fromHash)) apply(fromHash, true);
+  const fromQ = new URLSearchParams(location.search).get('q')?.slice(0, 80) ?? '';
+  if (fromQ && find) find.value = fromQ;
+  const hashArea = buttons.some((b) => b.dataset.area === fromHash && fromHash) ? fromHash : '';
+  if (hashArea || fromQ) apply(hashArea, true);
 
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-brick]')) {
     a.addEventListener('click', (e) => {
