@@ -111,7 +111,7 @@ const links = [
       </div>
       <div class="who">
         <p class="eyebrow">{t(ui.cohort(d.cohort), lang)}{d.founder ? ` · ${t(ui.founder, lang)}` : ''}</p>
-        <h1 data-vt-dest="name">{name}</h1>
+        <h1 class="clay-h1" data-vt-dest="name" style={`--x: var(--clay-${d.figure.clay})`}>{name}</h1>
         {zh && enName && <p class="en" lang="en">{enName}{d.handle && <span class="handle"> / {d.handle}</span>}</p>}
         {!zh && d.handle && <p class="en" lang="en"><span class="handle">{d.handle}</span></p>}
         {d.headline && <p class="muted">{t(d.headline, lang)}</p>}
