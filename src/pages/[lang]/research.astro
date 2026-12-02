@@ -121,7 +121,7 @@ const jsonld = journals.map((p) => ({
         {areas.map((a) => <li id={a.key}><button type="button" class="chip" data-area={a.key} aria-pressed="false" style={`--c: var(--clay-${a.clay})`}><i aria-hidden="true"></i>{t(a.short ?? a.name, lang)}</button></li>)}
       </ul>
       <label class="find js-only"><span class="vh">{zh ? '搜尋論文' : 'Search the papers'}</span><input type="search" data-find placeholder={zh ? '搜尋標題、作者、期刊或年份' : 'Search title, author, journal or year'} autocomplete="off" /></label>
-      <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
+      <p class="muted status" aria-live="polite"><span data-status></span> <button type="button" class="reset go" data-go hidden>{zh ? '看結果 ↓' : 'See results ↓'}</button><button type="button" class="reset" data-reset hidden>{zh ? '清除篩選' : 'Clear filters'}</button></p>
       {/* jury 17: a search with no match left one small line; it now says what search reads and hands the words to K-meow */}
       <div class="empty" data-empty hidden>
         <p>{zh ? '搜尋只比對標題、作者、期刊、領域和每篇的白話摘要。換個說法，或讓 K 喵幫你找：' : 'Search reads titles, authors, journals, areas and each paper’s plain summary. Try other words, or let K-meow look:'}</p>
@@ -327,10 +327,12 @@ const jsonld = journals.map((p) => ({
     for (const a of document.querySelectorAll<HTMLElement>('.jump a[href="#g-h"], .jump a[href="#s-h"]')) a.hidden = !!area || !!q;
     const label = buttons.find((b) => b.dataset.area === area)?.textContent?.trim();
     // what the count is made of, by kind (期刊論文 6・工作論文 2), instead of one total with a blanket qualifier
-    const what = [area && label, q && `「${find!.value.trim()}」`].filter(Boolean).join(zh ? '＋' : ' + ');
+    const what = [area && label, q && (zh ? `「${find!.value.trim()}」` : `“${find!.value.trim()}”`)].filter(Boolean).join(zh ? '＋' : ' + ');
     status.textContent = what ? `${what}${zh ? '：' : ': '}${parts.length ? parts.join(zh ? '・' : ' · ') : (zh ? '沒有符合的' : 'nothing matches')}` : '';
     // R115 any filter can be undone in one press; with every chip gone the jump bar would be a lone 跳到 label
     reset.hidden = !what;
+    const go = document.querySelector<HTMLElement>('[data-go]');
+    if (go) go.hidden = !q || !items.some((li) => !li.hidden);
     const jump = document.querySelector<HTMLElement>('.jump');
     if (jump) jump.hidden = ![...jump.querySelectorAll('a')].some((a) => !a.hidden);
     moreHint();
@@ -360,12 +362,17 @@ const jsonld = journals.map((p) => ({
   const keepQ = () => { const v = find?.value.trim() ?? ''; history.replaceState(null, '', `${location.pathname}${v ? `?q=${encodeURIComponent(v)}` : ''}${location.hash}`); };
   find?.addEventListener('input', () => { apply(current); keepQ(); });
   // Enter takes you down to the first result (the list starts below the first screen)
+  const toFirst = () => {
+    const g = items.find((li) => !li.hidden)?.closest('.group');
+    (g && document.getElementById(g.getAttribute('aria-labelledby') ?? ''))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  };
   find?.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const g = items.find((li) => !li.hidden)?.closest('.group');
-    (g && document.getElementById(g.getAttribute('aria-labelledby') ?? ''))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    toFirst();
   });
+  // jury 22: typing dimmed the chart but the list sat below the first screen; a button beside the count goes there
+  document.querySelector('[data-go]')?.addEventListener('click', toFirst);
   reset.addEventListener('click', () => {
     if (find) find.value = '';
     apply('');
@@ -489,6 +496,7 @@ const jsonld = journals.map((p) => ({
   /* tablets: a touch tighter so all seven chips share one row instead of leaving one alone */
   @media (min-width: 768px) and (max-width: 1023px) { .areas { gap: 6px; } .areas button { padding-inline: 10px; gap: 6px; font-size: 14px; } }
   .status { font-size: 14px; min-height: 1.5em; }
+  .reset.go { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
   .reset { min-height: 32px; padding: 0 var(--space-3); margin-left: var(--space-2); border: 1px solid var(--line, color-mix(in oklab, var(--ink) 25%, transparent)); border-radius: var(--r-full); background: none; color: var(--ink); font: inherit; cursor: var(--cur-paw, pointer); }
   .reset[hidden] { display: none; }
   .reset:hover { color: var(--accent); border-color: currentColor; }
