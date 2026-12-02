@@ -25,7 +25,7 @@ export const GET: APIRoute = async () => {
     members: members.map((m) => ({
       id: m.id, name: m.data.name, cohort: m.data.cohort, status: m.data.status, now: m.data.now ?? null, degree: m.data.degree, founder: !!m.data.founder,
       headline: m.data.headline, education: m.data.education, experience: m.data.experience, awards: m.data.awards,
-      research: m.data.research, projects: m.data.projects, filled: !!m.data.bio,
+      research: m.data.research, projects: m.data.projects, filled: !!m.data.bio, bio: m.data.bio ?? null,
     })),
     grants,
     events,

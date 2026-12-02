@@ -280,12 +280,57 @@ function enNamesBack(answer: string, authors: string[], known: (zh: string) => b
 
 const json = (o: unknown, status = 200) => Response.json(o, { status, headers: { 'Cache-Control': 'no-store' } });
 
+// jury 19: 「How do I apply, and how many asset pricing papers are there?」 answered only the count: the data routes
+// return on the first thing they recognise. A question that asks two or three separate things is asked part by part;
+// when every part has a fixed answer from the data they are joined, otherwise the whole question goes on as before.
+// The inner calls carry a per-instance token so they skip the rate limit (an outside caller cannot forge it).
+const PART = crypto.randomUUID();
+function splitAsk(q: string): string[] | null {
+  const en = /[a-z]{3}/i.test(q) && !/[\u3400-\u9fff]/.test(q);
+  const raw = en
+    ? q.split(/\?\s+|,?\s+and\s+(?=(?:how|what|where|when|who|which|is|are|do|does|did|can|could)\b)/i)
+    : q.split(/[？?；;]+(?=\S)|，(?=還有|另外|以及|然後|再來|也想問)(?:還有|另外|以及|然後|再來|也想問)?/);
+  const parts = raw.map((x) => x.trim().replace(/^(and|also)\s+/i, '')).filter(Boolean);
+  if (parts.length < 2 || parts.length > 3) return null;
+  // a short follow-up (刊在哪？) or one that points back (他、that one) belongs to the part before it
+  if (parts.some((x) => [...x].length < (en ? 12 : 4))) return null;
+  if (parts.slice(1).some((x) => /他|她|它|這|那|\b(he|she|it|they|this|that|those|his|her|their)\b/i.test(x))) return null;
+  return parts;
+}
+
 async function ask(req: Request, env: Env): Promise<Response> {
+  const inner = req.headers.get('X-Ask-Part') === PART;
+  if (!inner && req.method === 'POST') {
+    try {
+      const b = (await req.clone().json()) as { q?: unknown; lang?: unknown; page?: unknown };
+      const parts = splitAsk(String(b.q ?? '').trim().slice(0, 400));
+      if (parts) {
+        const ip = req.headers.get('CF-Connecting-IP') ?? 'anon';
+        if (env.ASK_LIMIT && !(await env.ASK_LIMIT.limit({ key: ip })).success) return json({ error: 'slow down', mode: 'limited' }, 429);
+        const outs = await Promise.all(parts.map((x) => ask(new Request(req.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Ask-Part': PART }, body: JSON.stringify({ q: x, lang: b.lang, page: b.page }) }), env)
+          .then((r) => r.json() as Promise<{ answer?: string; mode?: string; sources?: unknown[] }>)));
+        // parts answered from the same page (email + office, both in the join page's FAQ) are left to the whole-question
+        // path, whose FAQ matching already answers them once
+        const firsts = outs.map((o) => (o.sources?.[0] as { url?: string } | undefined)?.url ?? '');
+        if (outs.every((o) => o.mode === 'page' && o.answer) && new Set(firsts).size === firsts.length) {
+          let off = 0;
+          const answer = outs.map((o) => { const t = o.answer!.replace(/\[(\d+)\]/g, (_m, n) => `[${+n + off}]`); off += o.sources?.length ?? 0; return t; }).join('\n\n');
+          return json({ answer, mode: 'page', sources: outs.flatMap((o) => o.sources ?? []) });
+        }
+        return askOne(req, env, true, false); // the limit was taken above
+      }
+    } catch { /* fall through to the whole question */ }
+  }
+  return askOne(req, env, inner, inner);
+}
+
+/** skipLimit: the rate limit was already taken; dataOnly: a part of a split question, answered from the data or not at all */
+async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = false): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   const origin = new URL(req.url).origin;
   if (req.headers.get('Origin') && req.headers.get('Origin') !== origin) return json({ error: 'forbidden' }, 403);
   const ip = req.headers.get('CF-Connecting-IP') ?? 'anon';
-  if (env.ASK_LIMIT && !(await env.ASK_LIMIT.limit({ key: ip })).success) return json({ error: 'slow down', mode: 'limited' }, 429);
+  if (!skipLimit && env.ASK_LIMIT && !(await env.ASK_LIMIT.limit({ key: ip })).success) return json({ error: 'slow down', mode: 'limited' }, 429);
   let q = '', lang = 'zh-tw', at = '';
   try {
     const b = (await req.json()) as { q?: unknown; lang?: unknown; page?: unknown };
@@ -396,7 +441,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
         [/^(推薦|推薦系統|recommender( systems?)?|recommendation)$/i, ['推薦', 'recommend']],
       ];
       const words = (SYN.find(([re]) => re.test(raw))?.[1] ?? [raw]).map((w) => w.toLowerCase());
-      type TM = { id: string; name: Bi; status: string; research?: string[]; projects?: { name: string; desc?: Bi }[] };
+      type TM = { id: string; name: Bi; status: string; research?: string[]; projects?: { name: string; desc?: Bi }[]; bio?: Bi | null };
       type TF = { members: TM[]; papers: { title: string; tags?: string[]; plain?: Bi; authors: string[] }[]; theses: { member: string; title: Bi; plain?: Bi | null }[] };
       let f: TF | null = null;
       try { f = (await loadFacts(env, origin)) as unknown as TF; } catch { /* the model then */ }
@@ -409,10 +454,12 @@ async function ask(req: Request, env: Env): Promise<Response> {
           const pa = f.papers.find((x) => m.name.en && x.authors.includes(m.name.en) && (hit(x.title) || x.tags?.some(hit) || hit(x.plain?.zh) || hit(x.plain?.en)));
           const pr = m.projects?.find((x) => hit(x.name) || hit(x.desc?.zh) || hit(x.desc?.en));
           const ri = m.research?.find(hit);
+          const bi = hit(m.bio?.zh) || hit(m.bio?.en);
           const why = th ? (isEn ? `master's thesis "${th.title.en}"` : `碩士論文〈${th.title.zh}〉`)
             : pa ? (isEn ? `paper "${pa.title}"` : `論文〈${pa.title}〉`)
             : pr ? (isEn ? `project ${pr.name}` : `專案「${pr.name}」`)
-            : ri ? (isEn ? `research interest: ${ri}` : `研究興趣：${ri}`) : '';
+            : ri ? (isEn ? `research interest: ${ri}` : `研究興趣：${ri}`)
+            : bi ? (isEn ? 'named in their profile' : '個人簡介提到') : '';
           if (why) rows.push({ m, why });
         }
         const sources = rows.map(({ m }) => ({ title: isEn ? `${m.name.en} · IFA Lab` : `${m.name.zh}｜IFA Lab`, url: `/${lang}/members/${m.id}/`, text: '' }));
@@ -994,6 +1041,7 @@ async function ask(req: Request, env: Env): Promise<Response> {
   try { for (const m of (await loadFacts(env, origin)).members) zhNames.add(m.name.zh); } catch { /* names from the passages only */ }
   const coAuthors = [...new Set(ap.flatMap((p) => p.authors))];
   const names = (t: string) => enNamesBack(t, coAuthors, (zh) => zhNames.has(zh) || hits.some((p) => p.text.includes(zh)));
+  if (dataOnly) return json({ mode: 'none' });
   // 1) the lab's Spark, when a model is running there. The model is shared with the rest of the lab; when its slots
   //    are all busy an answer queued for 70-90 s (11/29). So: give the Spark 4 s (R101: it was busy for every question on 11/29, and the 10 s wait made the slowest answer 25 s); after that, Workers AI answers too,
   //    and whichever answers first is sent.

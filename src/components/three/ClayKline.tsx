@@ -245,7 +245,13 @@ export default function ClayKline({ bars, steps = [], hint, hintTouch, unit, wak
     const c = `${(r.left + at.x * r.width).toFixed(0)}px ${(r.top + at.y * r.height).toFixed(0)}px`;
     // jury 10: the colour is lit from the candle like clay (not a flat fill), and the menu stays on top of it
     flood.style.setProperty('--at', c);
+    // jury 19: the screen of one colour held still for most of a second while the page opened; the area's name rises in it
+    const word = document.createElement('span');
+    word.textContent = bar.name;
+    flood.append(word);
     document.body.append(flood);
+    word.animate([{ opacity: 0, transform: 'translateY(16px) scale(0.96)' }, { opacity: 1, transform: 'none' }],
+      { duration: 360, delay: DIVE_MS * 0.8, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
     document.documentElement.classList.add('kline-diving');
     // jury 13 had cut the flood to a lump 42 % of the screen wide; the owner (12/02) wants the dive back: the colour grows
     // from the candle until it fills the screen (the research page is prerendered on hover, so it no longer waits on a load)
