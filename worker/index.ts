@@ -437,9 +437,9 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
   // regress: 「哪些成員的研究跟台股有關？」 went to the model, which listed every member with "not mentioned". Members whose
   // interests, thesis, papers or projects name the topic come from the data; the rest are left out
   {
-    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*(?:相關|有關)的?(?:研究|題目|論文)/);
+    const tz = q.match(/(?:跟|和|與|關於|有關)\s*「?([^「」？?，,。]{1,16}?)」?\s*(?:有關|相關)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*的(?:成員|人|學生|學長姐|同學)|(?:研究|做|在做)\s*「?([^「」？?，,。的]{1,16}?)」?\s*(?:相關|有關)的?(?:研究|題目|論文)|(?:成員|誰|哪些人|哪位|哪幾位)\s*(?:有在|在|有)?\s*(?:做|研究|碰)\s*「?([^「」？?，,。]{1,24}?)」?\s*(?:的?(?:研究|題目|主題))?\s*[？?]?$/);
     const te = q.match(/\b(?:which|who|any)\b.*\b(?:members?|students?|alumni|people)\b.*?\b(?:research\w*|work\w*|stud\w*)\b\s+(?:on|about|related to|in|with)\s+(?:the\s+)?([a-z][\w &'-]{1,40}?)\s*\??$/i);
-    const raw = (tz?.[1] ?? tz?.[2] ?? tz?.[3] ?? te?.[1] ?? '').trim();
+    const raw = (tz?.[1] ?? tz?.[2] ?? tz?.[3] ?? tz?.[4] ?? te?.[1] ?? '').trim();
     if (raw && /成員|學生|學長姐|同學|誰|哪些人|哪位|\b(members?|students?|alumni|who)\b/i.test(q) && !/^(這|那|什麼|哪)/.test(raw) && !/誰|哪|什麼|甚麼|\b(who|which|what)\b/i.test(raw) && !/這篇|那篇|本篇/.test(q)) {
       const SYN: [RegExp, string[]][] = [
         [/^(台股|臺股|台灣股市|臺灣股市|台灣股票|taiwan(ese)? stocks?|taiwan stock market|twse)$/i, ['台股', '臺股', '台灣股', '臺灣股', '台灣上市', 'taiwan stock', 'taiwanese stock', 'in taiwan', 'taiwan equit', 'twse']],
@@ -447,8 +447,12 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
         [/^(基金|共同基金|mutual funds?|funds?)$/i, ['基金', 'fund']],
         [/^(esg|永續|sustainab\w*)$/i, ['esg', '永續', 'sustainab']],
         [/^(推薦|推薦系統|recommender( systems?)?|recommendation)$/i, ['推薦', 'recommend']],
+        // jury 21: "Which members work on LLMs?" found no one (Generative AI & Agent Systems, an LLM working paper)
+        [/^(llms?|large language models?|大型語言模型|語言模型|生成式\s*ai|生成式人工智慧|generative ai|gen\s?ai|ai\s*代理|ai agents?|agents?|gpt)$/i, ['llm', 'large language', '語言模型', '生成式', 'generative', 'genai', 'agent', '代理', 'gpt']],
       ];
-      const words = (SYN.find(([re]) => re.test(raw))?.[1] ?? [raw]).map((w) => w.toLowerCase());
+      // 「大型語言模型或生成式 AI」 asks for either; "LLMs" is LLM
+      const words = [...new Set(raw.split(/\s*(?:或|、|和|及|與|\/|,|\bor\b|\band\b)\s*/i).filter(Boolean)
+        .flatMap((r) => SYN.find(([re]) => re.test(r) || re.test(r.replace(/s$/i, '')))?.[1] ?? [r.replace(/(?<=\w{3})s$/i, '')]))].map((w) => w.toLowerCase());
       type TM = { id: string; name: Bi; status: string; research?: string[]; projects?: { name: string; desc?: Bi }[]; bio?: Bi | null };
       type TF = { members: TM[]; papers: { title: string; tags?: string[]; plain?: Bi; authors: string[] }[]; theses: { member: string; title: Bi; plain?: Bi | null }[] };
       let f: TF | null = null;
@@ -858,7 +862,9 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
   // topics; a question that also asks anything else still goes to the model.
   const en = lang === 'en';
   const J = (h: string) => `/${lang}/join/${h}`;
-  const parts = q.split(/[？?；;。]+/).map((s) => s.trim()).filter((s) => s.length >= 2);
+  // jury 21: "How do I apply, and do I need a finance background?" answered only the second half: ", and <question>" is
+  // a second part too
+  const parts = q.split(/[？?；;。]+|,?\s+and\s+(?=(?:how|what|where|when|do|does|is|are|can|could|should)\b)|，(?=還有|另外|以及|然後)/i).map((s) => s.trim()).filter((s) => s.length >= 2);
   const needQ = /要|需要|一定|必須|規定|條件|門檻|\b(need|have to|must|required?|requirement|necessary|mandatory|do i|is it|should i)\b/i;
   const faqTopics: { id?: string; re: RegExp; not?: RegExp; also?: RegExp; zh: (s: string) => string; en: (s: string) => string; src: string[] }[] = [
     { // publishing as a condition for graduating
@@ -904,7 +910,8 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
       en: () => 'Yes. The website says trips to present papers abroad are supported, as is equipment for your research [1]; it does not say how much, so email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) for details.',
       src: ['#faq-h'] },
   ];
-  const faqHit = parts.map((s) => faqTopics.find((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)));
+  // jury 21: 「老師的 email 跟辦公室在哪？」 matched 'where' first and lost the email; the contact answer gives both
+  const faqHit = parts.map((s) => { const hs = faqTopics.filter((t) => t.re.test(s) && (!t.also || t.also.test(s)) && !t.not?.test(s)); return hs.find((t) => t.id === 'contact') ?? hs[0]; });
   // the contact answer already gives both rooms: asked together with "where is the office", it answers once
   if (faqHit.some((t) => t?.id === 'contact')) faqHit.forEach((t, k) => { if (t?.id === 'where') faqHit[k] = faqHit.find((x) => x?.id === 'contact'); });
   if (!deictic && parts.length && faqHit.every(Boolean)) {
