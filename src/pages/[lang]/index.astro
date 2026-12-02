@@ -351,8 +351,11 @@ const description = zh
   /* R110: diving into a candle: the year control and the caption step aside so only the board flies at the camera */
   .visual :global(.kline-canvas[data-diving] > :not(:first-child)) { opacity: 0; transition: opacity 160ms var(--ease-out); }
   .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
-  .visual[data-intro-due]:not([data-live]) :global(.stage) { opacity: 0; animation: stage-back var(--dur-slow) 4s forwards; }
-  @keyframes stage-back { to { opacity: 1; } }
+  /* jury 22: on a slow first visit the right half stood empty until three.js came; the board now shows as a faint
+     preview after 0.6 s (the opening then grows it again from 2014), and fully after 4 s if 3D never comes */
+  .visual[data-intro-due]:not([data-live]) :global(.stage) { opacity: 0; filter: saturate(0.4); animation: stage-ghost var(--dur-slow) 600ms forwards, stage-back var(--dur-slow) 4s forwards; }
+  @keyframes stage-ghost { to { opacity: 0.4; } }
+  @keyframes stage-back { to { opacity: 1; filter: none; } }
   /* the capture: only the matching file downloads (a custom property holding url() fetches nothing until used) */
   @media (min-width: 768px), (max-width: 559px) {
     .visual { --pc-l: url(/kline/compact-light.webp); --pc-d: url(/kline/compact-dark.webp); --p-l: var(--pw-l); --p-d: var(--pw-d); }
