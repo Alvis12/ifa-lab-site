@@ -339,8 +339,11 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
     lang = b.lang === 'en' ? 'en' : 'zh-tw';
     // jury 20: "Who is the advisor…" asked on a Chinese page came back in Chinese. The answer follows the question's
     // language: English words and no Chinese is English, Chinese characters are Chinese, whatever page it was asked on
-    if (/[\u3400-\u9fff]/.test(String(b.q ?? ''))) lang = 'zh-tw';
-    else if ((String(b.q ?? '').match(/[a-z]{2,}/gi) ?? []).length >= 3) lang = 'en';
+    // regress 22: "Is this one based on somebody's 碩論?" is English with one Chinese word: the language with more of the
+    // question wins (English words against Chinese characters)
+    const words = (String(b.q ?? '').match(/[a-z]{2,}/gi) ?? []).length, han = (String(b.q ?? '').match(/[\u3400-\u9fff]/g) ?? []).length;
+    if (words >= 3 && words > han) lang = 'en';
+    else if (han >= 2) lang = 'zh-tw';
     at = String(b.page ?? '').slice(0, 200).replace(/^\/(zh-tw|en)\//, `/${lang}/`); // the same page in the answer's language
   } catch { return json({ error: 'bad request' }, 400); }
   if (q.length < 2) return json({ error: 'empty question' }, 400);
@@ -473,6 +476,28 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
           : (isEn ? `No member's interests, thesis, papers or projects on the site mention "${raw}" [1].` : `網站上沒有成員的研究興趣、碩論、論文或專案提到「${raw}」[1]。`);
         return json({ answer, mode: 'page', sources: rows.length ? sources : [{ title: isEn ? 'Members' : '成員', url: `/${lang}/members/`, text: '' }] });
       }
+    }
+  }
+  // regress 22: 「他的碩論在做什麼？」 on a member page without a thesis got "couldn't find"; a named (or this page's)
+  // member's thesis comes from the data, and a member without one is told so
+  if (/碩論|碩士論文|\b(master'?s )?thesis\b/i.test(q) && !/延伸|改的|改寫|工作論文|\b(extend\w*|based on|working paper)\b/i.test(q)) {
+    type MT = { id: string; name: Bi; status: string };
+    type FT = { members: MT[]; theses: { member: string; academicYear: number; title: Bi; plain?: Bi | null }[] };
+    let f: FT | null = null;
+    try { f = (await loadFacts(env, origin)) as unknown as FT; } catch { /* the model then */ }
+    const pid = onMemberPage ? at.split('/')[3] : '';
+    const who = f?.members.find((m) => q.includes(m.name.zh) || (m.name.en && q.toLowerCase().includes(m.name.en.toLowerCase())))
+      ?? (deictic && pid ? f?.members.find((m) => m.id === pid) : undefined);
+    if (f && who) {
+      const k = isEn ? 'en' : 'zh';
+      const th = f.theses.find((x) => x.member === who.id);
+      const src = [{ title: isEn ? `${who.name.en} · IFA Lab` : `${who.name.zh}｜IFA Lab`, url: `/${lang}/members/${who.id}/${th ? '#thesis' : ''}`, text: '' }];
+      const answer = th
+        ? (isEn ? `${who.name.en}'s master's thesis is "${th.title.en}" (AY ${th.academicYear + 1911}–${String(th.academicYear + 1912).slice(2)})${th.plain ? `: ${th.plain.en}` : '.'} [1]`
+          : `${who.name.zh}的碩士論文是〈${th.title.zh}〉（${th.academicYear} 學年度）${th.plain ? `：${th.plain.zh}` : '。'}[1]`)
+        : (isEn ? `The site does not list a master's thesis for ${who.name[k]}${who.status === 'enrolled' ? ', who is still studying at the lab' : ''} [1].`
+          : `網站上沒有列出${who.name.zh}的碩士論文${who.status === 'enrolled' ? '，目前還在實驗室就讀' : ''}[1]。`);
+      return json({ answer, mode: 'page', sources: src });
     }
   }
   // jury 18: 「黃鉅燊做過什麼研究？」 went to the model, which gave him another member's thesis. A named member's research

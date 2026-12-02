@@ -119,7 +119,13 @@ let fail = 0, skip = 0;
 for (const [i, c] of cases.entries()) {
   if (i && i % 7 === 0) await sleep(61000); // stay under the 8-per-minute rate limit
   const t = Date.now();
-  const r = await fetch(`${origin}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'User-Agent': 'Mozilla/5.0 (regression) Chrome/140' }, body: JSON.stringify({ q: c.q, lang: c.lang, page: c.page }) });
+  // a dropped connection on this end (connect timeouts, DNS) is retried, then counted as skipped instead of ending the run
+  let r = null;
+  for (let k = 0; k < 3 && !r; k++) {
+    try { r = await fetch(`${origin}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin, 'User-Agent': 'Mozilla/5.0 (regression) Chrome/140' }, body: JSON.stringify({ q: c.q, lang: c.lang, page: c.page }) }); }
+    catch (e) { console.log(`  (network: ${e.cause?.code ?? e.message}, retry ${k + 1})`); await sleep(5000); }
+  }
+  if (!r) { skip++; console.log(`SKIP network  ${c.q}`); continue; }
   const d = await r.json().catch(() => ({}));
   const a = ` ${d.answer ?? ''} `;
   // page-mode answers come from the worker's fixed routes: checked like the model's (R86: they were skipped)
@@ -129,7 +135,7 @@ for (const [i, c] of cases.entries()) {
   const bad = (c.deny ?? []).filter((w) => low.includes(w.toLowerCase()));
   const ok = okWant && !bad.length;
   if (!ok) fail++;
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${((Date.now() - t) / 1000).toFixed(1)}s  ${c.q}\n      ${a.trim().replace(/\s+/g, ' ').slice(0, 240)}${bad.length ? `\n      denied: ${bad.join(', ')}` : ''}${okWant ? '' : `\n      missing one of: ${c.want.join(' | ')}`}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${((Date.now() - t) / 1000).toFixed(1)}s [${d.mode}]  ${c.q}\n      ${a.trim().replace(/\s+/g, ' ').slice(0, 240)}${bad.length ? `\n      denied: ${bad.join(', ')}` : ''}${okWant ? '' : `\n      missing one of: ${c.want.join(' | ')}`}`);
 }
 console.log(`\n${cases.length - fail - skip} pass, ${fail} fail, ${skip} skipped (no model)`);
 process.exit(fail ? 1 : 0);
