@@ -357,9 +357,11 @@ const description = zh
   .visual[data-live] :global(.stage > *) { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
   /* jury 22: on a slow first visit the right half stood empty until three.js came; the board now shows as a faint
      preview after 0.6 s (the opening then grows it again from 2014), and fully after 4 s if 3D never comes */
-  .visual[data-intro-due]:not([data-live]) :global(.stage) { opacity: 0; filter: saturate(0.4); animation: stage-ghost var(--dur-slow) 600ms forwards, stage-back var(--dur-slow) 4s forwards; }
+  /* jury 25: the faint preview showed every candle full height, then the opening emptied the board and grew it back (a flash).
+     The preview now shows only the board's lower part (the board and the candles' feet), which is where the opening starts */
+  .visual[data-intro-due]:not([data-live]) :global(.stage) { opacity: 0; filter: saturate(0.4); mask-image: linear-gradient(to top, #000 40%, transparent 50%); animation: stage-ghost var(--dur-slow) 600ms forwards, stage-back var(--dur-slow) 4s forwards; }
   @keyframes stage-ghost { to { opacity: 0.4; } }
-  @keyframes stage-back { to { opacity: 1; filter: none; } }
+  @keyframes stage-back { to { opacity: 1; filter: none; mask-image: none; } }
   /* the capture: only the matching file downloads (a custom property holding url() fetches nothing until used) */
   @media (min-width: 768px), (max-width: 559px) {
     .visual { --pc-l: url(/kline/compact-light.webp); --pc-d: url(/kline/compact-dark.webp); --p-l: var(--pw-l); --p-d: var(--pw-d); }
