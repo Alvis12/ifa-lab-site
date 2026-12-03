@@ -286,7 +286,7 @@ const jsonld = journals.map((p) => ({
   let current = '';
   // jury 20: 「台股」「台灣股市」「Taiwan」 found different sets. A word from one of these groups finds the whole group
   const SYN = [
-    ['台股', '臺股', '台灣股市', '臺灣股市', '台灣股票', '台灣上市', 'taiwan stock', 'taiwanese stock', 'twse', 'taiwan'],
+    ['台股', '臺股', '台灣股市', '臺灣股市', '台灣股票', '台灣上市', 'taiwan stock', 'taiwanese stock', 'twse', 'taiwan', '台灣', '臺灣'],
     ['區塊鏈', 'blockchain', '加密貨幣', 'crypto', 'bitcoin', '比特幣'],
     ['機器學習', 'machine learning', '深度學習', 'deep learning'],
     ['推薦', 'recommend'], ['基金', 'fund'], ['永續', 'esg', 'sustainab'], ['資安', 'cyber'], ['碳', 'carbon', 'eua'],
@@ -307,8 +307,17 @@ const jsonld = journals.map((p) => ({
     current = area;
     const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
-    const hit = (m: Map<HTMLElement, string>, li: HTMLElement) => q.split(/\s+/).every((w) => alts(w).some((a) => (a === w ? m : syn.get(m)!).get(li)!.includes(a)));
+    const qw = q.split(/\s+/).filter(Boolean);
+    const has = (m: Map<HTMLElement, string>, li: HTMLElement, w: string) => alts(w).some((a) => (a === w ? m : syn.get(m)!).get(li)!.includes(a));
     const pool = items.filter((li) => !area || li.dataset.area === area);
+    // jury 28: 「台股 處分」 found nothing although each word finds papers; when no entry has every word, show the
+    // entries with any of them and say so
+    const every = (m: Map<HTMLElement, string>, li: HTMLElement) => qw.every((w) => has(m, li, w));
+    // each word on its own terms: in the entry's own text if it is found there anywhere, else in the wider keywords
+    const wbag = new Map(qw.map((w) => [w, pool.some((li) => has(own, li, w)) ? own : hay]));
+    const some = (_m: Map<HTMLElement, string>, li: HTMLElement) => qw.some((w) => has(wbag.get(w)!, li, w));
+    const partial = qw.length > 1 && !pool.some((li) => every(hay, li)) && pool.some((li) => some(hay, li));
+    const hit = partial ? some : every;
     const bag = q && pool.some((li) => hit(own, li)) ? own : hay;
     for (const li of items) li.hidden = (!!area && li.dataset.area !== area) || (!!q && !hit(bag, li));
     // jury 19: the words searched for are marked in what is shown (CSS highlights: no change to the text nodes)
@@ -370,7 +379,7 @@ const jsonld = journals.map((p) => ({
     const label = buttons.find((b) => b.dataset.area === area)?.textContent?.trim();
     // what the count is made of, by kind (期刊論文 6・工作論文 2), instead of one total with a blanket qualifier
     const what = [area && label, q && (zh ? `「${find!.value.trim()}」` : `“${find!.value.trim()}”`)].filter(Boolean).join(zh ? '＋' : ' + ');
-    status.textContent = what ? `${what}${zh ? '：' : ': '}${parts.length ? parts.join(zh ? '・' : ' · ') : (zh ? '沒有符合的' : 'nothing matches')}` : '';
+    status.textContent = what ? `${what}${zh ? '：' : ': '}${partial ? (zh ? '沒有同時符合的，列出符合其中一個詞的：' : 'nothing has every word; entries with any of them: ') : ''}${parts.length ? parts.join(zh ? '・' : ' · ') : (zh ? '沒有符合的' : 'nothing matches')}` : '';
     // R115 any filter can be undone in one press; with every chip gone the jump bar would be a lone 跳到 label
     reset.hidden = !what;
     const go = document.querySelector<HTMLElement>('[data-go]');

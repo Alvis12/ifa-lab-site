@@ -204,7 +204,8 @@ function Coin({ position, phase, reduce, onFlip }: { position: [number, number, 
     >
       {/* jury 26: the most saturated patch on the first screen, and it is only a toy: smaller and paler, the title leads */}
       <cylinderGeometry args={[0.3, 0.3, 0.12, 40]} />
-      <meshStandardMaterial ref={mat} color="#e8d39c" roughness={0.75} emissive={SUN} emissiveIntensity={0} />
+      {/* jury 28: that pale, it read as a grey smudge by day; the yellow candle's gold, a little sheen, still small */}
+      <meshStandardMaterial ref={mat} color="#e9c15f" roughness={0.45} metalness={0.25} emissive={SUN} emissiveIntensity={0} />
       <pointLight ref={lamp} color="#ffc768" intensity={0} distance={6} decay={1.6} />
     </mesh>
   );

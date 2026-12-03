@@ -267,7 +267,9 @@ function Rig({ at, L, c, reveal, focus }: { at: RefObject<Vector3>; L: Layout; c
   const wide = size.width / size.height > 1.15;
   useEffect(() => {
     const cam = camera as PerspectiveCamera;
-    cam.setViewOffset(size.width, size.height, wide ? -size.width * 0.15 : 0, wide ? 0 : size.height * 0.24, size.width, size.height);
+    // jury 28: on wide screens the subject sits in the middle of the space right of the text card (card: page grid, 340 wide)
+    const cardRight = Math.max(Math.min(48, Math.max(16, size.width * 0.04)), (size.width - (size.width >= 1600 ? 1400 : 1200)) / 2 + 16) + 340;
+    cam.setViewOffset(size.width, size.height, wide ? -cardRight / 2 : 0, wide ? 0 : size.height * 0.24, size.width, size.height);
     cam.updateProjectionMatrix();
     return () => { cam.clearViewOffset(); cam.updateProjectionMatrix(); };
   }, [camera, size.width, size.height, wide]);

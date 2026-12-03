@@ -114,8 +114,8 @@ const text = {
   .stage :global(.walk-3d) { position: absolute; inset: 0; }
   /* overlay: the year being built, what happened, running totals */
   .stage :global(.walk-card) {
-    /* jury 14: on wide screens the card stood at the page's left edge, ~400 px from the tower; it now leans toward it */
-    position: absolute; left: max(clamp(16px, 4vw, 48px), calc((100% - var(--page)) / 2 + 16px), calc(50% - 480px)); top: var(--space-6);
+    /* jury 28: the card lines up with the page grid (logo, every other h1); the tower is centred in the space right of it */
+    position: absolute; left: max(clamp(16px, 4vw, 48px), calc((100% - var(--page)) / 2 + 16px)); top: var(--space-6);
     width: min(340px, calc(100% - 32px)); display: grid; gap: var(--space-2); padding: var(--space-5);
     border-radius: var(--r-lg); background: color-mix(in oklab, var(--surface) 88%, transparent); backdrop-filter: blur(8px); box-shadow: 0 12px 32px var(--lo);
   }
