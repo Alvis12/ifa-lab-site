@@ -455,6 +455,16 @@ const description = zh
     .visual :global(.kline-year b) { font-size: 22px; }
     .visual :global(.kline-time input) { display: none; }
   }
+  /* jury 30 / owner 12/03: the floating year card was one more thing on the first screen. On desktop it is a single-row
+     pill (play · year · slider) that sits on the board's front-left corner, part of the board rather than beside it */
+  @media (min-width: 1280px) {
+    .visual :global(.kline-time) { left: 6%; top: auto; bottom: 19%; grid-template-columns: auto auto 120px; grid-template-areas: 'play year range'; padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1); border-radius: var(--r-full); gap: var(--space-3); }
+    .visual :global(.kline-play) { width: 40px; height: 40px; }
+    .visual :global(.kline-year b) { font-size: 20px; min-width: 0; }
+    .visual :global(.kline-year small) { font-size: 12px; }
+    .visual :global(.kline-year small .nw) { display: none !important; }
+    .visual :global(.kline-time input) { min-width: 0; }
+  }
   /* designer (12/01): too much on the first screen. At rest on desktop the year card is just its words (現在 · 23 篇);
      the clay card and the slider come back while the opening or play runs, or the pointer or focus is on the board */
   @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
