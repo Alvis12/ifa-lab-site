@@ -1,0 +1,141 @@
+---
+/**
+ * 侯威華's own section: before AI research, refrigeration and copper-pipe brazing.
+ * Rules: CONTRIBUTING.md.
+ */
+import { Image } from 'astro:assets';
+import type { Locale } from '@/i18n/ui';
+import brazingPhoto from './brazing.jpg';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+
+const copy = {
+  zh: {
+    title: '從銅管氣焊到演算法：硬體現場養成的工程直覺',
+    desc: '在投入 AI 與資料科學研究前，曾接受冷凍空調技術訓練並參與實作競賽。從銅管彎折、氧乙炔氣焊到系統裝配，這段經歷讓我習慣從物理現場出發，在寫每一行程式碼時都對細節、邊界條件與系統穩定度保持敬畏。',
+    meta: ['冷凍空調系統', '氧乙炔銅管氣焊', '工程實作訓練'],
+    caption: '冷凍空調銅管氧乙炔釬焊實作',
+    alt: '侯威華戴著安全帽和護目鏡，在競賽現場用氧乙炔焊槍焊接銅管',
+  },
+  en: {
+    title: 'From Copper Brazing to Algorithms',
+    desc: 'Before focusing on AI and data science research, I trained and competed in refrigeration and air-conditioning systems. Hands-on copper fabrication and oxy-acetylene brazing shaped how I build software today: grounded in physical constraints, precision, and system reliability.',
+    meta: ['HVAC Systems', 'Oxy-Acetylene Brazing', 'Hardware Craft'],
+    caption: 'Copper-pipe oxy-acetylene brazing',
+    alt: 'Wei-Hua Hou in a hard hat and goggles, brazing copper pipe with an oxy-acetylene torch at a competition',
+  },
+}[lang === 'en' ? 'en' : 'zh'];
+---
+
+<section class="craft" aria-labelledby="wh-craft">
+  <div class="text">
+    <span class="accent" aria-hidden="true"></span>
+    <h2 id="wh-craft">{copy.title}</h2>
+    <p class="desc">{copy.desc}</p>
+    <ul class="meta">
+      {copy.meta.map((item) => <li>{item}</li>)}
+    </ul>
+  </div>
+
+  <figure>
+    <div class="frame">
+      <Image src={brazingPhoto} alt={copy.alt} width={480} height={480} densities={[1, 2]} format="webp" class="photo" />
+    </div>
+    <figcaption>{copy.caption}</figcaption>
+  </figure>
+</section>
+
+<style>
+  .craft {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 216px;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  .text { display: flex; flex-direction: column; align-items: flex-start; }
+
+  .accent {
+    width: 32px;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: linear-gradient(90deg, var(--clay-blue), var(--clay-sun));
+    margin-bottom: var(--space-3);
+  }
+
+  h2 {
+    margin: 0;
+    font: 700 1.25rem/1.4 var(--f-display);
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  .desc {
+    margin: var(--space-3) 0 var(--space-4);
+    font: 400 1rem/1.8 var(--f-body);
+    color: var(--ink-2);
+    max-width: 52ch;
+    text-wrap: pretty;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 500 0.875rem/1.4 var(--f-body);
+    color: var(--ink-2);
+  }
+
+  .meta li + li::before {
+    content: '·';
+    margin-right: var(--space-3);
+    color: var(--ink-2);
+  }
+
+  figure { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+  .frame {
+    width: 216px;
+    height: 204px;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--surface-2);
+    box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.22);
+  }
+
+  .photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 52% 24%;
+    transform: scale(1.08);
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    figure:hover .photo { transform: scale(1.12); }
+  }
+
+  figcaption {
+    font: 400 0.8125rem/1.4 var(--f-body);
+    color: var(--ink-2);
+    text-align: right;
+  }
+
+  @media (max-width: 680px) {
+    .craft { grid-template-columns: 1fr; gap: var(--space-5); }
+    figure { order: -1; max-width: 260px; }
+    .frame { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+    figcaption { text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo { transition: none; }
+    figure:hover .photo { transform: scale(1.08); }
+  }
+</style>

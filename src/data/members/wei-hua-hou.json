@@ -13,8 +13,8 @@
     "en": "M.S. student, Information Management"
   },
   "bio": {
-    "zh": "中央資管碩士生，專長 AI 模型架構與應用開發。曾與工研院合作處理資料稀少與類別不平衡問題，也參與過兆豐金控產學合作，研究隨機優勢的可預測性與持續性。",
-    "en": "M.S. student at NCU Information Management, focused on AI model architecture and application development. He worked with ITRI on data scarcity and class imbalance, and worked on an industry-academia project with Mega Financial Holding on the predictability and persistence of stochastic dominance."
+    "zh": "中央資管碩士生，專長 AI 模型架構設計、不平衡資料處理與應用開發，曾獲 ICIM 2024 與 IEEE ICKII 2024 最佳論文獎。曾於工研院擔任暑期實習生，建構多卡 GPU 算力調度與 NVIDIA DGX AI Agent 安全沙盒，並參與工研院瑕疵檢測、兆豐金控台股量化交易策略及智慧醫療 AKI 預警等產學與競賽專案。研究之餘，亦具備冷凍空調與銅管氣焊實務經歷，樂於跨領域動手實作。",
+    "en": "M.S. student at NCU Information Management, focused on AI model architecture, imbalanced data learning, and application development, and recipient of Best Paper Awards at ICIM 2024 and IEEE ICKII 2024. He interned at ITRI building multi-GPU compute scheduling and NVIDIA DGX AI Agent security sandboxes, and contributed to industry-academia and competition projects spanning ITRI defect detection, Mega Financial Holding quantitative trading strategies, and smart healthcare AKI prediction. Outside of AI research, he also has hands-on experience in refrigeration, air conditioning, and copper-pipe brazing."
   },
   "education": [
     {
@@ -42,35 +42,43 @@
   ],
   "projects": [
     {
-      "name": "Stochastic Dominance",
+      "name": "ITRI AI Engineering Internship",
+      "year": "2026",
+      "desc": {
+        "zh": "工研院暑期實習：多租戶 GPU 算力調度與安全隔離、Spotify Basic Pitch 音訊 AI 特徵工程、NVIDIA DGX Spark AI Agent 封閉沙盒建置",
+        "en": "ITRI Summer Internship: multi-tenant GPU scheduling and security isolation, Spotify Basic Pitch audio AI feature engineering, and NVIDIA DGX Spark AI Agent closed sandbox"
+      }
+    },
+    {
+      "name": "TAIEX Quantitative Trading Strategy",
       "year": "2025–2026",
       "desc": {
-        "zh": "兆豐金控產學合作：隨機優勢的可預測性與持續性",
-        "en": "Mega Financial Holding: predictability and persistence of stochastic dominance"
+        "zh": "兆豐金控產學合作：應用人工智慧建構台股大盤指數交易訊號與投資策略（回測年化報酬 6.38%、Sharpe 0.364）",
+        "en": "Mega Financial Holding: AI-driven TAIEX index trading signals and investment strategy (6.38% annualized return, Sharpe 0.364)"
       }
     },
     {
       "name": "Metal Defect Detection",
-      "year": "—",
+      "year": "2025",
       "desc": {
-        "zh": "工研院：金屬表面瑕疵偵測的不平衡資料處理與 AI 模型",
+        "zh": "工研院產學合作：金屬表面瑕疵檢測的不平衡資料處理與 AI 模型應用",
         "en": "ITRI: imbalanced data handling and AI models for metal surface defect detection"
       }
     },
     {
-      "name": "AI LINE Bot",
-      "year": "—",
+      "name": "Automated Order LINE Bot",
+      "year": "2025",
       "desc": {
-        "zh": "聯合通訊：AI LINE Bot 開發",
-        "en": "Allied Communications: AI LINE Bot development"
+        "zh": "詮意通企業社產學合作：詮意通 LINE 機器人開發與規則式訂單資訊自動提取",
+        "en": "Quanyitong Enterprise: automated order specification extraction LINE Bot development"
       }
     },
     {
       "name": "Base Running Analysis",
-      "year": "—",
+      "year": "2025",
       "desc": {
-        "zh": "長榮大學：AI 跑壘動作分析",
-        "en": "Chang Jung Christian University: AI-based base running motion analysis"
+        "zh": "長榮大學產學合作：結合 YOLOv11-pose 與生物力學之跑壘動作 AI 分析",
+        "en": "Chang Jung Christian University: AI-based base running motion analysis using YOLOv11-pose and biomechanics"
       }
     }
   ],
@@ -84,20 +92,36 @@
       "en": "Best Paper Award, IEEE ICKII 2024"
     },
     {
-      "zh": "第 6 屆 AIoT 智慧照護競賽 第二名暨企業獎",
-      "en": "2nd place and corporate award, 6th AIoT Smart Care Competition"
+      "zh": "2024 國科會大專學生研究計畫 核定通過",
+      "en": "Approved Grant, 2024 NSTC College Student Research Project"
     },
     {
-      "zh": "第 4 屆巨量資料精準行銷盃 第二名",
+      "zh": "第 6 屆創創 AIoT 競賽 第二名暨企業獎（智慧照護組）",
+      "en": "2nd place and corporate award, 6th Chuang-Chuang AIoT Competition (Smart Care)"
+    },
+    {
+      "zh": "第 4 屆大數據精準行銷盃 第二名",
       "en": "2nd place, 4th Big Data Precision Marketing Cup"
     },
     {
-      "zh": "第 18 屆數位訊號處理創意設計競賽 佳作（AI 應用組）",
+      "zh": "第 18 屆數位訊號處理創思設計競賽 佳作（AI 應用組）",
       "en": "Honorable mention, 18th DSP Creative Design Contest (AI applications)"
     },
     {
-      "zh": "第 20 屆校園證券投資理財達人賽 中區第 8 名",
+      "zh": "第 20 屆校園證券投資智慧王 中區第 8 名",
       "en": "8th place (Central), 20th Campus Securities Investment Contest"
+    },
+    {
+      "zh": "IEEE ICCE 2025 國際研討會 論文發表",
+      "en": "Paper Presentation, IEEE ICCE 2025"
+    },
+    {
+      "zh": "TAAI 人工智慧與應用研討會 論文發表",
+      "en": "Paper Presentation, TAAI"
+    },
+    {
+      "zh": "第十四屆網路智能與應用研討會 論文發表",
+      "en": "Paper Presentation, 14th National Conference on Web Intelligence and Applications"
     }
   ],
   "research": [
@@ -105,12 +129,20 @@
     "Deep Learning",
     "Reinforcement Learning",
     "Feature Engineering",
-    "Data Mining"
+    "Data Mining",
+    "Imbalanced Data Learning",
+    "Time Series Forecasting",
+    "Computer Vision",
+    "AI Agents"
   ],
   "interests": [
     {
       "zh": "跑步",
       "en": "Running"
+    },
+    {
+      "zh": "冷凍空調與銅管氣焊實作",
+      "en": "Refrigeration, Air Conditioning & Copper-Pipe Brazing"
     },
     {
       "zh": "探索新領域",
