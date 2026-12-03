@@ -455,6 +455,22 @@ const jsonld = journals.map((p) => ({
   if (fromQ && find) find.value = fromQ;
   const hashArea = buttons.some((b) => b.dataset.area === fromHash && fromHash) ? fromHash : '';
   if (hashArea || fromQ) apply(hashArea, true);
+  // jury 28: diving in from a home-page candle landed on a filtered list with nothing saying where you came from
+  try {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    if (hashArea && ref?.origin === location.origin && /^\/(zh-tw|en)\/?$/.test(ref.pathname)) {
+      // said under the jump chips: the landing scrolls the filter row to the top, past the status line
+      const n = items.filter((li) => !li.hidden && li.matches('.pub')).length;
+      const label = buttons.find((b) => b.dataset.area === hashArea)?.textContent?.trim() ?? '';
+      const note = document.createElement('p');
+      note.className = 'landed';
+      note.textContent = zh ? `從首頁的「${label}」K 棒潛進來：這個領域有 ${n} 篇。` : `You came in through the ${label} candle on the home page: ${n} ${n === 1 ? 'work' : 'works'} in this area.`;
+      document.querySelector('.jump')?.after(note);
+      // any other filter or search makes it stale
+      for (const b of buttons) b.addEventListener('click', () => note.remove(), { once: true });
+      find?.addEventListener('input', () => note.remove(), { once: true });
+    }
+  } catch {}
 
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-brick]')) {
     a.addEventListener('click', (e) => {
@@ -565,6 +581,9 @@ const jsonld = journals.map((p) => ({
   /* tablets: a touch tighter so all seven chips share one row instead of leaving one alone */
   @media (min-width: 768px) and (max-width: 1023px) { .areas { gap: 6px; } .areas button { padding-inline: 10px; gap: 6px; font-size: 14px; } }
   .status { font-size: 15px; min-height: 1.5em; }
+  :global(p.landed) { margin: var(--space-4) 0 0; font: 600 16px/1.5 var(--f-body); color: var(--ink); animation: landed var(--dur-slow) var(--ease-out); }
+  @keyframes landed { from { opacity: 0; translate: 0 6px; } }
+  @media (prefers-reduced-motion: reduce) { :global(p.landed) { animation: none; } }
   .reset.go { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
   .reset { min-height: 32px; padding: 0 var(--space-3); margin-left: var(--space-2); border: 1px solid var(--line, color-mix(in oklab, var(--ink) 25%, transparent)); border-radius: var(--r-full); background: none; color: var(--ink); font: inherit; cursor: var(--cur-paw, pointer); }
   .reset[hidden] { display: none; }
