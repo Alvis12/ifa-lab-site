@@ -236,6 +236,8 @@ function cite(answer: string, n: number): string {
     .replace(/\b(P|p)assage(s?)\b/g, (_, c: string, pl: string) => `${c === 'P' ? 'P' : 'p'}age${pl}`)
     .replace(/\[(\d+(?:\s*[,，、]\s*\d+)+)\]/g, (_, list: string) => list.split(/\s*[,，、]\s*/).map((k) => `[${k}]`).join(''))
     .replace(/\s*\[(\d+)\]/g, (m, k: string) => (+k >= 1 && +k <= n ? m : ''))
+    // jury 28: 「三步 [1]：…」 read as 「三步 1」: a mark just before a colon goes to the end of what the colon introduces
+    .replace(/\s*((?:\[\d+\])+)\s*([：:])(\s*\n)?([^。\n]*?)\s*(。|\n|$)/g, (_, m: string, c: string, nl: string | undefined, body: string, end: string) => `${c}${nl ?? ''}${body} ${m}${end}`)
     // the same source twice in a row ("[1][1]", once shown as "1, 1") reads as a glitch
     .replace(/\[(\d+)\](?:\s*\[\1\])+/g, '[$1]')
     // a space between Chinese and Latin letters or digits ("由Chao-Jung Chen" → "由 Chao-Jung Chen"); models skip it despite the prompt
