@@ -73,6 +73,7 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
         <group ref={lean} position={[0, 0, 0]}>
           {model === 'prof' && !placeholder ? <><Professor reduce={reduce} />{accessory !== 'none' && <Accessory kind={accessory} body={PROF.shirt} />}</>
           : model === 'wei-hua' && !placeholder ? <group scale={0.64} position={[-0.3, 0, -0.2]}><ModelFigure model={model} reduce={reduce} scooter /></group>
+          : model === 'yu-bin' && !placeholder ? <group scale={0.44} position={[0.05, 0, 0.2]}><ModelFigure model={model} reduce={reduce} scooter /></group>
           : model && !placeholder ? <ModelFigure model={model} reduce={reduce} /> : <>
           <mesh position={[0, BODY_Y, 0]} scale={R} castShadow>
             <sphereGeometry args={[1, 48, 36]} />
@@ -84,7 +85,7 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
         </group>
       </group>
       {/* feet keep it from looking like it floats (OG_Matcha brings his own shoes) */}
-      {!((model === 'og-matcha' || model === 'wei-hua') && !placeholder) && [-0.42, 0.42].map((x) => (
+      {!((model === 'og-matcha' || model === 'wei-hua' || model === 'yu-bin') && !placeholder) && [-0.42, 0.42].map((x) => (
         <mesh key={x} position={[x, 0.1, 0.2]} scale={[1, 0.55, 1.2]} castShadow>
           <sphereGeometry args={[0.24, 20, 14]} />
           <meshStandardMaterial color={model === 'prof' && !placeholder ? '#2b2f38' : body} roughness={0.88} />
@@ -148,7 +149,7 @@ export default function ClayBuddy({ clay, accessory, model, placeholder = false,
     const up = () => {
       if (!ctl.current.dragging) return;
       ctl.current.dragging = false;
-      if (moved < 6) { ctl.current.vel = 0; if (model === 'og-matcha') tapOg(); else if (model === 'wei-hua') { if (!reduce) import('./weihua').then((w) => w.tapWh()); } else if (!reduce) ctl.current.jump = 1; }
+      if (moved < 6) { ctl.current.vel = 0; if (model === 'og-matcha') tapOg(); else if (model === 'wei-hua') { if (!reduce) import('./weihua').then((w) => w.tapWh()); } else if (model === 'yu-bin') { if (!reduce) import('./yubin').then((y) => y.tapYb()); } else if (!reduce) ctl.current.jump = 1; }
       if (reduce) ctl.current.vel = 0;
     };
     el.addEventListener('pointerdown', down);

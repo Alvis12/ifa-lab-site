@@ -192,7 +192,8 @@
   },
   "photo": "../../assets/members/yu-bin-chen.jpg",
   "figure": {
-    "clay": "up",
-    "accessory": "none"
+    "clay": "blue",
+    "accessory": "none",
+    "model": "yu-bin"
   }
 }
