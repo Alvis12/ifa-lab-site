@@ -103,7 +103,7 @@ export function Accessory({ kind, body }: { kind: Accessory; body: string }) {
 }
 
 
-export type Model = 'og-matcha' | 'prof' | 'wei-hua';
+export type Model = 'og-matcha' | 'prof' | 'wei-hua' | 'yu-bin';
 
 /** Prof. Chiu (the advisor), shaped after the faculty-page photo: the gumdrop in skin clay, a blue-grey polo with a
     dark undershirt at the collar, thick dark wavy hair, heavy brows and thin dark rectangular glasses. Same footprint
@@ -411,9 +411,13 @@ export function OgMatcha({ reduce }: { reduce: boolean }) {
 
 // 侯威華's figure is a Blender model (three/weihua.tsx): its loader and the file come in only where he appears
 const WeiHua = lazy(() => import('./weihua'));
+// 陳昱斌's racing driver and his GT3 car (three/yubin.tsx): loaded only where he appears
+const YuBin = lazy(() => import('./yubin'));
 /** Any whole-figure design, by name. `scooter`: 侯威華 brings his scooter (only on his own page). */
 export function ModelFigure({ model, reduce, scooter = false }: { model: Model; reduce: boolean; scooter?: boolean }) {
   if (model === 'prof') return <Professor reduce={reduce} />;
   if (model === 'wei-hua') return <Suspense fallback={null}><WeiHua reduce={reduce} scooter={scooter} /></Suspense>;
+  // `scooter` means "with his vehicle": for 陳昱斌 that is the car and the pit board
+  if (model === 'yu-bin') return <Suspense fallback={null}><YuBin reduce={reduce} car={scooter} /></Suspense>;
   return <OgMatcha reduce={reduce} />;
 }

@@ -7,7 +7,7 @@ interface Props {
   size?: number;
   placeholder?: boolean;
   /** A whole custom figure instead of the gumdrop (members' own designs). */
-  model?: 'og-matcha' | 'prof' | 'wei-hua';
+  model?: 'og-matcha' | 'prof' | 'wei-hua' | 'yu-bin';
 }
 const { clay = 'grey', accessory = 'none', size = 120, placeholder = false, model } = Astro.props;
 const colour = clay;
@@ -18,6 +18,7 @@ const colour = clay;
   {model === 'og-matcha' && !placeholder && <><div class="leaf"></div><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div><div class="square"></div><div class="badge"></div><div class="bell"></div></>}
   {model === 'prof' && !placeholder && <><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div></>}
   {model === 'wei-hua' && !placeholder && <div class="bowl"></div>}
+  {model === 'yu-bin' && !placeholder && <div class="helmet"></div>}
   <div class="eye l"></div><div class="eye r"></div>
   <div class="cheek l"></div><div class="cheek r"></div>
   <div class="acc phones"></div>
@@ -56,6 +57,11 @@ const colour = clay;
   [data-model='wei-hua'] .cheek { background: rgb(242 140 130 / 0.55); }
   .bowl { left: calc(8px * var(--s)); right: calc(8px * var(--s)); top: calc(10px * var(--s)); height: calc(42px * var(--s)); background: #1b1c21;
     border-radius: 50% 50% 8% 8% / 80% 80% 10% 10%; clip-path: polygon(0 0, 100% 0, 100% 100%, 56% 100%, 50% 70%, 44% 100%, 0 100%); }
+  /* 陳昱斌 (three/yubin.tsx): skin clay in a midnight-blue race suit, a full-face helmet in the same livery with a red stripe, visor up */
+  [data-model='yu-bin'] .body { background: linear-gradient(to top, #1f2a4d 0 30%, #d8343f 30% 34%, #1f2a4d 34% 40%, #f1c9a5 40%); }
+  .helmet { left: calc(7px * var(--s)); right: calc(7px * var(--s)); top: calc(9px * var(--s)); height: calc(40px * var(--s));
+    background: linear-gradient(to right, transparent 0 43%, #f4f5f7 43% 44.5%, #d8343f 44.5% 55.5%, #f4f5f7 55.5% 57%, transparent 57%), #1f2a4d;
+    border-radius: 50% 50% 12% 12% / 85% 85% 15% 15%; border-bottom: calc(5px * var(--s)) solid #151a24; }
   /* Prof. Chiu: skin-clay gumdrop in a blue-grey polo, dark wavy hair, heavy brows, thin rectangular glasses (as in three/figure.tsx) */
   [data-model='prof'] .body { background: linear-gradient(to top, #5b6e86 0 34%, #efc6a0 34%); }
   .hair {
