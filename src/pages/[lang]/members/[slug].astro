@@ -268,6 +268,12 @@ const links = [
     .portrait :global(.photo) { width: 168px; height: 168px; }
     .buddy { width: 168px; height: 184px; }
     .head { gap: var(--space-4); }
+    /* jury 27: the button sat between the photo and the name; on phones it rides the photo's bottom edge instead */
+    .portrait { grid-template-rows: 184px; }
+    .flip {
+      grid-area: 1 / 1; align-self: end; justify-self: center; z-index: 1; margin-bottom: calc(var(--space-2) * -1);
+      font-size: 14px; padding-inline: var(--space-4); background: var(--surface); box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
+    }
   }
   .stage { position: absolute; inset: 0; display: grid; place-items: center; }
   .buddy[data-live] .stage { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
