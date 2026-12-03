@@ -271,9 +271,12 @@ function Cat({ reduce, targetX, targetZ = null, dark, onPet, homeX = 4.0 }: { re
     if (b) {
       // jury 14: following the visitor's own candle (targetZ set, back row) it used to stop right in front of it and hide
       // it; it now sits beside it (same back row, or the back row when the candle stands in front), on whichever side has room
-      const side = targetX !== null && targetZ !== null ? (targetX + 0.9 <= homeX ? 0.9 : -0.9) : 0.66;
-      const gx = targetX === null ? home.x : Math.min(homeX, Math.max(-3.6, targetX + side));
-      const gz = targetX === null ? home.z : targetZ !== null && targetZ < -1.3 ? targetZ : -1.15; // a front-row candle: the cat stays in the back row, off the nameplates // behind the picked candle's shoulder: it looks on without covering the nameplate or the tag
+      // jury 28: trotting over to a hovered candle it ended up behind the next one (one ear showing); it now stays in
+      // its corner, in full view. It still walks over to the visitor's own candle.
+      const walk = targetX !== null && targetZ !== null;
+      const side = targetX !== null && targetX + 0.9 <= homeX ? 0.9 : -0.9;
+      const gx = !walk ? home.x : Math.min(homeX, Math.max(-3.6, targetX! + side));
+      const gz = !walk ? home.z : targetZ! < -1.3 ? targetZ! : -1.15; // a front-row candle: the cat stays in the back row, off the nameplates // behind the picked candle's shoulder: it looks on without covering the nameplate or the tag
       const dx = gx - b.position.x, dz = gz - b.position.z;
       const d = Math.hypot(dx, dz);
       const k = d > 0 ? Math.min(d, dt * 3.4) / d : 0;
