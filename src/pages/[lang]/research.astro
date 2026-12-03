@@ -608,7 +608,7 @@ const jsonld = journals.map((p) => ({
 
   /* output wall: one clay brick per work, piled by year */
   .wall { margin: 0 0 var(--space-6); padding: var(--space-6) var(--space-6) var(--space-5); display: grid; gap: var(--space-4); }
-  .cols { display: flex; align-items: end; gap: var(--space-2); min-height: calc(var(--rows) * 22px + 60px); padding-right: 8px; }
+  .cols { display: flex; align-items: end; gap: var(--space-2); min-height: calc(var(--rows) * 22px + 36px); padding-right: 8px; }
   .col { display: grid; justify-items: center; gap: var(--space-2); flex: 1 1 0; min-width: 0; }
   /* years with no work take less room, so the wall's weight is not all in one corner */
   .col.empty { flex-grow: 0.45; }
@@ -632,7 +632,8 @@ const jsonld = journals.map((p) => ({
   ::highlight(find) { background-color: color-mix(in oklab, var(--clay-sun) 55%, transparent); color: inherit; }
   .col { position: relative; }
   .perch { position: absolute; bottom: 100%; left: 50%; translate: -50% 4px; }
-  .wall .cols { padding-top: 64px; }
+  /* jury 29: the wall stood 425 px tall and pushed the area filters just below a 900-px screen; less air above the piles */
+  .wall .cols { padding-top: 44px; }
   /* tablets too: two-digit years, and empty years drop their label, so '2022' '2023' never run together */
   @media (max-width: 1023px) {
     .yr .cent { display: none; }
@@ -720,8 +721,6 @@ const jsonld = journals.map((p) => ({
   /* jury 29: a filter that leaves one entry in a two-column list put it in the left half beside an empty right half */
   .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
   .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) > .pub > div { max-width: 72ch; }
-  /* jury 29: on phones a brick is a 30×14 target 17 px from the next one; there the wall is a picture, the list below is the way in */
-  @media (max-width: 767px) and (pointer: coarse) { .pile [data-brick] { pointer-events: none; } }
   /* bricks are handles: lift on hover */
   @media (hover: hover) and (pointer: fine) { .pile a:hover { translate: 0 -3px; filter: brightness(1.08); } }
   .empty { display: grid; justify-items: start; gap: var(--space-3); margin: var(--space-5) 0 var(--space-8); padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface); max-width: 40em; }
