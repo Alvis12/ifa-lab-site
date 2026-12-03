@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '@/components/three/util';
 import { STOPS } from './data';
-import { TRACK_D, VIEW, at, stopFrac } from './track';
+import { TRACK_D, VIEW, at, stopFrac } from './track-path';
 import './yb.css';
 
 type Props = { lang: 'zh-tw' | 'en' };
