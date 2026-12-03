@@ -248,7 +248,8 @@ const faqLd = {
     .tower span { font-size: 16px; line-height: 1.4; font-weight: 600; }
     /* laid: a solid clay brick; the one you are reading sits proud of the wall */
     .tower li.laid a { border-style: solid; border-color: transparent; background: color-mix(in oklab, var(--c) 55%, var(--surface)); color: var(--ink); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.12), 0 2px 4px var(--lo); }
-    .tower li.now a { background: var(--c); color: #1d2633; transform: translateX(-10px); }
+    /* jury 30: dark text on full red (4.14:1) and blue (3.75:1) was under 4.5:1; 15% white lifts every colour past it (≥ 4.79) */
+    .tower li.now a { background: color-mix(in srgb, var(--c) 85%, white); color: #1d2633; transform: translateX(-10px); }
     .tower a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { .tower a:hover { transform: translateX(-6px); } }
     @media (prefers-reduced-motion: reduce) { .tower a, .road li::after { transition: none; } .tower li.now a, .tower a:hover, .road li.now::after { transform: none; } }

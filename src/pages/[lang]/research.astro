@@ -307,6 +307,12 @@ const jsonld = journals.map((p) => ({
     current = area;
     const q = (find?.value ?? '').trim().toLowerCase();
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.area === area));
+    // jury 30: on a phone the picked chip sat under the row's right-edge fade; centre it in the scrolling row
+    const on = buttons.find((b) => b.dataset.area === area), row = on?.closest<HTMLElement>('.areas');
+    if (on && row && row.scrollWidth > row.clientWidth) {
+      const r = on.getBoundingClientRect(), rr = row.getBoundingClientRect();
+      row.scrollLeft += r.left + r.width / 2 - (rr.left + rr.width / 2);
+    }
     const qw = q.split(/\s+/).filter(Boolean);
     const has = (m: Map<HTMLElement, string>, li: HTMLElement, w: string) => alts(w).some((a) => (a === w ? m : syn.get(m)!).get(li)!.includes(a));
     const pool = items.filter((li) => !area || li.dataset.area === area);
