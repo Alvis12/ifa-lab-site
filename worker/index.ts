@@ -896,8 +896,8 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
     { // jury 17: 「怎麼申請？」 came back "the site does not say"; the join page has the three steps
       re: /怎麼申請|如何申請|申請(方式|流程|管道|步驟)|怎麼(加入|進來|進實驗室|找老師)|如何(加入|進入實驗室)|要怎麼(做|開始)|\bhow (?:do|can|should) i (?:apply|join|get in(?:to)?)\b|\bhow to (?:apply|join)\b|\bapplication process\b/i,
       not: /碩士班考試|甄試.*(日期|時間)|學費|獎學金|\b(tuition|scholarship|exam date)\b/i,
-      zh: () => '三步[1]：1. 寄一封信給邱信瑜老師（hychiu@ncu.edu.tw），三五句話介紹自己、修過的課和好奇的題目；想考碩士班的話，在甄試或考試報名前就來信。2. 到志希館 712 跟學長姐聊實驗室的日常，再跟老師約時間。3. 從六個研究領域挑一個，或帶自己想做的題目來，先用一個小資料集做做看。',
-      en: () => 'Three steps [1]: 1. Email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) with a few lines about you, the courses you took and what you are curious about; applying for the master’s program, write before the application window. 2. Drop by Room 712, Zhixi Building, to chat with current students, then book a time with the advisor. 3. Pick one of the six research areas or bring your own idea, and start with a small dataset.',
+      zh: () => '加入 IFA Lab 分三步：1. 寄一封信給邱信瑜老師（hychiu@ncu.edu.tw），三五句話介紹自己、修過的課和好奇的題目；想考碩士班的話，在甄試或考試報名前就來信。2. 到志希館 712 跟學長姐聊實驗室的日常，再跟老師約時間。3. 從六個研究領域挑一個，或帶自己想做的題目來，先用一個小資料集做做看 [1]。',
+      en: () => 'Joining IFA Lab takes three steps: 1. Email Prof. Hsin-Yu Chiu (hychiu@ncu.edu.tw) with a few lines about you, the courses you took and what you are curious about; applying for the master’s program, write before the application window. 2. Drop by Room 712, Zhixi Building, to chat with current students, then book a time with the advisor. 3. Pick one of the six research areas or bring your own idea, and start with a small dataset [1].',
       src: ['#steps-h'] },
     { // jury 17: 「老師的 email 是什麼？」 went to the model, which missed the contact details in every page's footer
       id: 'contact',

@@ -717,6 +717,11 @@ const jsonld = journals.map((p) => ({
   @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
   /* wide screens: the twelve journal papers in two columns too; one 760-px column left half the page empty */
   @media (min-width: 1200px) { .pubs.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
+  /* jury 29: a filter that leaves one entry in a two-column list put it in the left half beside an empty right half */
+  .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+  .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) > .pub > div { max-width: 72ch; }
+  /* jury 29: on phones a brick is a 30×14 target 17 px from the next one; there the wall is a picture, the list below is the way in */
+  @media (max-width: 767px) and (pointer: coarse) { .pile [data-brick] { pointer-events: none; } }
   /* bricks are handles: lift on hover */
   @media (hover: hover) and (pointer: fine) { .pile a:hover { translate: 0 -3px; filter: brightness(1.08); } }
   .empty { display: grid; justify-items: start; gap: var(--space-3); margin: var(--space-5) 0 var(--space-8); padding: var(--space-5); border-radius: var(--r-lg); background: var(--surface); max-width: 40em; }

@@ -48,7 +48,7 @@ const kindLook: Record<Kind, { clay: string; name: { zh: string; en: string } }>
   thesis: { clay: 'down', name: { zh: '碩士論文', en: 'Thesis' } },
   milestone: { clay: 'pink', name: { zh: '里程碑', en: 'Milestone' } },
 };
-const fmtDate = (d: string) => (d.length === 4 ? d : zh ? `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月` : new Date(`${d}-01`).toLocaleString('en', { month: 'short', year: 'numeric' }));
+const fmtDate = (d: string) => (d.length === 4 ? (zh ? `${d} 年` : d) : zh ? `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月` : new Date(`${d}-01`).toLocaleString('en', { month: 'short', year: 'numeric' }));
 // timeline for the board: works per area counted up to each year; accepted papers join at "now"
 const dated = [
   ...pubs.map((p) => ({ area: p.data.area, year: p.data.status === 'forthcoming' ? Infinity : p.data.year })),
