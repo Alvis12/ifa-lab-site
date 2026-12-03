@@ -358,6 +358,13 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
     // jury 11/12: pressed in front of (or on top of) a candle, the new one stood over it and its nameplate; it steps
     // into the free back row behind the candles instead
     if (z > -1.3 && layout.some((l) => Math.abs(l.x - x) < 0.75)) z = -1.6;
+    // jury 27: straight behind a candle it was hidden by it (and the cat); in the back row it slides into the nearest gap
+    // (0.3 left of the middle: seen from the camera the back row sits a little to the right of the front one)
+    if (z < -1.3 && layout.length > 1) {
+      const xs = layout.map((l) => l.x).sort((a, b) => a - b);
+      const gaps = xs.slice(1).map((b, i) => (b + xs[i]) / 2);
+      return { x: gaps.reduce((g, c) => (Math.abs(c - x) < Math.abs(g - x) ? c : g)) - 0.3, z };
+    }
     return { x, z };
   };
   // jury 12: kneading was hard to find; with a mouse on the bare board, a soft clay dent shows where a candle would rise
@@ -477,11 +484,12 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {layout.map((l) => <Candle key={l.bar.key} {...l} reduce={reduce} onHover={onHover} onPick={pick} tag={!diving} on={active?.key === l.bar.key} unit={unit} />)}
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       {/* jury 25: the cat stood inside a candle kneaded at the right end; it now comes to sit beside it (above) */}
+      {/* jury 27: walking over to every kneaded candle it sat in front of it; it only moves when the candle takes its spot */}
       {/* jury 12: two coins on desktop (the third, behind the candles, was one more thing on a busy first screen) */}
       <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
       {/* jury 25: the desktop first screen had too many things asking to be looked at; one coin there */}
       {compact && <Coin position={[2.6, 2.7, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />}
-      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine ? mine.x + (mine.x > 2.4 ? -1.1 : 1.1) : null; })()} targetZ={!(active?.key ?? lookAt) && mine ? mine.z : null} />
+      <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine && mine.x > 3.4 ? mine.x - 1.1 : null; })()} targetZ={!(active?.key ?? lookAt) && mine && mine.x > 3.4 ? mine.z : null} />
     </group>
   );
 }
