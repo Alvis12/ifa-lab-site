@@ -388,7 +388,7 @@
     ],
     "doi": "10.6529/RSFM.201809_30(3).0002",
     "plain": {
-      "zh": "把流動性納入「押注低貝他」（Betting-against-beta）策略，檢驗調整後的策略表現。",
+      "zh": "把流動性納入「押注低貝塔」（Betting-against-beta）策略，檢驗調整後的策略表現。",
       "en": "Builds liquidity into the betting-against-beta strategy and tests how the adjusted strategy performs."
     },
     "abstract": {
@@ -397,7 +397,7 @@
     },
     "points": {
       "question": {
-        "zh": "把流動性納入後的 BAB（押注反貝塔）策略，會比忽略低風險股流動性問題的傳統 BAB 更好嗎？",
+        "zh": "把流動性納入後的 BAB（押注低貝塔）策略，會比忽略低風險股流動性問題的傳統 BAB 更好嗎？",
         "en": "Does a liquidity-based betting-against-beta strategy beat the traditional one, which ignores low-risk stocks’ liquidity?"
       },
       "method": {
