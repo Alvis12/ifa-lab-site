@@ -233,7 +233,7 @@ const faqLd = {
   @media (min-width: 1200px) {
     .road-wrap { grid-template-columns: minmax(0, 960px) minmax(240px, 1fr); column-gap: var(--space-8); align-items: start; }
     .road-wrap > :not(.tower) { grid-column: 1; }
-    .tower { display: block; grid-column: 2; grid-row: 2 / span 2; position: sticky; top: max(120px, calc(100svh - 320px)); } /* jury 25: the tower slid under the header while 口試、畢業 was still being read: it is shorter now (its top brick is that stop) and held lower */
+    .tower { display: block; grid-column: 2; grid-row: 2 / span 2; position: sticky; top: max(120px, calc(50svh - 150px)); } /* jury 28: held at the bottom, the top half of the column was empty as the section began: now mid-screen */ /* jury 25: the tower slid under the header while 口試、畢業 was still being read: it is shorter now (its top brick is that stop) and held lower */
     .road li::after { transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-base) var(--ease-out); }
     .road li.now::after { transform: scale(1.3); }
     .road li.now .when { color: var(--ink); }
