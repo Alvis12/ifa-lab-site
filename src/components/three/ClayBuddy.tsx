@@ -72,7 +72,7 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
       <group ref={squash}>
         <group ref={lean} position={[0, 0, 0]}>
           {model === 'prof' && !placeholder ? <><Professor reduce={reduce} />{accessory !== 'none' && <Accessory kind={accessory} body={PROF.shirt} />}</>
-          : model === 'wei-hua' && !placeholder ? <group scale={0.78} position={[-0.1, 0, 0]}><ModelFigure model={model} reduce={reduce} scooter /></group>
+          : model === 'wei-hua' && !placeholder ? <group scale={0.64} position={[-0.3, 0, -0.2]}><ModelFigure model={model} reduce={reduce} scooter /></group>
           : model && !placeholder ? <ModelFigure model={model} reduce={reduce} /> : <>
           <mesh position={[0, BODY_Y, 0]} scale={R} castShadow>
             <sphereGeometry args={[1, 48, 36]} />
