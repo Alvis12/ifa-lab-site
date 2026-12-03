@@ -1,0 +1,63 @@
+---
+/**
+ * 陳昱斌's own section: the idea of my thesis as something you can try (skill or luck?), and a lap chart of
+ * what I have done so far, driven by car 12. Data: ./data.ts, ./luck.ts, ./track.ts. Rules: CONTRIBUTING.md.
+ */
+import type { Locale } from '@/i18n/ui';
+import Luck from './Luck';
+import Track from './Track';
+import { simulate, N, REAL, W, H } from './luck-sim';
+
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const zh = lang === 'zh-tw';
+
+// the simulation runs here, at build time; the page carries only the curves and the counts
+const luck = simulate();
+// lit curves drawn last, so they sit on top of the grey ones
+const order = [...luck.curves].sort((a, b) => Number(a.naive) + Number(a.rw) + Number(a.real) - (Number(b.naive) + Number(b.rw) + Number(b.real)));
+---
+<section class="part" aria-labelledby="yb-luck">
+  <header class="head">
+    <h2 id="yb-luck">{zh ? '碩論：是實力，還是運氣？' : 'My thesis: skill, or luck?'}</h2>
+    <p>{zh
+      ? `同時測很多個券商分點訊號，總會有幾個「看起來」會賺。下面是 ${N} 條模擬的策略績效，其中只有 ${REAL} 條真的有效，其他全是隨機漲跌。換一種檢定方法看看，紅線會剩下幾條。`
+      : `Test enough broker-branch signals and a few will always look profitable. Below are ${N} simulated strategies; only ${REAL} have a real edge, the rest are random noise. Switch the test and see how many red lines survive.`}</p>
+  </header>
+  <Luck client:visible lang={lang} naive={luck.naive} naiveLucky={luck.naiveLucky} rw={luck.rw} rwLucky={luck.rwLucky} real={REAL}>
+    <p class="ybl-ax" aria-hidden="true">{zh ? '累積報酬（%）' : 'Cumulative return (%)'}</p>
+    <svg viewBox={`-6 -8 ${W + 12} ${H + 16}`} role="img" aria-label={zh
+      ? `${N} 條策略的累積報酬曲線。一條一條檢定時有 ${luck.naive} 條顯著，其中 ${luck.naiveLucky} 條是運氣；Romano-Wolf 多重檢定後剩 ${luck.rw} 條，全部是真的。`
+      : `Cumulative returns of ${N} strategies. Tested one by one, ${luck.naive} are significant and ${luck.naiveLucky} of those are luck; after the Romano–Wolf test ${luck.rw} remain, all of them real.`}>
+      <line class="zero" x1="0" x2={W} y1={luck.zeroY} y2={luck.zeroY} />
+      {order.map((c) => <path class:list={['c', { n: c.naive, r: c.rw, t: c.real }]} d={c.d} />)}
+      {luck.curves.filter((c) => c.real).map((c) => <circle class="dot" cx={c.end[0]} cy={c.end[1]} r="6" />)}
+    </svg>
+    <p class="ybl-ax x" aria-hidden="true">{zh ? '500 個交易日 →' : '500 trading days →'}</p>
+    <ul class="ybl-key" aria-hidden="true">
+      <li><i></i>{zh ? '通過檢定' : 'Passes the test'}</li>
+      <li><i class="l"></i>{zh ? '通過了，但其實是運氣' : 'Passes, but it was luck'}</li>
+      <li><i class="t"></i>{zh ? '真的有效' : 'Real edge'}</li>
+    </ul>
+  </Luck>
+  <p class="note">{zh
+    ? '資料是模擬的，只為了示範方法。碩論用的是台股真實的分點資料，搭配 White’s Reality Check、Hansen’s SPA 與 Romano-Wolf 三種多重檢定。'
+    : 'The data here is simulated, only to show the method. The thesis uses real Taiwan broker-branch data with three multiple-testing methods: White’s Reality Check, Hansen’s SPA and Romano–Wolf.'}</p>
+</section>
+
+<section class="part" aria-labelledby="yb-lap">
+  <header class="head">
+    <h2 id="yb-lap">{zh ? '賽道年表：從第一堂課到終點線' : 'Lap chart: from the first class to the finish line'}</h2>
+    <p>{zh ? '點一個彎道，12 號車會開過去。' : 'Pick a corner and car 12 drives there.'}</p>
+  </header>
+  <Track client:visible lang={lang} />
+</section>
+
+<style>
+  .part { display: grid; gap: var(--space-5); }
+  .part + .part { margin-top: var(--space-8); padding-top: var(--space-7); border-top: 1px solid var(--surface-2); }
+  .head { display: grid; gap: var(--space-2); max-width: 46rem; }
+  h2 { font: 600 22px/1.35 var(--f-display); }
+  .head p { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
+  .note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 46rem; }
+</style>
