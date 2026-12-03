@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** 侯威華 / Wei-Hua Hou: modelled in Blender (scripts/blender/wei-hua-hou.py → public/models/wei-hua-hou.glb).
-    A tall bowl cut with a centre parting, a black-and-red racing suit that matches his sport bike.
+    A tall bowl cut with a centre parting, a black riding suit with white sides and red piping that matches his white sporty scooter.
     On a tap (and every so often on his own) he hops on, his sunglasses drop on, he pulls away with the front wheel up
     and rides out of the picture, comes back in from behind, and stops with a full-turn drift about the front wheel:
     sparks off the rear, tyre smoke, a black skid ring left on the ground. Then he hops off.

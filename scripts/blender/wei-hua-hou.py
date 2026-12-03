@@ -5,10 +5,12 @@ Run (Blender 4.5, no UI), then compress (meshopt, the page decodes it):
     npx @gltf-transform/cli optimize raw.glb public/models/wei-hua-hou.glb --compress meshopt --texture-compress false \
         --simplify false --join false --flatten false --instance false
 
-A taller, narrower gumdrop than the site's standard one (owner, 12/03), in a black-and-red racing suit that matches the bike.
+A taller, narrower gumdrop than the site's standard one (owner, 12/03), in a black riding suit with white side panels and red
+piping that matches the bike.
 Blender is Z-up and both face -Y; the glTF exporter turns that into three.js Y-up facing +Z.
 Named nodes the page animates: rider, eyes, shades, armL, armR, scooter (the bike), steer, wheelF, wheelR.
-The bike is a generic superbike (gloss black, red lower fairing, gold forks), no maker's marks.
+The bike is a sporty 150 cc-class scooter after his own (white body, black nose and floor, red pinstripes, sharp twin
+headlights, mirrors on tall stalks set wide of his face), no maker's marks.
 """
 import math
 import sys
@@ -150,6 +152,13 @@ def profile(name, pts, width, m, parent=None, bevel=0.08, x=0.0):
     return o
 
 
+def taper(o, f):
+    """Narrow an extruded outline: every vertex's x is scaled by f(y, z), so a box-like panel reads as a sharp V."""
+    for v in o.data.vertices:
+        w = o.matrix_world @ v.co
+        v.co.x *= f(w.y, w.z)
+
+
 def body_mesh(name, k, m, parent, seg=(56, 36)):
     """The gumdrop, scaled by k (a layer of clothing or hair sits a little outside the skin), in world coordinates."""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg[0], ring_count=seg[1], radius=1, location=(0, 0, BODY_Z))
@@ -224,8 +233,8 @@ rider = empty('rider', (0, 0, 0))
 NECK = 0.9
 body_mesh('skin', (1, 1, 1), mat('skin', 0.8), rider)
 
-# racing suit: black leather, red side panels, white piping, from the collar down
-suit = body_mesh('suit', (1.035, 1.035, 1.0), [mat('suit', 0.55), mat('red', 0.5), mat('white', 0.5)], rider, seg=(72, 48))
+# riding suit: black, white side panels, red piping, from the collar down (the colours of his scooter)
+suit = body_mesh('suit', (1.035, 1.035, 1.0), [mat('suit', 0.55), mat('white', 0.5), mat('red', 0.5)], rider, seg=(72, 48))
 cut(suit, (0, 0, NECK), (0, 0, 1))
 solidify(suit, 0.03)
 paint(suit, lambda x, y, z: 2 if 0.62 < abs(x) / max(rx_at(z, 1.035), 1e-3) < 0.69 else 1 if abs(x) / max(rx_at(z, 1.035), 1e-3) >= 0.69 else 0)
@@ -254,15 +263,16 @@ solidify(hair, 0.09)
 eyes = empty('eyes', (0, 0, EYE_Z), rider)  # the page squashes this to blink
 for s in (-1, 1):
     sphere('eye', on_face(s * 0.26, EYE_Z, -0.02), (0.085, 0.05, 0.115), mat('eye', 0.6), eyes, seg=(20, 12), rot=facing(s * 0.26, EYE_Z))
-    sphere('blush', on_face(s * 0.42, 1.13, 0.0), (0.1, 0.03, 0.06), mat('blush', 0.9), rider, seg=(20, 10), rot=facing(s * 0.42, 1.13))
+    sphere('blush', on_face(s * 0.42, 1.16, 0.0), (0.1, 0.03, 0.06), mat('blush', 0.9), rider, seg=(20, 10), rot=facing(s * 0.42, 1.16))
     sphere('ear', (s * rx_at(1.3) * 0.98, 0.0, 1.3), (0.09, 0.08, 0.14), mat('skin', 0.8), rider, seg=(20, 12))
-sphere('nose', on_face(0, 1.19, 0.03), (0.06, 0.045, 0.055), mat('skin', 0.8), rider, seg=(20, 12))
-bpy.ops.mesh.primitive_torus_add(major_radius=0.12, minor_radius=0.02, major_segments=40, minor_segments=10,
-                                 location=on_face(0, 1.1, 0.0), rotation=(math.radians(90), 0, 0))
+sphere('nose', on_face(0, 1.215, 0.03), (0.06, 0.045, 0.055), mat('skin', 0.8), rider, seg=(20, 12))
+MOUTH = 1.17  # owner 12/03: the smile sat too low, near the collar
+bpy.ops.mesh.primitive_torus_add(major_radius=0.11, minor_radius=0.02, major_segments=40, minor_segments=10,
+                                 location=on_face(0, MOUTH, 0.0), rotation=(math.radians(90), 0, 0))
 smile = bpy.context.object
 smile.name = 'smile'
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=False)
-drop_faces(smile, lambda x, y, z: z > 1.1 - 0.05)
+drop_faces(smile, lambda x, y, z: z > MOUTH - 0.05)
 finish(smile, mat('lip', 0.6), rider)
 
 # sunglasses: hidden at rest, the page puts them on when he rides
@@ -286,65 +296,76 @@ for s, nm in ((-1, 'footL'), (1, 'footR')):
     sphere('toe', (s * 0.34, -0.38, 0.12), (0.17, 0.13, 0.1), mat('white', 0.5), f, seg=(20, 10))
 
 # ---------------------------------------------------------------- bike (front toward -Y, like the rider)
+# A sporty scooter like his own (owner 12/03: not a real superbike, just not a shopping scooter): white body with a black nose,
+# a step-through floor, a long black seat, red pinstripes, sharp twin headlights, wave discs.
 sc = empty('scooter', (0, 0, 0))
-WR, WB = 0.4, 0.86   # wheel radius, half wheelbase
-gloss, red, grey = mat('black', 0.25, 0.1), mat('red', 0.35), mat('grey', 0.5, 0.3)
+WR, WB = 0.36, 0.86   # wheel radius, half wheelbase (the page's drift pivots on the front axle at 0.86)
+white, black, gloss, red, grey = mat('white', 0.3), mat('black', 0.7), mat('black', 0.25, 0.1), mat('red', 0.35), mat('grey', 0.5, 0.3)
 
 
 def wheel(nm, y, front, parent):
     w = empty(nm, (0, y, WR), parent)
-    width = 1.0 if front else 1.4
     bpy.ops.mesh.primitive_torus_add(major_radius=WR - 0.1, minor_radius=0.1, major_segments=40, minor_segments=14,
                                      location=(0, y, WR), rotation=(0, math.radians(90), 0))
-    t = bpy.context.object; t.name = 'tyre'; t.scale = (1.0, 1.0, width)
+    t = bpy.context.object; t.name = 'tyre'; t.scale = (1.0, 1.0, 1.25)
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     finish(t, mat('tyre', 0.9), w)
-    cyl('rim', WR - 0.15, 0.1, (0, y, WR), grey, w, rot=(0, math.radians(90), 0), bevel=0.02)
-    for i in range(3):  # three red spokes, sport-style
-        a = i * 2 * math.pi / 3
-        rbox('spoke', (0.08 * width, 0.06, WR - 0.12), (0, y + math.sin(a) * 0.12, WR + math.cos(a) * 0.12), red, w,
-             bevel=0.02, rot=(a, 0, 0))
-    cyl('hub', 0.07, 0.14 * width, (0, y, WR), mat('silver', 0.3, 0.7), w, rot=(0, math.radians(90), 0))
-    if front:
-        for s in (-1, 1):
-            cyl('disc', WR - 0.14, 0.02, (s * 0.09, y, WR), mat('silver', 0.3, 0.8), w, rot=(0, math.radians(90), 0))
-            cyl('calliper', 0.05, 0.06, (s * 0.11, y - 0.14, WR + 0.12), mat('gold', 0.4, 0.5), w, rot=(0, math.radians(90), 0))
+    cyl('rim', WR - 0.14, 0.12, (0, y, WR), gloss, w, rot=(0, math.radians(90), 0), bevel=0.02)
+    for i in range(5):  # five black spokes
+        a = i * 2 * math.pi / 5
+        rbox('spoke', (0.13, 0.05, WR - 0.12), (0, y + math.sin(a) * 0.11, WR + math.cos(a) * 0.11), gloss, w,
+             bevel=0.015, rot=(a, 0, 0))
+    cyl('hub', 0.06, 0.16, (0, y, WR), mat('silver', 0.3, 0.7), w, rot=(0, math.radians(90), 0))
+    if front:  # a silver wave disc and a red calliper on the left
+        cyl('disc', WR - 0.12, 0.02, (-0.09, y, WR), mat('silver', 0.3, 0.8), w, rot=(0, math.radians(90), 0))
+        cyl('calliper', 0.05, 0.06, (-0.11, y + 0.12, WR + 0.12), red, w, rot=(0, math.radians(90), 0))
     return w
 
 
 wheel('wheelR', WB, False, sc)
-steer = empty('steer', (0, -0.6, 1.2), sc)   # the front end turns about this
+steer = empty('steer', (0, -0.72, 1.2), sc)   # the front end turns about this
 wheel('wheelF', -WB, True, steer)
-# gold upside-down forks raked back, a red front fender
+# black forks, a white front fender with a black tip
 for s in (-1, 1):
-    cyl('fork', 0.05, 0.85, (s * 0.13, -WB + 0.12, WR + 0.38), mat('gold', 0.35, 0.6), steer, rot=(math.radians(-24), 0, 0))
-rbox('fender', (0.24, 0.42, 0.06), (0, -WB - 0.02, WR * 2 + 0.05), red, steer, bevel=0.03, rot=(math.radians(-6), 0, 0))
-# clip-on bars low beside the tank (so nothing comes up to his eyes), small fairing mirrors
+    cyl('fork', 0.045, 0.7, (s * 0.12, -WB + 0.08, WR + 0.32), black, steer, rot=(math.radians(-18), 0, 0))
+profile('fender', [(-1.1, 0.62), (-0.98, 0.76), (-0.74, 0.8), (-0.66, 0.74), (-0.9, 0.7)], 0.26, white, steer, bevel=0.03)
+# handlebar under a black cowl; mirrors on tall stalks set wide, so they frame his face instead of covering it
+profile('cowl', [(-0.92, 1.22), (-0.86, 1.38), (-0.62, 1.42), (-0.56, 1.3), (-0.7, 1.22)], 0.46, gloss, steer, bevel=0.05)
 for s in (-1, 1):
-    cyl('clipon', 0.03, 0.3, (s * 0.26, -0.46, 1.26), mat('black', 0.5), steer, rot=(0, math.radians(90), s * math.radians(-12)))
-    cyl('grip', 0.05, 0.14, (s * 0.42, -0.44, 1.26), mat('black', 0.9), steer, rot=(0, math.radians(90), 0))
-    sphere('mirror', (s * 0.36, -0.8, 1.22), (0.09, 0.045, 0.05), gloss, sc, seg=(16, 10))
+    cyl('bar', 0.03, 0.26, (s * 0.32, -0.66, 1.33), black, steer, rot=(0, math.radians(90), 0))
+    cyl('grip', 0.05, 0.14, (s * 0.48, -0.66, 1.33), mat('black', 0.9), steer, rot=(0, math.radians(90), 0))
+    cyl('lever', 0.012, 0.22, (s * 0.44, -0.76, 1.36), mat('silver', 0.3, 0.7), steer, rot=(0, math.radians(90), 0))
+    cyl('stalk', 0.018, 0.32, (s * 0.4, -0.72, 1.55), black, steer, rot=(0, s * math.radians(28), 0))
+    sphere('mirror', (s * 0.5, -0.72, 1.72), (0.12, 0.03, 0.08), gloss, steer, seg=(16, 10))
 
-# bodywork from side outlines (y forward is negative, z up): gloss-black upper (nose, tank, seat hump, kicked-up tail),
-# red lower fairing, a smoked screen, slit headlights, a matte seat, a can high on the right
-profile('upper', [(-1.16, 0.96), (-0.98, 1.1), (-0.78, 1.3), (-0.5, 1.33), (-0.12, 1.3), (0.08, 1.14), (0.42, 1.14),
-                  (0.8, 1.3), (1.2, 1.42), (1.18, 1.3), (0.78, 1.06), (0.3, 0.96), (-0.25, 0.94), (-0.8, 0.8), (-1.08, 0.84)],
-        0.5, gloss, sc, bevel=0.1)
-profile('lower', [(-1.02, 0.84), (-0.7, 0.9), (-0.2, 0.96), (0.28, 0.98), (0.36, 0.7), (0.1, 0.36), (-0.5, 0.36), (-0.92, 0.62)],
-        0.6, red, sc, bevel=0.1)
-profile('tailRed', [(0.55, 1.16), (0.85, 1.3), (1.16, 1.4), (1.15, 1.34), (0.82, 1.2), (0.55, 1.1)], 0.52, red, sc, bevel=0.02)
-profile('seatPad', [(0.06, 1.15), (0.42, 1.15), (0.62, 1.24), (0.58, 1.3), (0.4, 1.22), (0.08, 1.22)], 0.42, mat('black', 0.9), sc, bevel=0.05)
-profile('screen', [(-0.92, 1.12), (-0.72, 1.36), (-0.62, 1.36), (-0.78, 1.18)], 0.36, mat('smoke', 0.1, 0.2), sc, bevel=0.03)
+# body from side outlines (y forward is negative, z up)
+# front apron: white, sharp at the nose; a black nose below it with the twin headlights
+apron = profile('apron', [(-1.02, 0.86), (-1.08, 1.0), (-0.96, 1.18), (-0.82, 1.3), (-0.66, 1.26), (-0.58, 1.04), (-0.52, 0.62),
+                  (-0.6, 0.5), (-0.8, 0.62)], 0.56, white, sc, bevel=0.06)
+nose = profile('nose', [(-1.1, 0.66), (-1.12, 0.84), (-1.04, 0.98), (-0.86, 0.9), (-0.78, 0.6), (-0.92, 0.54)], 0.5, gloss, sc, bevel=0.05)
+profile('floor', [(-0.62, 0.42), (0.18, 0.42), (0.18, 0.54), (-0.56, 0.54)], 0.5, grey, sc, bevel=0.03)
+# rear body: white, kicked up at the tail; a dark belly under it carries the engine
+profile('tail', [(0.06, 0.54), (0.14, 0.92), (0.5, 0.98), (0.98, 1.08), (1.2, 1.08), (1.18, 0.92), (0.92, 0.7), (0.5, 0.58)],
+        0.58, white, sc, bevel=0.06)
+profile('belly', [(0.12, 0.4), (0.72, 0.4), (0.98, 0.64), (0.6, 0.6), (0.16, 0.56)], 0.62, mat('black', 0.6), sc, bevel=0.04)
+profile('seat', [(-0.04, 1.02), (0.02, 0.96), (0.55, 1.0), (1.08, 1.1), (1.1, 1.2), (0.62, 1.15), (0.28, 1.13), (0.04, 1.12)],
+        0.52, mat('black', 0.9), sc, bevel=0.06)
 for s in (-1, 1):
-    rbox('headlight', (0.15, 0.06, 0.045), (s * 0.12, -1.1, 0.95), mat('lamp', 0.1), sc, bevel=0.02, rot=(0, 0, s * math.radians(-25)))
-    rbox('vent', (0.02, 0.36, 0.1), (s * 0.3, -0.42, 0.68), gloss, sc, bevel=0.01, rot=(math.radians(16), 0, 0))
-    rbox('number', (0.02, 0.3, 0.16), (s * 0.3, 0.05, 0.62), mat('white', 0.5), sc, bevel=0.02)
-rbox('stripe', (0.1, 0.62, 0.02), (0, -0.32, 1.33), red, sc, bevel=0.01, rot=(math.radians(2), 0, 0))
-rbox('taillight', (0.18, 0.04, 0.05), (0, 1.2, 1.35), mat('red', 0.15), sc, bevel=0.015)
-rbox('engine', (0.4, 0.5, 0.32), (0, 0.05, 0.5), grey, sc, bevel=0.1)
-rbox('swingarm', (0.08, 0.85, 0.1), (0.2, 0.45, 0.46), mat('silver', 0.4, 0.6), sc, bevel=0.03, rot=(math.radians(-4), 0, 0))
-cyl('exhaust', 0.1, 0.5, (0.27, 0.7, 0.72), mat('silver', 0.25, 0.85), sc, rot=(math.radians(68), 0, 0))
-cyl('exhaustTip', 0.075, 0.05, (0.27, 0.94, 0.81), mat('black', 0.5), sc, rot=(math.radians(68), 0, 0))
+    rbox('headlight', (0.15, 0.05, 0.045), (s * 0.11, -1.11, 0.86), mat('lamp', 0.1), sc, bevel=0.02, rot=(0, s * math.radians(25), s * math.radians(-22)))
+    rbox('indicator', (0.03, 0.08, 0.1), (s * 0.2, -1.0, 0.74), mat('silver', 0.2, 0.3), sc, bevel=0.015)
+    # red pinstripes on the apron and along the tail, a black rail behind the seat
+    rbox('pinF', (0.012, 0.03, 0.34), (s * 0.255, -0.86, 1.04), red, sc, bevel=0.005, rot=(math.radians(-38), 0, 0))
+    rbox('pin', (0.012, 0.74, 0.025), (s * 0.295, 0.66, 0.84), red, sc, bevel=0.005, rot=(math.radians(14), 0, 0))
+    rbox('rail', (0.05, 0.36, 0.05), (s * 0.28, 1.0, 1.16), gloss, sc, bevel=0.02, rot=(math.radians(10), 0, 0))
+# the apron and nose narrow toward the bottom, so the front reads as a sharp V rather than a box
+taper(apron, lambda y, z: 0.5 + 0.5 * min(1.0, max(0.0, (z - 0.55) / 0.6)))
+taper(nose, lambda y, z: 0.45 + 0.55 * min(1.0, max(0.0, (z - 0.55) / 0.45)))
+for s in (-1, 1):  # a black V on the apron, pointing down to the nose
+    rbox('vee', (0.05, 0.03, 0.34), (s * 0.09, -1.0, 1.1), gloss, sc, bevel=0.015, rot=(math.radians(-38), s * math.radians(-28), 0))
+rbox('taillight', (0.24, 0.04, 0.06), (0, 1.21, 1.0), mat('red', 0.15), sc, bevel=0.015)
+rbox('engine', (0.22, 0.62, 0.24), (-0.22, 0.58, 0.42), grey, sc, bevel=0.08)
+cyl('exhaust', 0.08, 0.5, (0.27, 0.68, 0.46), mat('silver', 0.25, 0.85), sc, rot=(math.radians(80), 0, 0))
+cyl('exhaustTip', 0.06, 0.05, (0.27, 0.94, 0.5), black, sc, rot=(math.radians(80), 0, 0))
 
 # rider and bike side by side for the preview; the page places them itself
 sc.location = (2.3, 0.6, 0)
