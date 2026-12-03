@@ -3,18 +3,29 @@
     "zh": "陳昱斌",
     "en": "Yu-Bin Chen"
   },
+  "handle": "Alvis",
   "cohort": 3,
   "order": 2,
   "degree": "master",
   "status": "enrolled",
   "maintainedBy": "self",
   "headline": {
-    "zh": "資管所碩士班",
-    "en": "M.S. student, Information Management"
+    "zh": "資管所碩士班・WorldQuant BRAIN 研究顧問",
+    "en": "M.S. student, Information Management · Research Consultant, WorldQuant BRAIN"
   },
+  "badge": {
+    "zh": "資管所碩士班・量化研究",
+    "en": "M.S. student · Quant research"
+  },
+  "highlights": [
+    { "value": "Gold", "label": { "zh": "WorldQuant IQC 2026 Stage 1", "en": "WorldQuant IQC 2026, Stage 1" } },
+    { "value": "1st", "label": { "zh": "大專資訊服務創新賽 產學合作組", "en": "InnoServe Awards, industry track" } },
+    { "value": "835", "label": { "zh": "多益 TOEIC", "en": "TOEIC score" } },
+    { "value": "3+", "label": { "zh": "年程式教學", "en": "years teaching programming" } }
+  ],
   "bio": {
-    "zh": "中央資管碩士生，研究市場微結構與資訊不對稱。做過 Fama–French 因子、隔夜報酬與券商分點交易資料的策略研究，參與過兆豐銀行產學合作，研究隨機優勢的可預測性與持續性。大學期間做過兩個資安與 AI 專題，受邀到友達光電發表，並有兩年以上程式教學經驗。",
-    "en": "M.S. student at NCU Information Management researching market microstructure and information asymmetry. He has studied strategies based on Fama–French factors, overnight returns and broker-branch trading data, and worked on an industry-academia project with Mega International Commercial Bank on the predictability and persistence of stochastic dominance. As an undergraduate he led two security and AI projects, gave an invited talk at AUO, and has taught programming for over two years."
+    "zh": "中央資管碩士班（2027 年 6 月畢業），研究市場微結構與券商分點交易。碩論用多重檢定（White's Reality Check、Hansen's SPA、Romano-Wolf）檢驗台股分點籌碼訊號，分清楚哪些是真的有效、哪些只是運氣。2025 年起參與兆豐證券產學合作，用 20 年以上、40 多項特徵的公開金融資料預測台股加權指數。2026 年在 WorldQuant 國際量化競賽（IQC）Stage 1 達 Gold Level，成為 BRAIN 平台研究顧問，用 Claude API、基因演算法與 BRAIN API 把 alpha 研究自動化。同年暑假在 Qnity（台灣杜邦）實習，從需求訪談到交付，一個人把實驗室的紙本工單做成平板 App。2023 年起在蘋果芽教國高中生 Python 與 APCS。",
+    "en": "M.S. student in Information Management at NCU (graduating June 2027), researching market microstructure and broker-level trading. His thesis applies multiple-testing methods (White's Reality Check, Hansen's SPA, Romano-Wolf) to Taiwan broker-branch trading signals, to separate the ones that really work from the ones that were luck. Since 2025 he has worked on an industry-academia project with Mega Securities, forecasting the TAIEX from more than 20 years of public financial data and 40+ features. In 2026 he reached Gold Level in Stage 1 of WorldQuant's International Quant Championship (IQC) and became a research consultant on the BRAIN platform, where he automates alpha research with the Claude API, a genetic algorithm and the BRAIN API. That summer he interned at Qnity (DuPont Taiwan) and, on his own from requirements to handover, turned the lab's paper work orders into a tablet app. He has taught Python and APCS to secondary-school students at AppleBud since 2023."
   },
   "education": [
     {
@@ -26,25 +37,51 @@
         "zh": "碩士",
         "en": "M.S."
       },
-      "period": "2025–"
-    },
-    {
-      "school": {
-        "zh": "輔仁大學",
-        "en": "Fu Jen Catholic University"
+      "note": {
+        "zh": "碩論：以多重檢定檢驗台股券商分點籌碼訊號",
+        "en": "Thesis: multiple-testing evaluation of Taiwan broker-branch trading signals"
       },
-      "degree": {
-        "zh": "學士",
-        "en": "B.S."
-      },
-      "period": "2022–2025"
+      "period": "2025/09–2027/06"
     }
   ],
   "experience": [
     {
       "title": {
-        "zh": "程式講師",
-        "en": "Programming Instructor"
+        "zh": "暑期實習生（實驗室工單數位化）",
+        "en": "Summer Intern, Lab Work-Order Digitization"
+      },
+      "org": {
+        "zh": "Qnity（台灣杜邦）",
+        "en": "Qnity (DuPont Taiwan)"
+      },
+      "period": "2026/07–2026/08"
+    },
+    {
+      "title": {
+        "zh": "研究顧問（BRAIN 平台）",
+        "en": "Research Consultant (BRAIN platform)"
+      },
+      "org": {
+        "zh": "WorldQuant 世坤",
+        "en": "WorldQuant"
+      },
+      "period": "2026/06–"
+    },
+    {
+      "title": {
+        "zh": "產學合作研究員",
+        "en": "Industry-Academia Project Researcher"
+      },
+      "org": {
+        "zh": "兆豐證券",
+        "en": "Mega Securities"
+      },
+      "period": "2025/07–2026/08"
+    },
+    {
+      "title": {
+        "zh": "程式設計講師（Python、APCS）",
+        "en": "Programming Instructor (Python, APCS)"
       },
       "org": {
         "zh": "蘋果芽數位科技",
@@ -55,11 +92,35 @@
   ],
   "projects": [
     {
+      "name": "Automated Alpha Research",
+      "year": "2026–",
+      "desc": {
+        "zh": "WorldQuant BRAIN：Claude 提出 alpha 想法、基因演算法搜尋參數組合，再透過 BRAIN API 自動回測，同時控制 LLM 的 token 用量",
+        "en": "WorldQuant BRAIN: Claude proposes alpha ideas, a genetic algorithm searches the parameters and the BRAIN API backtests them, with the LLM's token use kept in check"
+      }
+    },
+    {
+      "name": "TAIEX Forecasting",
+      "year": "2025–2026",
+      "desc": {
+        "zh": "兆豐證券產學合作：20 年以上、40 多項特徵預測加權指數，對齊台美交易時間避免前視偏誤；比較 SVM、LightGBM、XGBoost、TCN，以 SHAP 解釋模型",
+        "en": "Mega Securities: forecasting the TAIEX from 20+ years and 40+ features, with Taiwan and US sessions aligned to avoid look-ahead bias; SVM, LightGBM, XGBoost and TCN compared and explained with SHAP"
+      }
+    },
+    {
+      "name": "Lab Work-Order App",
+      "year": "2026",
+      "desc": {
+        "zh": "Qnity 實習：把 pilot line 與 R&D 的紙本工單做成 SharePoint 上的 Power Apps 平板 App；概念驗證中 AI 欄位抽取正確率由 70% 提升到 95%",
+        "en": "Qnity internship: paper work orders for the pilot line and R&D became a Power Apps tablet app on SharePoint; in the proof of concept, AI field extraction rose from 70% to 95% accuracy"
+      }
+    },
+    {
       "name": "Software Vulnerability Detection",
       "year": "2024–2025",
       "desc": {
-        "zh": "電腦軟體弱點偵測系統；受邀於友達光電發表",
-        "en": "Software vulnerability detection system; invited talk at AUO"
+        "zh": "軟體漏洞監控系統：負責爬蟲、MySQL 資料庫與 Flask 後端；大專資訊服務創新賽產學合作組第一名，受邀至友達光電報告",
+        "en": "Software vulnerability monitoring system: I built the crawler, MySQL database and Flask backend; 1st place in the InnoServe industry track and an invited talk at AUO"
       }
     },
     {
@@ -69,24 +130,24 @@
         "zh": "以 YOLOv4 與 Arduino 自動估算便當熱量",
         "en": "Automatic lunchbox calorie estimation with YOLOv4 and Arduino"
       }
-    },
-    {
-      "name": "Mega Bank Project",
-      "year": "2025–2026",
-      "desc": {
-        "zh": "兆豐銀行產學合作：跨時區資料對齊、超參數調整與財務特徵",
-        "en": "Mega Bank: cross-timezone data alignment, tuning and financial features"
-      }
     }
   ],
   "awards": [
     {
-      "zh": "2024 大專校院資訊應用服務創新競賽 產學合作組 第一名",
-      "en": "1st place, 2024 InnoServe Awards (industry cooperation)"
+      "zh": "2026 WorldQuant 國際量化競賽（IQC）Stage 1 Gold Level",
+      "en": "Gold Level, Stage 1, WorldQuant International Quant Championship (IQC) 2026"
     },
     {
-      "zh": "2024 大專校院資訊應用服務創新競賽 資安組 佳作",
-      "en": "Honorable mention, 2024 InnoServe Awards (information security)"
+      "zh": "2026 Qnity 實習生 Corporate Project 冠軍（籌辦 100 人以上的 AI 主題活動）",
+      "en": "1st place, Qnity 2026 intern Corporate Project (an AI event for 100+ people)"
+    },
+    {
+      "zh": "2024 第 29 屆大專校院資訊應用服務創新競賽 產學合作組 第一名",
+      "en": "1st place, industry cooperation track, 29th InnoServe Awards (2024)"
+    },
+    {
+      "zh": "2024 第 29 屆大專校院資訊應用服務創新競賽 資安組 佳作",
+      "en": "Honorable mention, information security track, 29th InnoServe Awards (2024)"
     },
     {
       "zh": "2024 中國工程師學會競賽 第三名",
@@ -100,9 +161,10 @@
   "research": [
     "Market Microstructure",
     "Information Asymmetry",
-    "Order Flow Toxicity",
     "Broker-Level Trading",
-    "Deep Learning for Time Series"
+    "Multiple Hypothesis Testing",
+    "Quantitative Alpha Research",
+    "Machine Learning for Time Series"
   ],
   "interests": [
     {
@@ -124,7 +186,8 @@
   ],
   "links": {
     "schoolEmail": "qwer521463@g.ncu.edu.tw",
-    "github": "https://github.com/Alvis12"
+    "github": "https://github.com/Alvis12",
+    "linkedin": "https://www.linkedin.com/in/yu-bin-chen-967703353/"
   },
   "photo": "../../assets/members/yu-bin-chen.jpg",
   "figure": {
