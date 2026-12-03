@@ -11,14 +11,13 @@
     "zh": "資管所碩士班",
     "en": "M.S. student, Information Management"
   },
-  "avatar": "male",
   "figure": {
     "clay": "pink",
     "accessory": "none"
   },
   "bio": {
-    "zh": "自由系統（Freedom Systems）工程部資安實習生。在團隊 Lab 環境由 mentor 指導，學習資安維運：練習 Microsoft Defender 環境配置、透過 GPO 設定 Advanced Audit Policy 稽核策略、Defender for Identity（MDI）感測器設定與所需稽核項目配置，以及用 Defender XDR 檢視與分析告警。另實作資安情資週報自動化與內部 Wiki RAG 研究兩項概念驗證（PoC）。",
-    "en": "Security intern in the engineering department at Freedom Systems. Learning security operations in a team lab under a mentor: practising Microsoft Defender configuration, setting Advanced Audit Policy through GPO, configuring the Defender for Identity (MDI) sensor and its required auditing, and reviewing and analysing alerts in Defender XDR. Also built two proofs of concept: an automated security news digest and RAG research for an internal wiki."
+    "zh": "資管所碩士生，關注資安維運與自動化。在自由系統擔任資安實習生，學習 Microsoft Defender 與告警分析，並做過資安情資週報自動化與內部 Wiki RAG 兩項 PoC。",
+    "en": "M.S. student in Information Management, interested in security operations and automation. Security intern at Freedom Systems, learning Microsoft Defender and alert analysis, with two proofs of concept: an automated security news digest and RAG for an internal wiki."
   },
   "experience": [
     {
@@ -38,25 +37,26 @@
       "name": "SecOps News Digest (PoC)",
       "year": "2026",
       "desc": {
-        "zh": "資安情資週報自動化：以 Docker Compose 建置容器化微服務，用 Kafka 解耦 RSS 爬蟲與 Dashboard API，n8n 編排流程；FastAPI 整合 Jina Reader 與 Gemini 2.5 Flash 產生結構化摘要，以 fastText 詞向量排序客戶關聯度，Spring Boot 串接 MongoDB 並經 SMTP 寄送週報。",
-        "en": "Automated security news digest: containerized microservices with Docker Compose, Kafka decoupling the RSS crawler from the dashboard API, and n8n orchestration. FastAPI with Jina Reader and Gemini 2.5 Flash produces structured summaries, fastText vectors rank customer relevance, and Spring Boot with MongoDB sends the weekly report over SMTP."
+        "zh": "資安情資週報自動化：新聞擷取、AI 摘要、客戶關聯分析到郵件發送。",
+        "en": "Automated security digest: news collection, AI summaries, customer relevance and email delivery."
       }
     },
     {
       "name": "Internal Wiki RAG (PoC)",
       "year": "2026",
       "desc": {
-        "zh": "以 BAAI/bge-m3、Qdrant 與 Markdown 標題分段建立檢索原型，比較 Doc RAG 與 PostgreSQL + pgvector 架構並評估框架。",
-        "en": "Retrieval prototype using BAAI/bge-m3, Qdrant and Markdown heading-based chunking; compared Doc RAG with a PostgreSQL + pgvector architecture and evaluated frameworks."
+        "zh": "內部 Wiki 的檢索原型，比較 Qdrant 與 pgvector 架構。",
+        "en": "Retrieval prototype for an internal wiki, comparing Qdrant and pgvector."
       }
     },
     {
       "name": "Generative AI in Project Writing",
       "year": "2025",
       "desc": {
-        "zh": "大學專題（五人小組）：探討從構思到完成如何運用生成式 AI 寫作，以 AAC&U Rubrics 比較 AI 與人工評分，並比較 ChatGPT、Gemini、DeepSeek、Perplexity、Copilot 與不同提示詞策略。觀察到 AI 能提升寫作效率，但引用可能虛構，仍需人工查證與修訂。",
-        "en": "Undergraduate capstone (team of five): how generative AI can support project writing from idea to completion. Compared AI and human scoring with the AAC&U rubrics across ChatGPT, Gemini, DeepSeek, Perplexity, Copilot and prompting strategies. AI sped up writing, but citations could be fabricated, so human checking and revision remain necessary."
+        "zh": "專題：比較多種生成式 AI 的寫作表現，以及 AI 與人工評分的差異。",
+        "en": "Capstone: compared writing by several generative AI tools, and AI versus human scoring."
       }
     }
-  ]
+  ],
+  "photo": "../../assets/members/sheng-le-wu.jpg"
 }
