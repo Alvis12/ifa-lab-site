@@ -74,3 +74,64 @@ export const STOPS: Stop[] = [
     next: true,
   },
 ];
+
+/** The starting grid: projects, newest on pole. `stat` is the one number that sums each up. */
+export type Project = { name: Bi; when: string; tag: Bi; stat: { value: string | Bi; label: Bi }; line: Bi; tech: string[] };
+
+export const PROJECTS: Project[] = [
+  {
+    name: { zh: 'Alpha 研究自動化', en: 'Automated Alpha Research' },
+    when: '2026–',
+    tag: { zh: '量化研究・WorldQuant', en: 'Quant research · WorldQuant' },
+    stat: { value: 'Gold', label: { zh: 'IQC 2026 Stage 1', en: 'IQC 2026, Stage 1' } },
+    line: {
+      zh: 'Claude 提出 alpha 想法、基因演算法搜尋參數，再透過 BRAIN API 自動回測，同時控制 LLM 的 token 用量。',
+      en: 'Claude proposes alpha ideas, a genetic algorithm searches the parameters and the BRAIN API backtests them, with the LLM’s token use kept in check.',
+    },
+    tech: ['Python', 'Claude API', 'BRAIN API', 'GA'],
+  },
+  {
+    name: { zh: '台股指數預測', en: 'TAIEX Forecasting' },
+    when: '2025–2026',
+    tag: { zh: '產學合作・兆豐證券', en: 'Industry project · Mega Securities' },
+    stat: { value: '20+', label: { zh: '年的金融資料', en: 'years of market data' } },
+    line: {
+      zh: '40 多項特徵預測加權指數，先對齊台美交易時間避免前視偏誤；比較四種模型，再用 SHAP 解釋。',
+      en: 'Forecasting the TAIEX from 40+ features, with Taiwan and US sessions aligned to avoid look-ahead bias; four models compared and explained with SHAP.',
+    },
+    tech: ['LightGBM', 'XGBoost', 'TCN', 'SHAP'],
+  },
+  {
+    name: { zh: '實驗室工單 App', en: 'Lab Work-Order App' },
+    when: '2026',
+    tag: { zh: '實習・Qnity', en: 'Internship · Qnity' },
+    stat: { value: '70→95%', label: { zh: 'AI 欄位抽取正確率', en: 'AI field-extraction accuracy' } },
+    line: {
+      zh: '把 pilot line 與 R&D 的紙本工單做成平板 App，從需求訪談、概念驗證到交接，一個人完成。',
+      en: 'Paper work orders for the pilot line and R&D became a tablet app; requirements, proof of concept and handover, all on my own.',
+    },
+    tech: ['Power Apps', 'Power Automate', 'SharePoint'],
+  },
+  {
+    name: { zh: '軟體漏洞監控', en: 'Software Vulnerability Detection' },
+    when: '2024–2025',
+    tag: { zh: '大學專題', en: 'Undergraduate project' },
+    stat: { value: '1st', label: { zh: '大專資訊服務創新賽', en: 'InnoServe Awards' } },
+    line: {
+      zh: '我負責爬蟲、MySQL 資料庫與 Flask 後端；拿下產學合作組第一名，受邀到友達光電報告。',
+      en: 'I built the crawler, the MySQL database and the Flask backend; 1st in the industry track and an invited talk at AUO.',
+    },
+    tech: ['Python', 'MySQL', 'Flask'],
+  },
+  {
+    name: { zh: '便當熱量偵測', en: 'Lunchbox Calorie Detection' },
+    when: '2023–2024',
+    tag: { zh: '大學專題', en: 'Undergraduate project' },
+    stat: { value: { zh: '佳作', en: 'Merit' }, label: { zh: '作業研究學會專題競賽', en: 'ORSTW project competition' } },
+    line: {
+      zh: '用 YOLOv4 與 Arduino 自動估算便當的熱量。',
+      en: 'Estimating the calories in a lunchbox automatically with YOLOv4 and Arduino.',
+    },
+    tech: ['YOLOv4', 'Arduino'],
+  },
+];

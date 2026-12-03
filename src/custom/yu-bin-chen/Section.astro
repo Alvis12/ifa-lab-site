@@ -1,11 +1,12 @@
 ---
 /**
- * 陳昱斌's own section: the idea of my thesis as something you can try (skill or luck?), and a lap chart of
+ * 陳昱斌's own section: the idea of my thesis as something you can try (skill or luck?), my projects on a starting grid, and a lap chart of
  * what I have done so far, driven by car 12. Data: ./data.ts, ./luck.ts, ./track.ts. Rules: CONTRIBUTING.md.
  */
 import type { Locale } from '@/i18n/ui';
 import Luck from './Luck';
 import Track from './Track';
+import Grid from './Grid.astro';
 import { simulate, N, REAL, W, H } from './luck-sim';
 
 interface Props { lang: Locale }
@@ -43,6 +44,14 @@ const order = [...luck.curves].sort((a, b) => Number(a.naive) + Number(a.rw) + N
   <p class="note">{zh
     ? '資料是模擬的，只為了示範方法。碩論用的是台股真實的分點資料，搭配 White’s Reality Check、Hansen’s SPA 與 Romano-Wolf 三種多重檢定。'
     : 'The data here is simulated, only to show the method. The thesis uses real Taiwan broker-branch data with three multiple-testing methods: White’s Reality Check, Hansen’s SPA and Romano–Wolf.'}</p>
+</section>
+
+<section class="part" aria-labelledby="yb-grid">
+  <header class="head">
+    <h2 id="yb-grid">{zh ? '發車格：五個專案' : 'Starting grid: five projects'}</h2>
+    <p>{zh ? '最近的排在桿位。' : 'Newest on pole.'}</p>
+  </header>
+  <Grid lang={lang} />
 </section>
 
 <section class="part" aria-labelledby="yb-lap">

@@ -9,7 +9,7 @@
   "degree": "master",
   "status": "enrolled",
   "maintainedBy": "self",
-  "customCovers": ["awards"],
+  "customCovers": ["projects", "awards"],
   "headline": {
     "zh": "資管所碩士班・WorldQuant BRAIN 研究顧問",
     "en": "M.S. student, Information Management · Research Consultant, WorldQuant BRAIN"
