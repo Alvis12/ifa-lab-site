@@ -4,6 +4,7 @@
 // which writes the answer with a local model. If the Spark is busy, asleep or unreachable, the reply still carries
 // the matching passages and links, so a visitor always gets something useful.
 
+import { offTopic } from './offtopic';
 import { SYS } from './prompt';
 import pubs from '../src/data/publications.json';
 import theses from '../src/data/theses.json';
@@ -347,6 +348,10 @@ async function askOne(req: Request, env: Env, skipLimit = false, dataOnly = fals
     at = String(b.page ?? '').slice(0, 200).replace(/^\/(zh-tw|en)\//, `/${lang}/`); // the same page in the answer's language
   } catch { return json({ error: 'bad request' }, 400); }
   if (q.length < 2) return json({ error: 'empty question' }, 400);
+  // 2026-12-03 owner: asked for Python or Fibonacci, the model wrote it. Requests outside the lab get a short reply in
+  // the cat's voice (no model call, so no cost) and a way back to what it does know
+  const off = offTopic(q, lang === 'en');
+  if (off) return json({ answer: off, mode: 'page', sources: [] });
   // R78: 「江彌修老師跟實驗室合寫過幾篇？」 found nothing: the co-author list names him only in English
   for (const [zh, en] of [['江彌修', 'Mi-Hsiu Chiang'], ['許育進', 'Yu-Chin Hsu']]) if (q.includes(zh) && !q.includes(en)) q += `（${zh} = ${en}）`;
 
