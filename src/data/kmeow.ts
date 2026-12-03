@@ -141,7 +141,7 @@ export const catLines: Record<PageKey | 'shared', Bi[]> = {
   home: [
     l('點一根 K 棒，就能看那個領域的論文。', 'Click a candle to see that area’s papers.'),
     l('這些 K 棒是一篇一篇疊起來的。', 'Each candle is stacked one paper at a time.'),
-    l('那些金幣是裝飾，不是研究經費。', 'The coins are decoration, not funding.'),
+    l('金幣停在成果最多的那根 K 棒上。', 'The coin sits on the candle with the most work.'),
     l('按播放，看實驗室從 0 長大。', 'Press play to watch the lab grow from zero.'),
     l('拖一下 K 線，可以轉角度。', 'Drag the K-line to turn it around.'),
     l('六根 K 棒，六個研究領域。', 'Six candles, six research areas.'),

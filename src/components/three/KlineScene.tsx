@@ -176,38 +176,57 @@ function MineCandle({ m, h, reduce }: { m: Mine; h: { current: { to: number } };
   );
 }
 
-function Coin({ position, phase, reduce, onFlip }: { position: [number, number, number]; phase: number; reduce: boolean; onFlip: () => void }) {
+// owner 12/03: the coin was a toy floating in mid-air that juries could not read. It is now a crown: it spins above the
+// candle with the most work, and during the timeline it hops to the candle that grew that year. A click still flips it.
+function Coin({ to, reduce, onFlip }: { to: [number, number, number] | null; reduce: boolean; onFlip: () => void }) {
+  const g = useRef<Group>(null);
   const m = useRef<Mesh>(null);
   const flip = useRef(1); // 0→1 over one flip
+  const hop = useRef({ from: new Vector3(), t: 1, set: false });
   const mat = useRef<MeshStandardMaterial>(null);
   const lamp = useRef<PointLight>(null);
+  const key = to ? to.join(',') : '';
+  useEffect(() => {
+    if (!to || !g.current) return;
+    const h = hop.current;
+    g.current.visible = true;
+    if (!h.set || reduce) { g.current.position.set(...to); h.set = true; h.t = 1; return; }
+    h.from.copy(g.current.position); h.t = 0;
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useFrame(({ clock }, dt) => {
     // night: the coin is a lamp; its light stays in the scene by day at 0 (adding a light later recompiles every shader)
     if (mat.current) mat.current.emissiveIntensity = nite.v * 0.5;
-    if (lamp.current) lamp.current.intensity = nite.v * 7 * (reduce ? 1 : 0.92 + Math.sin(clock.getElapsedTime() * 3.1 + phase * 2) * 0.08);
-    if (!m.current || reduce) return;
+    if (lamp.current) lamp.current.intensity = nite.v * 7 * (reduce ? 1 : 0.92 + Math.sin(clock.getElapsedTime() * 3.1) * 0.08);
+    if (!g.current || !to) return;
+    const h = hop.current;
     const t = clock.getElapsedTime();
+    if (h.t < 1) {
+      h.t = Math.min(1, h.t + dt / 0.55);
+      const e = h.t < 0.5 ? 2 * h.t * h.t : 1 - (-2 * h.t + 2) ** 2 / 2; // ease in-out between candles
+      g.current.position.set(h.from.x + (to[0] - h.from.x) * e, h.from.y + (to[1] - h.from.y) * e + Math.sin(Math.PI * h.t) * 0.9, h.from.z + (to[2] - h.from.z) * e);
+    } else if (!reduce) g.current.position.set(to[0], to[1] + Math.sin(t * 1.4) * 0.06, to[2]);
+    else g.current.position.set(...to);
+    if (reduce || !m.current) return;
     const f = flip.current;
     if (f < 1) flip.current = Math.min(1, f + dt / 0.7);
-    const arc = Math.sin(Math.PI * flip.current); // up and back down
-    m.current.position.y = position[1] + Math.sin(t * 1.1 + phase) * 0.12 + arc * 0.9;
-    m.current.rotation.x = Math.PI / 2.4 + flip.current * Math.PI * 4 * (f < 1 ? 1 : 0);
-    m.current.rotation.z = Math.sin(t * 0.7 + phase) * 0.55; // wobble, never edge-on
+    m.current.position.y = Math.sin(Math.PI * flip.current) * 0.7; // a flip tosses it up and back
+    g.current.rotation.y = t * 1.2 + (f < 1 ? flip.current * Math.PI * 4 : 0); // slow spin, like a coin on a pedestal
   });
   return (
-    <mesh
-      ref={m} position={position} rotation={[Math.PI / 2.4, 0, 0]} castShadow
-      onClick={(e) => { e.stopPropagation(); if (flip.current >= 1) flip.current = 0; onFlip(); }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
-      onPointerOut={() => { document.body.style.cursor = ''; }}
-    >
-      {/* jury 26: the most saturated patch on the first screen, and it is only a toy: smaller and paler, the title leads */}
-      <cylinderGeometry args={[0.3, 0.3, 0.12, 40]} />
-      {/* jury 28: that pale, it read as a grey smudge by day; the yellow candle's gold, a little sheen, still small */}
-      <meshStandardMaterial ref={mat} color="#e9c15f" roughness={0.45} metalness={0.25} emissive={SUN} emissiveIntensity={0} />
-      <pointLight ref={lamp} color="#ffc768" intensity={0} distance={6} decay={1.6} />
-    </mesh>
+    <group ref={g} visible={false}>
+      <mesh
+        ref={m} rotation={[Math.PI / 2, 0, 0]} castShadow
+        onClick={(e) => { e.stopPropagation(); if (flip.current >= 1) flip.current = 0; onFlip(); }}
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'var(--cur-paw, pointer)'; }}
+        onPointerOut={() => { document.body.style.cursor = ''; }}
+      >
+        {/* jury 26/28: small, the yellow candle's gold with a little sheen; the title still leads */}
+        <cylinderGeometry args={[0.26, 0.26, 0.1, 40]} />
+        <meshStandardMaterial ref={mat} color="#e9c15f" roughness={0.45} metalness={0.25} emissive={SUN} emissiveIntensity={0} />
+        <pointLight ref={lamp} color="#ffc768" intensity={0} distance={6} decay={1.6} />
+      </mesh>
+    </group>
   );
 }
 
@@ -489,10 +508,15 @@ function World({ bars, reduce, onHover, onDive, active, dark, onToy, lookAt, uni
       {!compact && layout.map((l) => <Label key={l.bar.key} text={l.bar.label} x={l.x} dark={dark} on={active?.key === l.bar.key} fill={(CLAY as Record<string, string>)[l.bar.clay] ?? CLAY.grey} />)}
       {/* jury 25: the cat stood inside a candle kneaded at the right end; it now comes to sit beside it (above) */}
       {/* jury 27: walking over to every kneaded candle it sat in front of it; it only moves when the candle takes its spot */}
-      {/* jury 12: two coins on desktop (the third, behind the candles, was one more thing on a busy first screen) */}
-      <Coin position={[compact ? 1.3 : 1.9, compact ? 3.6 : 4.0, -1.0]} phase={1.7} reduce={reduce} onFlip={() => onToy('coin')} />
-      {/* jury 25: the desktop first screen had too many things asking to be looked at; one coin there */}
-      {compact && <Coin position={[2.6, 2.7, -0.8]} phase={3.4} reduce={reduce} onFlip={() => onToy('coin')} />}
+      {/* owner 12/03: one coin, the crown over the candle with the most work (or the one that just grew) */}
+      <Coin to={(() => {
+        const k = lookAt ?? layout.reduce<(typeof layout)[number] | null>((a, l) => (l.bar.count > (a?.bar.count ?? 0) ? l : a), null)?.bar.key;
+        const l = layout.find((x) => x.bar.key === k);
+        if (!l || !l.bar.count) return null;
+        // over the wick tip; when that candle is picked it rises 0.28 and shows its tag, so the coin goes over the tag
+        const top = l.base + 0.45 + l.bar.count * 0.16 + 0.7 + (active?.key === l.bar.key ? 1.3 : 0);
+        return [l.x, top + 0.38, 0] as [number, number, number];
+      })()} reduce={reduce} onFlip={() => onToy('coin')} />
       <Cat homeX={compact ? 3.3 : 4.0} onPet={() => onToy('cat')} dark={dark} reduce={reduce} targetX={(() => { const k = active?.key ?? lookAt; return k ? layout.find((l) => l.bar.key === k)?.x ?? null : mine && mine.x > 3.4 ? mine.x - 1.1 : null; })()} targetZ={!(active?.key ?? lookAt) && mine && mine.x > 3.4 ? mine.z : null} />
     </group>
   );
