@@ -606,11 +606,12 @@ const jsonld = journals.map((p) => ({
   .group h2 { margin-bottom: var(--space-5); display: flex; align-items: baseline; gap: var(--space-3); scroll-margin-top: 140px; }
   .group .note { margin: calc(-1 * var(--space-3)) 0 var(--space-4); font-size: 15px; }
   .n { font: 500 16px/1 var(--f-mono); color: var(--ink-2); }
-  .pubs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-  .pub { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); scroll-margin-top: 96px; }
+  .pubs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+  /* jury 30 #2: each entry is a clay tile in its area's colour (tinted face, darker lip at the bottom), like the home page */
+  .pub { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-5); padding: var(--space-5); border-radius: var(--r-lg); scroll-margin-top: 96px; background: color-mix(in oklab, var(--c) 9%, var(--surface)); box-shadow: 6px 10px 20px var(--lo), inset 0 2px 0 var(--hi), inset 0 -5px 0 color-mix(in oklab, var(--c) 38%, transparent), inset -5px -6px 12px rgb(0 0 0 / 0.04); }
   .pub > div { display: grid; gap: var(--space-1); min-width: 0; align-content: start; }
   .block { width: 64px; height: 34px; border-radius: 9px; margin-top: 2px; display: grid; place-items: center; font: 600 15px/1 var(--f-mono); color: #1d2633; background: color-mix(in oklab, var(--c) 72%, #fff); box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.16), inset 2px 3px 4px rgb(255 255 255 / 0.4), 0 4px 8px var(--lo); }
-  @media (max-width: 767px) { .pub { grid-template-columns: 52px 1fr; gap: var(--space-3); } .block { width: 52px; height: 28px; font-size: 13px; } }
+  @media (max-width: 767px) { .pub { grid-template-columns: 52px 1fr; gap: var(--space-3); padding: var(--space-4); } .block { width: 52px; height: 28px; font-size: 13px; } }
 
   /* output wall: one clay brick per work, piled by year */
   .wall { margin: 0 0 var(--space-6); padding: var(--space-6) var(--space-6) var(--space-5); display: grid; gap: var(--space-4); }
@@ -719,11 +720,11 @@ const jsonld = journals.map((p) => ({
   .grants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
   .grants li { padding: var(--space-5); display: grid; gap: var(--space-2); align-content: start; min-width: 0; overflow-wrap: anywhere; }
   @media (max-width: 767px) { .grants { grid-template-columns: minmax(0, 1fr); } } /* 1fr let a long English title push the card past a 320px screen */
-  .pub:target, .pub.lit { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
+  .pub:target, .pub.lit { background: color-mix(in oklab, var(--c) 20%, var(--surface)); }
   /* working papers and theses are short entries: two columns on wide screens */
-  @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
+  @media (min-width: 900px) { .pubs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
   /* wide screens: the twelve journal papers in two columns too; one 760-px column left half the page empty */
-  @media (min-width: 1200px) { .pubs.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-7); } }
+  @media (min-width: 1200px) { .pubs.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
   /* jury 29: a filter that leaves one entry in a two-column list put it in the left half beside an empty right half */
   .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
   .pubs:not(:has(> .pub:not([hidden]) ~ .pub:not([hidden]))) > .pub > div { max-width: 72ch; }
@@ -745,12 +746,12 @@ const jsonld = journals.map((p) => ({
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :global(html:not(.js)) .find { display: none; }
   /* hover preview (fine pointer only): the whole row takes the area's clay tint, a small card follows the pointer */
-  .pub:focus-within { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
+  .pub:focus-within { background: color-mix(in oklab, var(--c) 20%, var(--surface)); }
   @media (hover: hover) and (pointer: fine) {
-    .pub { transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); cursor: var(--cur-paw, pointer); }
-    .pub:hover { background: color-mix(in oklab, var(--c) 16%, transparent); border-radius: var(--r-sm); box-shadow: -12px 0 0 color-mix(in oklab, var(--c) 16%, transparent), 12px 0 0 color-mix(in oklab, var(--c) 16%, transparent); }
+    .pub { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); cursor: var(--cur-paw, pointer); }
+    .pub:hover { background: color-mix(in oklab, var(--c) 20%, var(--surface)); transform: translateY(-3px); }
   }
-  @media (prefers-reduced-motion: reduce) { .pub { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .pub { transition: none; } .pub:hover { transform: none; } }
   .tipcard { position: fixed; left: 0; top: 0; z-index: 60; width: min(320px, calc(100vw - 16px)); padding: var(--space-4) var(--space-4) var(--space-3) calc(var(--space-4) + 30px); border-radius: var(--r-md); background: var(--surface); color: var(--ink); box-shadow: 0 10px 28px rgb(0 0 0 / 0.22), inset 0 0 0 1px var(--line); pointer-events: none; display: grid; gap: var(--space-1); min-height: 96px; align-content: start; will-change: transform; }
   .tipcard[hidden] { display: none; }
   .tc-tower { position: absolute; left: var(--space-3); bottom: var(--space-3); display: flex; flex-direction: column-reverse; gap: 2px; }
