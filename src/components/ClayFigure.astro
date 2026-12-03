@@ -7,7 +7,7 @@ interface Props {
   size?: number;
   placeholder?: boolean;
   /** A whole custom figure instead of the gumdrop (members' own designs). */
-  model?: 'og-matcha' | 'prof';
+  model?: 'og-matcha' | 'prof' | 'wei-hua';
 }
 const { clay = 'grey', accessory = 'none', size = 120, placeholder = false, model } = Astro.props;
 const colour = clay;
@@ -17,6 +17,7 @@ const colour = clay;
   <div class="body"></div>
   {model === 'og-matcha' && !placeholder && <><div class="leaf"></div><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div><div class="square"></div><div class="badge"></div><div class="bell"></div></>}
   {model === 'prof' && !placeholder && <><div class="hair"></div><div class="brow l"></div><div class="brow r"></div><div class="specs"></div></>}
+  {model === 'wei-hua' && !placeholder && <div class="bowl"></div>}
   <div class="eye l"></div><div class="eye r"></div>
   <div class="cheek l"></div><div class="cheek r"></div>
   <div class="acc phones"></div>
@@ -50,6 +51,11 @@ const colour = clay;
   .glasses { top: calc(46px * var(--s)); left: calc(28px * var(--s)); width: calc(64px * var(--s)); height: calc(24px * var(--s)); border: calc(4px * var(--s)) solid #2b3443; border-radius: calc(12px * var(--s)); background: rgb(255 255 255 / 0.25); }
   .guitar { right: calc(-6px * var(--s)); bottom: calc(4px * var(--s)); width: calc(30px * var(--s)); height: calc(40px * var(--s)); border-radius: 45% 45% 50% 50%; background: #c2552d; box-shadow: inset -3px -4px 6px rgb(0 0 0 / 0.25); }
   .guitar::after { content: ''; position: absolute; left: 50%; bottom: 85%; width: calc(6px * var(--s)); height: calc(36px * var(--s)); transform: translateX(-50%) rotate(12deg); background: #6b3a1f; border-radius: 3px; }
+  /* 侯威華 (three/weihua.tsx): skin clay in a navy blazer over a white tee, black bowl cut with a centre parting */
+  [data-model='wei-hua'] .body { background: linear-gradient(to top, #25365c 0 30%, #f5f6f8 30% 34%, #f1c9a5 34%); }
+  [data-model='wei-hua'] .cheek { background: rgb(242 140 130 / 0.55); }
+  .bowl { left: calc(8px * var(--s)); right: calc(8px * var(--s)); top: calc(10px * var(--s)); height: calc(42px * var(--s)); background: #1b1c21;
+    border-radius: 50% 50% 8% 8% / 80% 80% 10% 10%; clip-path: polygon(0 0, 100% 0, 100% 100%, 56% 100%, 50% 70%, 44% 100%, 0 100%); }
   /* Prof. Chiu: skin-clay gumdrop in a blue-grey polo, dark wavy hair, heavy brows, thin rectangular glasses (as in three/figure.tsx) */
   [data-model='prof'] .body { background: linear-gradient(to top, #5b6e86 0 34%, #efc6a0 34%); }
   .hair {

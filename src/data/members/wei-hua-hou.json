@@ -120,6 +120,7 @@
   "photo": "../../assets/members/wei-hua-hou.jpg",
   "figure": {
     "clay": "down",
-    "accessory": "none"
+    "accessory": "none",
+    "model": "wei-hua"
   }
 }

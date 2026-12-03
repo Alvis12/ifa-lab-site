@@ -64,7 +64,7 @@ const members = defineCollection({
         clay: z.enum(CLAY).default('grey'),
         accessory: z.enum(['none', 'cat', 'phones', 'glasses', 'guitar']).default('none'),
         /** Optional whole-figure design instead of the gumdrop; ask the maintainers to add a new one. */
-        model: z.enum(['og-matcha']).optional(),
+        model: z.enum(['og-matcha', 'wei-hua']).optional(),
       })
       .default({ clay: 'grey', accessory: 'none' }),
   }),

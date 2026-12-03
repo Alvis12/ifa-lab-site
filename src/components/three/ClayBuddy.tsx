@@ -2,7 +2,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Group } from 'three';
 import { CLAY, afterReveal, canRun3D, usePrefersReducedMotion, useMedia } from './util';
-import { Accessory, BODY_Y, Face, OgMatcha, PROF, Professor, tapOg, R, type Accessory as AccessoryKind, type Model } from './figure';
+import { Accessory, BODY_Y, Face, ModelFigure, PROF, Professor, tapOg, R, type Accessory as AccessoryKind, type Model } from './figure';
 
 type Props = {
   clay: string;
@@ -72,7 +72,8 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
       <group ref={squash}>
         <group ref={lean} position={[0, 0, 0]}>
           {model === 'prof' && !placeholder ? <><Professor reduce={reduce} />{accessory !== 'none' && <Accessory kind={accessory} body={PROF.shirt} />}</>
-          : model && !placeholder ? <OgMatcha reduce={reduce} /> : <>
+          : model === 'wei-hua' && !placeholder ? <group scale={0.78} position={[-0.1, 0, 0]}><ModelFigure model={model} reduce={reduce} scooter /></group>
+          : model && !placeholder ? <ModelFigure model={model} reduce={reduce} /> : <>
           <mesh position={[0, BODY_Y, 0]} scale={R} castShadow>
             <sphereGeometry args={[1, 48, 36]} />
             <meshStandardMaterial color={body} roughness={0.88} />
@@ -83,7 +84,7 @@ function Buddy({ clay, accessory, model, placeholder, reduce, ctl }: { clay: str
         </group>
       </group>
       {/* feet keep it from looking like it floats (OG_Matcha brings his own shoes) */}
-      {!(model === 'og-matcha' && !placeholder) && [-0.42, 0.42].map((x) => (
+      {!((model === 'og-matcha' || model === 'wei-hua') && !placeholder) && [-0.42, 0.42].map((x) => (
         <mesh key={x} position={[x, 0.1, 0.2]} scale={[1, 0.55, 1.2]} castShadow>
           <sphereGeometry args={[0.24, 20, 14]} />
           <meshStandardMaterial color={model === 'prof' && !placeholder ? '#2b2f38' : body} roughness={0.88} />
@@ -147,7 +148,7 @@ export default function ClayBuddy({ clay, accessory, model, placeholder = false,
     const up = () => {
       if (!ctl.current.dragging) return;
       ctl.current.dragging = false;
-      if (moved < 6) { ctl.current.vel = 0; if (model === 'og-matcha') tapOg(); else if (!reduce) ctl.current.jump = 1; }
+      if (moved < 6) { ctl.current.vel = 0; if (model === 'og-matcha') tapOg(); else if (model === 'wei-hua') { if (!reduce) import('./weihua').then((w) => w.tapWh()); } else if (!reduce) ctl.current.jump = 1; }
       if (reduce) ctl.current.vel = 0;
     };
     el.addEventListener('pointerdown', down);
