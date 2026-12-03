@@ -62,7 +62,8 @@ const r = (a: string) => 7 + 3 * Math.sqrt(count.get(a)!);
         <text x={q.x + (right ? r(a) + 6 : left ? -r(a) - 6 : 0)} y={q.y + (left || right ? 4 : Math.sin(q.t) < 0 ? -r(a) - 6 : r(a) + 14)} text-anchor={right ? 'start' : left ? 'end' : 'middle'}>{a}</text>
         {/* jury 21: on a phone only the hub had a name; the repeat co-authors keep theirs, written toward the hub so they fit */}
         {/* jury 25: near the top or bottom a name written sideways ran across the next circle: there it goes toward the hub vertically */}
-        {count.get(a)! > 1 && (() => { const v = Math.abs(Math.sin(q.t)) > 0.75, sr = !v && right, sl = !v && left; return <text class="m" x={q.x + (sr ? -r(a) - 8 : sl ? r(a) + 8 : 0)} y={q.y + (sr || sl ? 8 : Math.sin(q.t) < 0 ? r(a) + 26 : -r(a) - 10)} text-anchor={sr ? 'end' : sl ? 'start' : 'middle'}>{a}</text>; })()}
+        {/* jury 27: a name centred on an off-axis circle ran into the neighbour's circle; it now grows toward the middle */}
+        {count.get(a)! > 1 && (() => { const v = Math.abs(Math.sin(q.t)) > 0.75, sr = !v && right, sl = !v && left, vr = v && Math.cos(q.t) > 0.15, vl = v && Math.cos(q.t) < -0.15; return <text class="m" x={q.x + (sr ? -r(a) - 14 : sl ? r(a) + 14 : vr ? r(a) : vl ? -r(a) : 0)} y={q.y + (sr || sl ? 8 : Math.sin(q.t) < 0 ? r(a) + 26 : -r(a) - 10)} text-anchor={sr || vr ? 'end' : sl || vl ? 'start' : 'middle'}>{a}</text>; })()}
       </g>
     ); })}
   </svg>
